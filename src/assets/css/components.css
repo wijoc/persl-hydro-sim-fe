@@ -1,0 +1,200 @@
+@layer components {
+  /* Button Style */
+  /* Base button layout & default size */
+  .btn {
+    @apply inline-flex items-center justify-center whitespace-nowrap font-bold h-10 px-4 cursor-pointer rounded-lg bg-blue-500 text-white hover:bg-blue-700 transition-colors;
+  }
+
+  /* Size Modifiers */
+  .btn-sm {
+    @apply h-8 px-3 text-sm; /* smaller height, padding, & font-size */
+  }
+
+  .btn-lg {
+    @apply h-12 px-6 text-lg; /* larger height, padding, & font-size */
+  }
+
+  .btn-primary {
+    @apply bg-primary text-white border-1 border-transparent;
+  }
+
+  .btn-primary:hover {
+    @apply bg-primary-hover text-white border-1 border-primary;
+  }
+
+  .btn-secondary {
+    @apply bg-secondary text-white;
+  }
+
+  .btn-secondary:hover {
+    @apply bg-secondary-hover;
+  }
+
+  .btn-info {
+    @apply bg-info text-white border-1 border-info;
+  }
+
+  .btn-info:hover {
+    @apply bg-info-hover text-white border-1 border-info;
+  }
+
+  .btn-warning {
+    @apply bg-warning text-white;
+  }
+
+  .btn-warning:hover {
+    @apply bg-warning-hover text-white;
+  }
+
+  .btn-success {
+    @apply bg-success text-white;
+  }
+
+  .btn-success:hover {
+    @apply bg-success-hover text-white;
+  }
+
+  .btn-accent {
+    @apply bg-accent text-accent-foreground border-1 border-primary;
+  }
+
+  .btn-accent:hover {
+    @apply bg-primary text-primary-foreground border-1 border-primary;
+  }
+
+  .btn-danger {
+    @apply bg-destructive text-destructive-foreground border-1 border-destructive;
+  }
+
+  .btn-danger:hover {
+    @apply bg-destructive-hover text-destructive-foreground border-1 border-destructive;
+  }
+
+  .btn-outline-primary {
+    @apply bg-accent text-accent-foreground border-1 border-primary;
+  }
+
+  .btn-outline-primary:hover {
+    @apply bg-primary text-white border-1 border-primary;
+  }
+
+  .btn-outline-secondary {
+    @apply bg-white text-secondary border-1 border-secondary;
+  }
+
+  .btn-outline-secondary:hover {
+    @apply bg-secondary text-white border-1 border-secondary;
+  }
+
+  .btn-outline-info {
+    @apply bg-white text-info border-1 border-info;
+  }
+
+  .btn-outline-info:hover {
+    @apply bg-info text-white border-1 border-info;
+  }
+
+  .btn-outline-warning {
+    @apply bg-white text-warning border-1 border-warning;
+  }
+
+  .btn-outline-warning:hover {
+    @apply bg-warning text-white border-1 border-warning;
+  }
+
+  .btn-outline-danger {
+    @apply bg-white text-destructive border-1 border-destructive;
+  }
+
+  .btn-outline-danger:hover {
+    @apply bg-destructive text-white border-1 border-destructive;
+  }
+
+  .btn-outline-success {
+    @apply bg-white text-success border-1 border-success;
+  }
+
+  .btn-outline-success:hover {
+    @apply bg-success text-white border-1 border-success;
+  }
+
+  /* Input Style */
+  .form-control {
+    @apply border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500;
+  }
+
+  .form-control.form-control-sm {
+    @apply px-2 py-1 text-sm;
+  }
+
+  .form-control.form-control-lg {
+    @apply px-4 py-3 text-lg;
+  }
+
+  /* Layout Style */
+  .dashboard-shell {
+    @apply w-screen h-screen overflow-hidden flex flex-row;
+  }
+
+  .dashboard-sidebar {
+    @apply flex flex-col gap-2 bg-white w-64 border-r border-solid border-gray-200;
+  }
+
+  .dashboard-main {
+    @apply w-full h-full flex flex-col overflow-hidden;
+  }
+
+  .dashboard-navbar {
+    @apply bg-white h-[4.1rem] flex justify-between items-center py-2 px-4 border-b border-solid border-gray-200;
+  }
+
+  .dashboard-content {
+    @apply w-full h-full p-4;
+  }
+
+  .dashboard-brand {
+    @apply flex min-h-15 justify-between items-center gap-2 px-4 border-b border-solid border-gray-200;
+  }
+
+  .brand {
+    @apply font-bold text-primary;
+  }
+
+  /* Layout Style : Sidebar */
+  .sidebar-toggle {
+    @apply hover:bg-accent hover:text-accent-foreground rounded p-1 cursor-pointer;
+  }
+
+  .sidebar {
+    @apply flex flex-col gap-2 p-4;
+  }
+
+  .sidebar .sidebar-menu {
+    @apply flex gap-1 rounded-md p-2 font-medium text-accent-muted-foreground hover:bg-accent hover:text-accent-foreground;
+  }
+
+  .sidebar .sidebar-menu.active {
+    @apply bg-primary text-primary-foreground;
+  }
+
+  /* Layout Style : Navbar */
+  .navbar-user {
+    @apply w-10 h-10 rounded-full border-2 border-white cursor-pointer;
+  }
+
+  .navbar-user.user-avatar {
+    @apply flex items-center justify-center font-semibold select-none;
+  }
+
+  .navbar-user.user-initial-avatar {
+    @apply flex items-center justify-center font-semibold select-none;
+  }
+
+  .form-control.navbar-form-select {
+    @apply w-[40%];
+  }
+
+  .form-control.navbar-form-search {
+    @apply w-full;
+  }
+}

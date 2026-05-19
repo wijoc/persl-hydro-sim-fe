@@ -1,15 +1,17 @@
 <template>
-  <div class="w-screen h-screen overflow-hidden flex flex-row bg-red-600">
+  <div class="dashboard-shell">
     <!-- Sidebar -->
-    <Sidebar />
-    <div class="w-full h-full flex flex-col overflow-hidden">
+    <div class="dashboard-sidebar">
+      <Sidebar />
+    </div>
+    <main class="dashboard-main">
       <!-- Header -->
       <Header />
-      <div class="w-full h-full overflow-hidden">
+      <div class="dashboard-content">
         <!-- Main Content -->
         <slot />
       </div>
-    </div>
+    </main>
   </div>
 </template>
 
