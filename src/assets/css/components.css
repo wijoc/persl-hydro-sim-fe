@@ -120,15 +120,23 @@
 
   /* Input Style */
   .form-control {
-    @apply border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500;
+    @apply border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary;
   }
 
-  .form-control.form-control-sm {
+  .form-control-sm {
     @apply px-2 py-1 text-sm;
   }
 
-  .form-control.form-control-lg {
+  .form-control-lg {
     @apply px-4 py-3 text-lg;
+  }
+
+  .form-control-grouped {
+    @apply border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary;
+  }
+
+  .form-grouped-wrapper {
+    @apply flex items-center bg-secondary/30 p-2 border-1 border-gray-300;
   }
 
   /* Layout Style */
@@ -149,7 +157,7 @@
   }
 
   .dashboard-content {
-    @apply w-full h-full p-4;
+    @apply w-full h-full p-4 overflow-y-auto;
   }
 
   .dashboard-brand {

@@ -1,6 +1,27 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
+import GroupedInput from '@/core/components/molecules/GroupedInput.vue'
+
+const search = ref('')
+
+const attributes = computed(() => {
+  return {
+    id: 'search-id',
+    type: 'text',
+    placeholder: 'Search...',
+    disabled: false,
+    readonly: false,
+  }
+})
+
+const size = computed(() => {
+  return 'md'
+})
+
+const icon = computed(() => {
+  return 'plus'
+})
 </script>
 
 <template>
@@ -20,5 +41,15 @@ import BaseButton from '@/core/components/atoms/BaseButton.vue'
     <BaseButton label="outline-warning" colour="outline-warning" type="button" />
     <BaseButton label="outline-info" colour="outline-info" type="button" />
     <BaseButton label="outline-success" colour="outline-success" type="button" />
+
+    <br />
+
+    <GroupedInput
+      v-model="search"
+      :size="size"
+      :icon="icon"
+      :icon-position="'start'"
+      :attributes="attributes"
+    />
   </div>
 </template>

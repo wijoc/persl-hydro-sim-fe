@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
-import BaseInput from '@/core/components/atoms/BaseInput.vue'
+import SearchInput from '@/core/components/molecules/SearchInput.vue'
 
 const selectProject = ref('')
 const search = ref('')
@@ -16,6 +16,24 @@ const options: options = [
   { value: 'uuid-2-a', label: 'Project 2' },
   { value: 'uuid-3-a', label: 'Project 3' },
 ]
+
+const searchAttributes = computed(() => {
+  return {
+    id: 'search-id',
+    type: 'text',
+    placeholder: 'Search...',
+    disabled: false,
+    readonly: false,
+  }
+})
+
+const size = computed(() => {
+  return 'sm'
+})
+
+const withIcon = computed(() => {
+  return true
+})
 </script>
 
 <template>
@@ -39,16 +57,13 @@ const options: options = [
         :className="'navbar-form-select'"
       />
 
-      <!-- Search -->
-      <BaseInput
+      <SearchInput
         v-model="search"
-        :type="'text'"
-        :attributes="{
-          id: 'search-id',
-          placeholder: 'Search',
-        }"
-        :size="'sm'"
-        :className="'navbar-form-search'"
+        :size="size"
+        :with-icon="withIcon"
+        :attributes="searchAttributes"
+        :input-class="'navbar-form-search'"
+        :wrapper-class="'w-full'"
       />
     </div>
 

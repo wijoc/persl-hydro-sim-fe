@@ -1,16 +1,21 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 interface Props {
   name: 'plus' | 'show' | 'search' | 'edit' | 'delete'
+  className?: string
 }
 
 const props = defineProps<Props>()
+
+const tagClasses = computed(() => `${props.className}`)
 </script>
 
 <template>
   <svg
     v-if="name === 'plus'"
     xmlns="http://www.w3.org/2000/svg"
-    class="{{ class|default('') }}"
+    :class="tagClasses"
     width="24"
     height="24"
     fill="none"
@@ -22,23 +27,22 @@ const props = defineProps<Props>()
 
   <svg
     v-else-if="name === 'search'"
-    class="{{ class|default('') }}"
+    :class="tagClasses"
     xmlns="http://www.w3.org/2000/svg"
-    fill="none"
+    width="24"
+    height="24"
+    fill="currentColor"
     viewBox="0 0 24 24"
-    stroke="currentColor"
   >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
     <path
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      stroke-width="2"
-      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-    />
+      d="M18 10c0-4.41-3.59-8-8-8s-8 3.59-8 8 3.59 8 8 8c1.85 0 3.54-.63 4.9-1.69l5.1 5.1L21.41 20l-5.1-5.1A8 8 0 0 0 18 10M4 10c0-3.31 2.69-6 6-6s6 2.69 6 6-2.69 6-6 6-6-2.69-6-6"
+    ></path>
   </svg>
 
   <svg
     v-else-if="name === 'show'"
-    class="{{ class|default('') }}"
+    :class="tagClasses"
     xmlns="http://www.w3.org/2000/svg"
     width="24"
     height="24"
@@ -54,7 +58,7 @@ const props = defineProps<Props>()
 
   <svg
     v-else-if="name === 'edit'"
-    class="{{ class|default('') }}"
+    :class="tagClasses"
     xmlns="http://www.w3.org/2000/svg"
     width="24"
     height="24"
@@ -69,7 +73,7 @@ const props = defineProps<Props>()
 
   <svg
     v-else-if="name === 'delete'"
-    class="{{ class|default('') }}"
+    :class="tagClasses"
     xmlns="http://www.w3.org/2000/svg"
     width="24"
     height="24"
