@@ -3,10 +3,10 @@ import { ref } from 'vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
-import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 import DateRangePicker from '@/core/components/molecules/form/DateRangePicker.vue'
+import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
 
 interface props {
@@ -36,6 +36,22 @@ const buttonGroup = [
     iconPosition: 'start',
     type: 'button',
   },
+]
+
+const statusOptions = [
+  { label: 'Valid', value: 'valid' },
+  { label: 'Invalid', value: 'invalid' },
+  { label: 'Missing', value: 'missing' },
+  { label: 'Pending', value: 'pending' },
+]
+
+const basinOptions = [
+  { label: 'Ciliwung River', value: 'ciliwung' },
+  { label: 'Jakarta River', value: 'jakarta' },
+  { label: 'Bandung River', value: 'bandung' },
+  { label: 'Solo River', value: 'solo' },
+  { label: 'Brantas River', value: 'brantas' },
+  { label: 'Bengawan River', value: 'bengawan' },
 ]
 
 const summaryWidgetCardGroup = [
@@ -187,7 +203,25 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
         <template #body>
           <div class="flex gap-1 justify-between items-center px-4 py-3 py-2">
             <div class="flex gap-4">
-              <div class="flex flex-col gap-2">
+              <LabeledSelect
+                :options="statusOptions"
+                :label="'Status'"
+                :label-layout="'stacked'"
+                :option-default="'All Status'"
+              />
+              <LabeledSelect
+                :options="basinOptions"
+                :label="'Basin'"
+                :label-layout="'stacked'"
+                :option-default="'All Basin'"
+              />
+              <DateRangePicker
+                v-model="dateRange"
+                label="Time Range"
+                :label-layout="'stacked'"
+                label-class=""
+              />
+              <!-- <div class="flex flex-col gap-2">
                 <label class="text-sm font-bold">Status</label>
                 <BaseSelect :attributes="{ placeholder: 'All' }" :option-default="'All Status'" />
               </div>
@@ -198,7 +232,7 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
               <div class="flex flex-col gap-2">
                 <label class="text-sm font-bold">Time Range</label>
                 <DateRangePicker v-model="dateRange" />
-              </div>
+              </div> -->
             </div>
             <div class="flex gap-4">
               <BaseButton

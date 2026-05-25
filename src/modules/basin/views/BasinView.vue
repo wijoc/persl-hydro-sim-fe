@@ -3,8 +3,8 @@ import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
 import TableToolbar from '@/core/components/molecules/table/TableToolbar.vue'
-import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
+import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 
 interface props {
@@ -57,6 +57,20 @@ const summaryWidgetCardGroup = [
     class: 'w-3/12',
     value: 53,
   },
+]
+
+const statusOptions = [
+  { label: 'Active', value: 'active' },
+  { label: 'Inactive', value: 'inactive' },
+]
+
+const locationOptions = [
+  { label: 'Bogor', value: 'bogor' },
+  { label: 'Jakarta', value: 'jakarta' },
+  { label: 'Bandung', value: 'bandung' },
+  { label: 'Surabaya', value: 'surabaya' },
+  { label: 'Semarang', value: 'semarang' },
+  { label: 'Yogyakarta', value: 'yogyakarta' },
 ]
 
 const tableHeaders = [
@@ -138,16 +152,18 @@ const tableData = [
     <section class="">
       <TableToolbar search-placeholder="Search Basin..." :showing-count="6" :total-count="6">
         <template #filters>
-          <div class="flex gap-1 justify-between items-center">
-            <span class="text-sm">Status</span>
-            <span class="text-sm"> : </span>
-            <BaseSelect :attributes="{ placeholder: 'All' }" />
-          </div>
-          <div class="flex gap-1 justify-between items-center">
-            <span class="text-sm">Location</span>
-            <span class="text-sm"> : </span>
-            <BaseSelect :attributes="{ placeholder: 'All' }" />
-          </div>
+          <LabeledSelect
+            :options="statusOptions"
+            :label="'Status'"
+            :label-layout="'inline'"
+            :option-default="'All Status'"
+          />
+          <LabeledSelect
+            :options="locationOptions"
+            :label="'Location'"
+            :label-layout="'inline'"
+            :option-default="'All Location'"
+          />
         </template>
       </TableToolbar>
     </section>

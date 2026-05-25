@@ -21,6 +21,7 @@ const props = withDefaults(defineProps<Props>(), {
   wrapperClass: 'w-fit',
   labelLayout: 'inline',
   labelClass: '',
+  inputClass: '',
 })
 
 const wrapperClasses = computed(() => {

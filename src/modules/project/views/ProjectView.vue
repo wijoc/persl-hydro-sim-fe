@@ -3,8 +3,8 @@ import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
 import TableToolbar from '@/core/components/molecules/table/TableToolbar.vue'
-import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
+import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 
 interface props {
@@ -57,6 +57,20 @@ const summaryWidgetCardGroup = [
     class: 'w-3/12',
     value: 53,
   },
+]
+
+const statusOptions = [
+  { label: 'Active', value: 'active' },
+  { label: 'Inactive', value: 'inactive' },
+]
+
+const basinOptions = [
+  { label: 'Ciliwung River', value: 'ciliwung' },
+  { label: 'Jakarta River', value: 'jakarta' },
+  { label: 'Bandung River', value: 'bandung' },
+  { label: 'Solo River', value: 'solo' },
+  { label: 'Brantas River', value: 'brantas' },
+  { label: 'Bengawan River', value: 'bengawan' },
 ]
 
 const tableHeaders = [
@@ -125,16 +139,18 @@ const getStatusVariant = (status: string) => {
     <section class="">
       <TableToolbar search-placeholder="Search Project..." :showing-count="6" :total-count="6">
         <template #filters>
-          <div class="flex gap-1 justify-between items-center">
-            <span class="text-sm">Status</span>
-            <span class="text-sm"> : </span>
-            <BaseSelect :attributes="{ placeholder: 'All' }" :option-default="'All Status'" />
-          </div>
-          <div class="flex gap-1 justify-between items-center">
-            <span class="text-sm">Basin</span>
-            <span class="text-sm"> : </span>
-            <BaseSelect :attributes="{ placeholder: 'All' }" :option-default="'All Basin'" />
-          </div>
+          <LabeledSelect
+            :options="statusOptions"
+            :label="'Status'"
+            :label-layout="'inline'"
+            :option-default="'All Status'"
+          />
+          <LabeledSelect
+            :options="basinOptions"
+            :label="'Basin'"
+            :label-layout="'inline'"
+            :option-default="'All Basin'"
+          />
           <BaseButton
             label="More Filter"
             color="outline-secondary"
