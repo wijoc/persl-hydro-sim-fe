@@ -8,7 +8,7 @@ interface Props {
   attributes?: object
   size?: 'sm' | 'md' | 'lg' | null
   className?: string
-  colour?:
+  color?:
     | 'primary'
     | 'secondary'
     | 'danger'
@@ -22,8 +22,27 @@ interface Props {
     | 'outline-info'
     | 'outline-success'
     | null
-  icon?: 'plus' | 'show' | 'search' | 'edit' | 'delete'
+  icon?:
+    | 'plus'
+    | 'show'
+    | 'search'
+    | 'edit'
+    | 'pencil'
+    | 'delete'
+    | 'trash'
+    | 'location'
+    | 'project'
+    | 'water'
+    | 'horizontal'
+    | 'eye'
+    | 'detail'
+    | 'caret-left'
+    | 'caret-right'
   iconPosition?: 'start' | 'end' | null
+  iconSize?: {
+    width?: number
+    height?: number
+  }
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -33,9 +52,13 @@ const props = withDefaults(defineProps<Props>(), {
     return {}
   },
   className: '',
-  colour: 'primary',
+  color: 'primary',
   icon: undefined,
   iconPosition: null,
+  iconSize: {
+    width: 24,
+    height: 24,
+  },
 })
 
 const buttonSize = {
@@ -44,7 +67,7 @@ const buttonSize = {
   lg: 'btn-lg',
 }
 
-const buttonColour = {
+const buttonColor = {
   primary: 'btn-primary',
   secondary: 'btn-secondary',
   danger: 'btn-danger',
@@ -64,10 +87,11 @@ const tagClasses = computed(() =>
   [
     'flex',
     'flex-row',
-    'gap-2',
+    'items-center',
+    'justify-center',
     'btn',
     props.size ? buttonSize[props.size] : '',
-    props.colour ? buttonColour[props.colour] : '',
+    props.color ? buttonColor[props.color] : '',
     props.className || '',
   ]
     .filter(Boolean)
@@ -77,8 +101,18 @@ const tagClasses = computed(() =>
 
 <template>
   <button :class="tagClasses" :type="type" v-bind="attributes">
-    <BaseIcon :name="icon" v-if="icon && iconPosition !== 'end'" />
+    <BaseIcon
+      :name="icon"
+      v-if="icon && iconPosition !== 'end'"
+      :width="iconSize.width"
+      :height="iconSize.height"
+    />
     {{ label }}
-    <BaseIcon :name="icon" v-if="icon && iconPosition === 'end'" />
+    <BaseIcon
+      :name="icon"
+      v-if="icon && iconPosition === 'end'"
+      :width="iconSize.width"
+      :height="iconSize.height"
+    />
   </button>
 </template>

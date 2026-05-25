@@ -1,55 +1,65 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import BaseButton from '@/core/components/atoms/BaseButton.vue'
-import GroupedInput from '@/core/components/molecules/GroupedInput.vue'
+import PageHeader from '@/core/components/molecules/PageHeader.vue'
 
-const search = ref('')
+interface props {
+  title: string
+  description?: string
+}
 
-const attributes = computed(() => {
-  return {
-    id: 'search-id',
-    type: 'text',
-    placeholder: 'Search...',
-    disabled: false,
-    readonly: false,
-  }
+const props = withDefaults(defineProps<props>(), {
+  title: 'Dashboard',
+  description: 'Overview of the dashboard',
 })
 
-const size = computed(() => {
-  return 'md'
-})
-
-const icon = computed(() => {
-  return 'plus'
-})
+const summaryWidgetCardGroup = [
+  {
+    title: 'Total Basins',
+    variant: 'accent',
+    icon: 'location',
+    class: 'w-3/12',
+  },
+  {
+    title: 'Active Project',
+    variant: 'info',
+    icon: 'project',
+    class: 'w-3/12',
+  },
+  {
+    title: 'Peak Discharge',
+    variant: 'accent',
+    icon: 'water',
+    class: 'w-3/12',
+  },
+  {
+    title: 'Avg Calibration',
+    variant: 'warning',
+    icon: 'horizontal-distribute-center',
+    class: 'w-3/12',
+  },
+]
 </script>
 
 <template>
   <div class="dashboard-content">
-    <h1>Dashboard</h1>
+    <PageHeader :title="title" :description="description"> </PageHeader>
 
-    <BaseButton label="primary" colour="primary" type="button" icon="plus" icon-position="end" />
-    <BaseButton label="secondary" colour="secondary" type="button" />
-    <BaseButton label="danger" colour="danger" type="button" />
-    <BaseButton label="warning" colour="warning" type="button" />
-    <BaseButton label="info" colour="info" type="button" />
-    <BaseButton label="success" colour="success" type="button" />
-    <BaseButton label="accent" colour="accent" type="button" />
-    <BaseButton label="outline-primary" colour="outline-primary" type="button" />
-    <BaseButton label="outline-secondary" colour="outline-secondary" type="button" />
-    <BaseButton label="outline-danger" colour="outline-danger" type="button" />
-    <BaseButton label="outline-warning" colour="outline-warning" type="button" />
-    <BaseButton label="outline-info" colour="outline-info" type="button" />
-    <BaseButton label="outline-success" colour="outline-success" type="button" />
-
-    <br />
-
-    <GroupedInput
-      v-model="search"
-      :size="size"
-      :icon="icon"
-      :icon-position="'start'"
-      :attributes="attributes"
-    />
+    <section class="flex gap-2">
+      <SummaryWidgetCard
+        v-for="(card, index) in summaryWidgetCardGroup"
+        :key="index"
+        :title="card.title"
+        :variant="card.variant"
+        :icon="card.icon"
+        :class="card.class"
+      >
+        <template #value>
+          <p>50</p>
+        </template>
+        <template #description>
+          <p class="font-light text-sm">Total number of river basins</p>
+        </template>
+      </SummaryWidgetCard>
+    </section>
   </div>
 </template>

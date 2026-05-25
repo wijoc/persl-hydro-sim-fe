@@ -14,6 +14,7 @@
     @apply h-12 px-6 text-lg; /* larger height, padding, & font-size */
   }
 
+  /** Color modifier */
   .btn-primary {
     @apply bg-primary text-white border-1 border-transparent;
   }
@@ -157,7 +158,7 @@
   }
 
   .dashboard-content {
-    @apply w-full h-full p-4 overflow-y-auto;
+    @apply w-full h-full p-4 overflow-y-auto flex flex-col gap-5;
   }
 
   .dashboard-brand {
@@ -204,5 +205,43 @@
 
   .form-control.navbar-form-search {
     @apply w-full;
+  }
+
+  /* Layout Style : Page */
+  .page-header {
+    @apply flex justify-between items-center;
+  }
+
+  .page-header-title {
+    @apply flex flex-col;
+  }
+
+  .page-header-title h1 {
+    @apply text-2xl font-bold;
+  }
+
+  .page-header-title p {
+    @apply text-sm text-gray-600;
+  }
+
+  .page-header-actions {
+    @apply flex gap-2;
+  }
+
+  /* Component Style */
+  .card {
+    @apply bg-card text-card-foreground rounded shadow;
+  }
+
+  .card-header {
+    @apply bg-gray-200 border-b border-gray-300 px-2 py-1 rounded-t;
+  }
+
+  .card-body {
+    @apply p-2;
+  }
+
+  .card-footer {
+    @apply bg-gray-200 border-t border-gray-300 px-2 py-1 rounded-b;
   }
 }

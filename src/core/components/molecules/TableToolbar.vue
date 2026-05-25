@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import SearchInput from '@/core/components/molecules/SearchInput.vue'
+
+interface Props {
+  searchPlaceholder?: string
+  showingCount?: number
+  totalCount?: number
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  searchPlaceholder: 'Search...',
+  showingCount: 0,
+  totalCount: 0,
+})
+</script>
+
+<template>
+  <div class="card">
+    <div class="card-body px-4 py-3 py-2">
+      <div class="flex gap-3">
+        <SearchInput
+          :input-class="'w-full mr-2'"
+          :attributes="{ placeholder: searchPlaceholder }"
+        />
+        <!-- Slot for custom filters (e.g., status, location dropdowns) -->
+        <slot name="filters"></slot>
+      </div>
+      <div class="border-t border-gray-300 mt-3 pt-2 text-sm font-light italic">
+        Showing <span class="font-bold">{{ showingCount }}</span> of <span class="font-bold">{{ totalCount }}</span>
+      </div>
+    </div>
+  </div>
+</template>

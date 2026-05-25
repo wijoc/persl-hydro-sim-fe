@@ -1,0 +1,209 @@
+<script setup lang="ts">
+import BaseButton from '@/core/components/atoms/BaseButton.vue'
+import PageHeader from '@/core/components/molecules/PageHeader.vue'
+import SummaryWidgetCard from '@/core/components/molecules/SummaryWidgetCard.vue'
+import TableToolbar from '@/core/components/molecules/TableToolbar.vue'
+import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
+import DataTable from '@/core/components/organisms/DataTable.vue'
+import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
+
+interface props {
+  title: string
+  description?: string
+}
+
+const props = withDefaults(defineProps<props>(), {
+  title: 'Water Basin Management',
+  description: 'Manage drainage basin data and configurations',
+})
+
+const buttonGroup = [
+  {
+    label: 'Add Basin',
+    color: 'primary',
+    size: 'md',
+    icon: 'plus',
+    iconPosition: 'start',
+    type: 'button',
+  },
+]
+
+const summaryWidgetCardGroup = [
+  {
+    title: 'Total Basins',
+    variant: 'accent',
+    // icon: 'location',
+    class: 'w-3/12',
+    value: 50,
+    valueParameter: '',
+  },
+  {
+    title: 'Active Project',
+    variant: 'info',
+    // icon: 'project',
+    class: 'w-3/12',
+    value: 51,
+    valueParameter: '',
+  },
+  {
+    title: 'Peak Discharge',
+    variant: 'accent',
+    // icon: 'water',
+    class: 'w-3/12',
+    value: 52,
+    valueParameter: 'km³',
+  },
+  {
+    title: 'Avg Calibration',
+    variant: 'warning',
+    // icon: 'horizontal-distribute-center',
+    class: 'w-3/12',
+    value: 53,
+    valueParameter: 'mm/year',
+  },
+]
+
+const tableHeaders = [
+  { text: 'Basin Name', key: 'name' },
+  { text: 'Area (km²)', key: 'area' },
+  { text: 'Location', key: 'location' },
+  { text: 'Avg Rainfall (mm/year)', key: 'avgRainfall' },
+  { text: 'Projects', key: 'project' },
+  { text: 'Status', key: 'status' },
+  { text: 'Last Updated', key: 'lastUpdated' },
+  { text: 'Action', key: 'action' },
+]
+
+const tableData = [
+  {
+    name: 'Ciliwung River',
+    area: '1,368',
+    location: 'Bogor, Depok, Jakarta',
+    avgRainfall: '2,315',
+    project: '15',
+    status: 'Active',
+    lastUpdated: '2024-06-25',
+  },
+  {
+    name: 'Citarum River',
+    area: '6,087',
+    location: 'Bandung, Sumedang, Karawang',
+    avgRainfall: '2,315',
+    project: '3',
+    status: 'Active',
+    lastUpdated: '2024-06-25',
+  },
+  {
+    name: 'Citanduy River',
+    area: '4,087',
+    location: 'Tasikmalaya, Ciamis, Banjar',
+    avgRainfall: '2,315',
+    project: '4',
+    status: 'Active',
+    lastUpdated: '2024-06-25',
+  },
+  {
+    name: 'Embung Ciawi',
+    area: '100',
+    location: 'Bogor',
+    avgRainfall: '2,315',
+    project: '1',
+    status: 'Active',
+    lastUpdated: '2024-06-25',
+  },
+]
+</script>
+
+<template>
+  <div class="dashboard-content">
+    <PageHeader :title="props.title" :description="props.description">
+      <template #actions>
+        <BaseButton v-for="(button, index) in buttonGroup" :key="index" v-bind="button" />
+      </template>
+    </PageHeader>
+
+    <!-- Summary Widget Card -->
+    <section class="flex gap-2">
+      <SummaryWidgetCard
+        v-for="(card, index) in summaryWidgetCardGroup"
+        :key="index"
+        :title="card.title"
+        :variant="card.variant"
+        :icon="card.icon"
+        :class="card.class"
+      >
+        <template #value>
+          <div>{{ card.value }}</div>
+        </template>
+      </SummaryWidgetCard>
+    </section>
+
+    <!-- Search Section -->
+    <section class="">
+      <TableToolbar search-placeholder="Search Basin..." :showing-count="6" :total-count="6">
+        <template #filters>
+          <div class="flex gap-1 justify-between items-center">
+            <span class="text-sm">Status</span>
+            <span class="text-sm"> : </span>
+            <BaseSelect :attributes="{ placeholder: 'All' }" />
+          </div>
+          <div class="flex gap-1 justify-between items-center">
+            <span class="text-sm">Location</span>
+            <span class="text-sm"> : </span>
+            <BaseSelect :attributes="{ placeholder: 'All' }" />
+          </div>
+        </template>
+      </TableToolbar>
+    </section>
+
+    <!-- Table -->
+    <section>
+      <DataTable
+        :headers="tableHeaders"
+        :data="tableData"
+        show-pagination
+        :current-page="1"
+        :total-pages="6"
+        :items-per-page="10"
+        :total-items="50"
+      >
+        <template #cell-project="{ row }">
+          <BaseBadge variant="info" :text="row.project + ' Projects'" />
+        </template>
+
+        <template #cell-status="{ row }">
+          <BaseBadge
+            :variant="row.status === 'Active' ? 'success' : 'secondary'"
+            :text="row.status"
+          />
+        </template>
+
+        <template #cell-action="{ row }">
+          <div class="flex gap-1 items-center">
+            <BaseButton
+              color="accent"
+              icon="eye"
+              :icon-size="{ width: 17, height: 20 }"
+              class-name="rounded-full px-1.5 py-1 h-fit"
+              title="View"
+            />
+            <BaseButton
+              color="outline-warning"
+              icon="pencil"
+              :icon-size="{ width: 17, height: 20 }"
+              class-name="rounded-full px-1.5 py-1 h-fit"
+              title="Edit"
+            />
+            <BaseButton
+              color="outline-danger"
+              icon="trash"
+              :icon-size="{ width: 17, height: 20 }"
+              class-name="rounded-full px-1.5 py-1 h-fit"
+              title="Delete"
+            />
+          </div>
+        </template>
+      </DataTable>
+    </section>
+  </div>
+</template>

@@ -71,7 +71,7 @@
   --color-secondary-foreground: rgb(var(--secondary-foreground));
   --color-secondary-hover: rgb(var(--secondary-hover));
 
-  /* Colours Accent */
+  /* Colors Accent */
   --color-accent: rgb(var(--accent));
   --color-accent-foreground: rgb(var(--accent-foreground));
   --color-accent-muted-foreground: rgb(var(--accent-muted-foreground));
