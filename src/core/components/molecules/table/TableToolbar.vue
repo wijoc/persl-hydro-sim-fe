@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SearchInput from '@/core/components/molecules/SearchInput.vue'
+import SearchInput from '@/core/components/molecules/form/SearchInput.vue'
 
 interface Props {
   searchPlaceholder?: string
@@ -26,7 +26,8 @@ const props = withDefaults(defineProps<Props>(), {
         <slot name="filters"></slot>
       </div>
       <div class="border-t border-gray-300 mt-3 pt-2 text-sm font-light italic">
-        Showing <span class="font-bold">{{ showingCount }}</span> of <span class="font-bold">{{ totalCount }}</span>
+        Showing <span class="font-bold">{{ showingCount }}</span> of
+        <span class="font-bold">{{ totalCount }}</span>
       </div>
     </div>
   </div>

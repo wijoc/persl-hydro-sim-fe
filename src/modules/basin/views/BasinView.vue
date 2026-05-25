@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
-import PageHeader from '@/core/components/molecules/PageHeader.vue'
-import SummaryWidgetCard from '@/core/components/molecules/SummaryWidgetCard.vue'
-import TableToolbar from '@/core/components/molecules/TableToolbar.vue'
+import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
+import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
+import TableToolbar from '@/core/components/molecules/table/TableToolbar.vue'
 import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'

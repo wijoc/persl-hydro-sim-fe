@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import PageHeader from '@/core/components/molecules/PageHeader.vue'
+import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
-import Card from '@/core/components/molecules/Card.vue'
+import Card from '@/core/components/molecules/display/Card.vue'
 
 interface props {
   title: string

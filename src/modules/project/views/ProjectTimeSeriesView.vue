@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
-import PageHeader from '@/core/components/molecules/PageHeader.vue'
-import SummaryWidgetCard from '@/core/components/molecules/SummaryWidgetCard.vue'
+import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
+import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
 import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
-import DateRangePicker from '@/core/components/molecules/DateRangePicker.vue'
-import Card from '@/core/components/molecules/Card.vue'
+import DateRangePicker from '@/core/components/molecules/form/DateRangePicker.vue'
+import Card from '@/core/components/molecules/display/Card.vue'
 
 interface props {
   title: string

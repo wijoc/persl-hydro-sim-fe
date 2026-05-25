@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import TablePagination from '@/core/components/molecules/TablePagination.vue'
+import TablePagination from '@/core/components/molecules/table/TablePagination.vue'
 
 interface TableHeader {
   text: string
@@ -65,13 +65,11 @@ const handlePageChange = (page: number) => {
           </td>
         </tr>
         <tr v-if="data.length === 0">
-          <td :colspan="headers.length" class="text-center p-4 text-gray-500">
-            No data available
-          </td>
+          <td :colspan="headers.length" class="text-center p-4 text-gray-500">No data available</td>
         </tr>
       </tbody>
     </table>
-    
+
     <TablePagination
       v-if="showPagination"
       :current-page="currentPage"

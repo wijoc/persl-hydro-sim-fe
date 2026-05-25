@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import PageHeader from '@/core/components/molecules/PageHeader.vue'
+import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
+import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
 
 interface props {
   title: string

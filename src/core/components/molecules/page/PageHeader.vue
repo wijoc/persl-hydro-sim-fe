@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import BaseButton from '@/core/components/atoms/BaseButton.vue'
+// import BaseButton from '@/core/components/atoms/BaseButton.vue'
 
 interface Props {
   title: string

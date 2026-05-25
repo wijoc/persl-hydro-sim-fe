@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
-import Card from '@/core/components/molecules/Card.vue'
+import Card from '@/core/components/molecules/display/Card.vue'
 
 type ColorKey =
   | 'primary'

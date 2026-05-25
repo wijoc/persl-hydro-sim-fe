@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Pagination from '@/core/components/molecules/Pagination.vue'
+import Pagination from '@/core/components/molecules/page/Pagination.vue'
 
 interface Props {
   currentPage: number

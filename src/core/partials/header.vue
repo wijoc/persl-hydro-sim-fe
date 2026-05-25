@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
-import SearchInput from '@/core/components/molecules/SearchInput.vue'
+import SearchInput from '@/core/components/molecules/form/SearchInput.vue'
 
 const selectProject = ref('')
 const search = ref('')
