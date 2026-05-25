@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import DashboardLayout from '@/core/layouts/DashboardLayout.vue'
 import DashboardView from '@/modules/dashboard/views/DashboardView.vue'
 import BasinView from '@/modules/basin/views/BasinView.vue'
+import ProjectView from '@/modules/project/views/ProjectView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -14,9 +15,15 @@ const router = createRouter({
       meta: { layout: DashboardLayout },
     },
     {
-      path: '/basin',
-      name: 'basin',
+      path: '/basins',
+      name: 'basins',
       component: BasinView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/projects',
+      name: 'projects',
+      component: ProjectView,
       meta: { layout: DashboardLayout },
     },
   ],

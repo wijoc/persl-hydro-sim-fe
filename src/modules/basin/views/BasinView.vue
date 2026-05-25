@@ -35,7 +35,6 @@ const summaryWidgetCardGroup = [
     // icon: 'location',
     class: 'w-3/12',
     value: 50,
-    valueParameter: '',
   },
   {
     title: 'Active Project',
@@ -43,7 +42,6 @@ const summaryWidgetCardGroup = [
     // icon: 'project',
     class: 'w-3/12',
     value: 51,
-    valueParameter: '',
   },
   {
     title: 'Peak Discharge',
@@ -51,7 +49,6 @@ const summaryWidgetCardGroup = [
     // icon: 'water',
     class: 'w-3/12',
     value: 52,
-    valueParameter: 'km³',
   },
   {
     title: 'Avg Calibration',
@@ -59,7 +56,6 @@ const summaryWidgetCardGroup = [
     // icon: 'horizontal-distribute-center',
     class: 'w-3/12',
     value: 53,
-    valueParameter: 'mm/year',
   },
 ]
 
