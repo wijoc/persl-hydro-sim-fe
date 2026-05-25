@@ -4,7 +4,7 @@ import { computed } from 'vue'
 interface Props {
   modelValue: string | number | Array<string | number>
   options: Array<{ value: string | number; label: string }>
-  optionDefault: string
+  optionDefault?: string
   attributes?: object
   size?: 'sm' | 'md' | 'lg' | 'fit'
   className?: string

@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
+
+interface Props {
+  modelValue: string
+  attributes?: object
+  size?: 'sm' | 'md' | 'lg' | 'fit'
+  inputClass?: string
+  inputAttributes?: object
+  wrapperClass?: string
+  label: string
+  labelLayout?: 'inline' | 'stacked'
+  labelClass?: string
+  options: Array<{ value: string | number; label: string }>
+  optionDefault?: string
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: '',
+  wrapperClass: 'w-fit',
+  labelLayout: 'inline',
+  labelClass: '',
+})
+
+const wrapperClasses = computed(() => {
+  if (props.labelLayout === 'stacked') {
+    return `flex flex-col gap-2 ${props.wrapperClass}`
+  }
+  return `flex gap-1 justify-between items-center ${props.wrapperClass}`
+})
+const inputClasses = computed(() => `${props.inputClass}`)
+const labelClasses = computed(() => `${props.labelClass}`)
+
+/* Handle input */
+const emit = defineEmits(['update:modelValue'])
+
+const handleInput = (value: string) => {
+  emit('update:modelValue', value)
+}
+</script>
+
+<template>
+  <div :class="wrapperClasses">
+    <template v-if="props.labelLayout === 'stacked'">
+      <label :class="labelClasses">{{ props.label }}</label>
+    </template>
+    <template v-else>
+      <span :class="labelClasses">{{ props.label }}</span>
+      <span :class="labelClasses"> : </span>
+    </template>
+    <BaseSelect
+      :options="options"
+      :option-default="props.optionDefault"
+      :class-name="inputClasses"
+      v-bind="inputAttributes"
+      @update:model-value="handleInput"
+    />
+  </div>
+</template>

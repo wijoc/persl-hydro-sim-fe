@@ -7,6 +7,8 @@ import ProjectView from '@/modules/project/views/ProjectView.vue'
 import ProjectTimeSeriesView from '@/modules/project/views/ProjectTimeSeriesView.vue'
 import ProjectComparisonView from '@/modules/project/views/ProjectComparisonView.vue'
 
+import ComponentTestView from '@/modules/component-test/ComponentTestView.vue'
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -38,6 +40,12 @@ const router = createRouter({
       path: '/projects/comparison',
       name: 'project-comparison',
       component: ProjectComparisonView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/component-test',
+      name: 'component-test',
+      component: ComponentTestView,
       meta: { layout: DashboardLayout },
     },
   ],
