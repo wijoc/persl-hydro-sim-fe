@@ -4,6 +4,7 @@ import DashboardLayout from '@/core/layouts/DashboardLayout.vue'
 import DashboardView from '@/modules/dashboard/views/DashboardView.vue'
 import BasinView from '@/modules/basin/views/BasinView.vue'
 import ProjectView from '@/modules/project/views/ProjectView.vue'
+import ProjectTimeSeriesView from '@/modules/project/views/ProjectTimeSeriesView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -24,6 +25,12 @@ const router = createRouter({
       path: '/projects',
       name: 'projects',
       component: ProjectView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/projects/time-series',
+      name: 'project-time-series',
+      component: ProjectTimeSeriesView,
       meta: { layout: DashboardLayout },
     },
   ],

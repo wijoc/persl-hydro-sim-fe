@@ -4,6 +4,7 @@ import { computed } from 'vue'
 interface Props {
   name:
     | 'plus'
+    | 'minus'
     | 'search'
     | 'show'
     | 'edit'
@@ -19,6 +20,7 @@ interface Props {
     | 'caret-left'
     | 'caret-right'
     | 'filter'
+    | 'save'
   className?: string
   width?: number
   height?: number
@@ -44,6 +46,19 @@ const tagClasses = computed(() => `${props.className}`)
     stroke="currentColor"
   >
     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+  </svg>
+
+  <svg
+    v-else-if="name === 'minus'"
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width"
+    :height="height"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path d="M3 11h18v2H3z"></path>
   </svg>
 
   <svg
@@ -220,6 +235,7 @@ const tagClasses = computed(() => `${props.className}`)
 
   <svg
     v-else-if="name === 'filter'"
+    :class="tagClasses"
     xmlns="http://www.w3.org/2000/svg"
     :width="width"
     :height="height"
@@ -229,6 +245,21 @@ const tagClasses = computed(() => `${props.className}`)
     <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
     <path
       d="M20 2H4c-.55 0-1 .45-1 1v2c0 .22.07.43.2.6L9 13.33V21a1 1 0 0 0 1 1c.15 0 .31-.04.45-.11l4-2A1 1 0 0 0 15 19v-5.67l5.8-7.73c.13-.17.2-.38.2-.6V3c0-.55-.45-1-1-1m-1 2.67-5.8 7.73c-.13.17-.2.38-.2.6v5.38l-2 1V13c0-.22-.07-.43-.2-.6L5 4.67V4h14z"
+    ></path>
+  </svg>
+
+  <svg
+    v-else-if="name === 'save'"
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width"
+    :height="height"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path
+      d="M5 21h14c1.1 0 2-.9 2-2V8c0-.27-.11-.52-.29-.71l-4-4A1 1 0 0 0 16 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2m10-2H9v-5h6zM11 5h2v2h-2zM5 5h2v4h8V5h.59L19 8.41V19h-2v-5c0-1.1-.9-2-2-2H9c-1.1 0-2 .9-2 2v5H5z"
     ></path>
   </svg>
 </template>
