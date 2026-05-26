@@ -12,10 +12,8 @@ import Sidebar from '@/core/partials/Sidebar.vue'
     <main class="dashboard-main">
       <!-- Header -->
       <Header />
-      <div class="dashboard-content">
-        <!-- Main Content -->
-        <slot />
-      </div>
+      <!-- Main Content -->
+      <slot />
     </main>
   </div>
 </template>

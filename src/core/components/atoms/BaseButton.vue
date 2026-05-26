@@ -24,22 +24,7 @@ interface Props {
     | 'outline-info'
     | 'outline-success'
     | null
-  icon?:
-    | 'plus'
-    | 'show'
-    | 'search'
-    | 'edit'
-    | 'pencil'
-    | 'delete'
-    | 'trash'
-    | 'location'
-    | 'project'
-    | 'water'
-    | 'horizontal'
-    | 'eye'
-    | 'detail'
-    | 'caret-left'
-    | 'caret-right'
+  icon?: string
   iconPosition?: 'start' | 'end' | null
   iconSize?: {
     width?: number

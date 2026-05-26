@@ -8,6 +8,8 @@ import ProjectTimeSeriesView from '@/modules/project/views/ProjectTimeSeriesView
 import ProjectComparisonView from '@/modules/project/views/ProjectComparisonView.vue'
 import ProjectCalibrationView from '@/modules/project/views/ProjectCalibrationView.vue'
 import ComponentTestView from '@/modules/component-test/ComponentTestView.vue'
+import BasinMapView from '@/modules/basin/views/BasinMapView.vue'
+import ReportView from '@/modules/report/views/ReportView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -46,6 +48,18 @@ const router = createRouter({
       path: '/projects/calibration',
       name: 'project-calibration',
       component: ProjectCalibrationView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/maps',
+      name: 'maps',
+      component: BasinMapView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/reports',
+      name: 'report',
+      component: ReportView,
       meta: { layout: DashboardLayout },
     },
     {

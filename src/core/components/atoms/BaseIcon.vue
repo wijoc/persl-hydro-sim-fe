@@ -35,9 +35,13 @@ interface Props {
     | 'report'
     | 'file-report'
     | 'map'
+    | 'chevron-right'
+    | 'chevron-left'
+    | 'check'
+    | 'download'
   className?: string
-  width?: number
-  height?: number
+  width?: string | number
+  height?: string | number
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -478,5 +482,59 @@ const tagClasses = computed(() => `${props.className}`)
     <path
       d="m21.51 6.14-5-3a.99.99 0 0 0-.87-.08L8.09 5.89 3.51 3.14a.99.99 0 0 0-1.01-.01c-.31.18-.51.51-.51.87v13c0 .35.18.68.49.86l5 3c.26.16.58.19.87.08l7.55-2.83 4.59 2.75c.16.1.34.14.51.14s.34-.04.49-.13c.31-.18.51-.51.51-.87V7a.99.99 0 0 0-.49-.86M7 18.23l-3-1.8V5.77l3 1.8v10.67Zm8-1.93-6 2.25V7.69l6-2.25zm5 1.93-3-1.8V5.77l3 1.8v10.67Z"
     ></path>
+  </svg>
+
+  <svg
+    v-else-if="name === 'chevron-right'"
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width"
+    :height="height"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path d="m9.71 17.71 5.7-5.71-5.7-5.71-1.42 1.42 4.3 4.29-4.3 4.29z"></path>
+  </svg>
+
+  <svg
+    v-else-if="name === 'chevron-left'"
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width"
+    :height="height"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path d="M14.29 6.29 8.59 12l5.7 5.71 1.42-1.42-4.3-4.29 4.3-4.29z"></path>
+  </svg>
+
+  <svg
+    v-else-if="name === 'check'"
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width"
+    :height="height"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path
+      d="M9 15.59 4.71 11.3 3.3 12.71l5 5c.2.2.45.29.71.29s.51-.1.71-.29l11-11-1.41-1.41L9.02 15.59Z"
+    ></path>
+  </svg>
+
+  <svg
+    v-else-if="name === 'download'"
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width"
+    :height="height"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path d="M4 18h16v2H4zm7-15v7H7l5 6 5-6h-4V3z"></path>
   </svg>
 </template>
