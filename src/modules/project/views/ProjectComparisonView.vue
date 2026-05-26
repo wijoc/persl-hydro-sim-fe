@@ -11,8 +11,8 @@ interface props {
 }
 
 const props = withDefaults(defineProps<props>(), {
-  title: 'Project Management',
-  description: 'Manage simulation project and configurations',
+  title: 'Method Comparison',
+  description: 'Compare FJ Mock vs NRECA simulation results',
 })
 
 const tableHeaders = [
@@ -132,7 +132,7 @@ const tableData = [
     <section class="">
       <Card>
         <template #body>
-          <div class="flex gap-4 justify-between items-center px-4 py-3 py-2">
+          <div class="flex gap-4 justify-between items-center px-2 py-2">
             <div class="flex flex-col gap-2 w-4/12">
               <label class="text-sm font-bold">Basin</label>
               <BaseSelect

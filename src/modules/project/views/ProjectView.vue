@@ -153,10 +153,11 @@ const getStatusVariant = (status: string) => {
           />
           <BaseButton
             label="More Filter"
-            color="outline-secondary"
+            color="muted"
             icon="filter"
             icon-position="start"
             size="md"
+            class-name="rounded-sm bg-white hover:text-gray-700"
           />
         </template>
       </TableToolbar>
