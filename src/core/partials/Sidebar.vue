@@ -37,6 +37,16 @@ const navigations = [
     icon: 'scan',
   },
   {
+    label: 'GIS Maps',
+    path: '/maps',
+    icon: 'map',
+  },
+  {
+    label: 'Reports',
+    path: '/reports',
+    icon: 'file-report',
+  },
+  {
     label: 'Configuration',
     path: '/projects/configuration',
     icon: 'gear',
