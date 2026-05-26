@@ -15,6 +15,8 @@ interface Props {
     | 'warning'
     | 'info'
     | 'success'
+    | 'accent'
+    | 'muted'
     | 'outline-primary'
     | 'outline-secondary'
     | 'outline-danger'
@@ -75,6 +77,7 @@ const buttonColor = {
   info: 'btn-info',
   success: 'btn-success',
   accent: 'btn-accent',
+  muted: 'btn-muted',
   'outline-primary': 'btn-outline-primary',
   'outline-secondary': 'btn-outline-secondary',
   'outline-danger': 'btn-outline-danger',

@@ -1,3 +1,8 @@
+<script setup lang="ts">
+import Header from '@/core/partials/Header.vue'
+import Sidebar from '@/core/partials/Sidebar.vue'
+</script>
+
 <template>
   <div class="dashboard-shell">
     <!-- Sidebar -->
@@ -14,18 +19,3 @@
     </main>
   </div>
 </template>
-
-<script lang="ts">
-import { defineComponent } from 'vue'
-
-import Header from '@/core/partials/header.vue'
-import Sidebar from '@/core/partials/sidebar.vue'
-
-export default defineComponent({
-  name: 'DashboardLayout',
-  components: {
-    Header,
-    Sidebar,
-  },
-})
-</script>

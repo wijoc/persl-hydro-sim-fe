@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import UserNavAvatar from '@/core/partials/UserNavAvatar.vue'
 import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
 import SearchInput from '@/core/components/molecules/form/SearchInput.vue'
 
@@ -124,14 +125,7 @@ const withIcon = computed(() => {
       </div>
 
       <!-- Avatar -->
-      <div class="flex justify-center items-center">
-        <img
-          src="https://ui-avatars.com/api/?name=John+Doe"
-          alt="John Doe"
-          id="avatarBtn"
-          class="navbar-user object-cover"
-        />
-      </div>
+      <UserNavAvatar />
     </div>
   </nav>
 </template>

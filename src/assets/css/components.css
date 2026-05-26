@@ -71,6 +71,10 @@
     @apply bg-destructive-hover text-destructive-foreground border-1 border-destructive;
   }
 
+  .btn-muted {
+    @apply bg-muted text-muted-foreground border-1 border-gray-300 hover:bg-muted-hover hover:text-black;
+  }
+
   .btn-outline-primary {
     @apply bg-accent text-accent-foreground border-1 border-primary;
   }
@@ -184,6 +188,10 @@
 
   .sidebar .sidebar-menu.active {
     @apply bg-primary text-primary-foreground;
+  }
+
+  .sidebar-user-nav {
+    @apply w-full bottom-0 flex gap-2 items-center px-4 py-3 border-t-1 border-gray-200;
   }
 
   /* Layout Style : Navbar */

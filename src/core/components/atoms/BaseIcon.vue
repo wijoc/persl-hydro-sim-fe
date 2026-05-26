@@ -14,13 +14,21 @@ interface Props {
     | 'location'
     | 'project'
     | 'water'
-    | 'horizontal'
+    | 'horizontal-distribute-center'
     | 'eye'
     | 'detail'
     | 'caret-left'
     | 'caret-right'
     | 'filter'
     | 'save'
+    | 'slider'
+    | 'dashboard'
+    | 'layer'
+    | 'folder'
+    | 'database'
+    | 'compare'
+    | 'scan'
+    | 'gear'
   className?: string
   width?: number
   height?: number
@@ -260,6 +268,115 @@ const tagClasses = computed(() => `${props.className}`)
     <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
     <path
       d="M5 21h14c1.1 0 2-.9 2-2V8c0-.27-.11-.52-.29-.71l-4-4A1 1 0 0 0 16 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2m10-2H9v-5h6zM11 5h2v2h-2zM5 5h2v4h8V5h.59L19 8.41V19h-2v-5c0-1.1-.9-2-2-2H9c-1.1 0-2 .9-2 2v5H5z"
+    ></path>
+  </svg>
+
+  <svg
+    v-else-if="name === 'dashboard'"
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width"
+    :height="height"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path
+      d="m10.94,15.5c.71.46,1.65.27,2.12-.44,0,0,0,0,0,0l3.96-6.04s0-.02,0-.03c0-.02-.03-.02-.04-.01l-6.04,3.96c-.71.46-.91,1.41-.44,2.12.12.18.27.33.44.44Z"
+    ></path>
+    <path
+      d="m5.08,20h13.85c.71,0,1.37-.37,1.72-.97,0,0,0,0,0,0,1.09-1.87,1.54-4.02,1.29-6.2-.52-4.58-4.23-8.26-8.81-8.77-2.84-.31-5.69.6-7.8,2.49-2.11,1.9-3.33,4.61-3.33,7.45,0,1.77.47,3.51,1.36,5.03.35.6,1.01.97,1.72.97Zm1.58-11.96c1.49-1.33,3.35-2.04,5.33-2.04.3,0,.61.02.92.05,3.66.4,6.62,3.35,7.04,7.01.2,1.74-.15,3.45-1.02,4.95h0s-13.84.02-13.84.02c-.71-1.22-1.08-2.61-1.08-4.02,0-2.27.97-4.44,2.66-5.96Z"
+    ></path>
+  </svg>
+
+  <svg
+    v-else-if="name === 'layer'"
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width"
+    :height="height"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path
+      d="M22 10a1 1 0 0 0-.51-.87L12.98 4.4c-.61-.34-1.33-.34-1.94 0L2.51 9.13c-.32.18-.51.51-.51.87s.2.7.51.87l2.93 1.63-2.93 1.63c-.32.18-.51.51-.51.87s.2.7.51.87l8.51 4.73c.3.17.64.25.97.25s.67-.08.97-.25l8.51-4.73c.32-.18.51-.51.51-.87s-.2-.7-.51-.87l-2.93-1.63 2.93-1.63c.32-.18.51-.51.51-.87Zm-3.06 5L12 18.86 5.06 15l2.44-1.36 3.53 1.96c.3.17.64.25.97.25s.67-.08.97-.25l3.53-1.96zm-2.93-3.37L12 13.86l-4.01-2.23L5.06 10 12 6.14 18.94 10z"
+    ></path>
+  </svg>
+
+  <svg
+    v-else-if="name === 'folder'"
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width"
+    :height="height"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path
+      d="M20 4h-8.59L10 2.59C9.62 2.21 9.12 2 8.59 2H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2m0 2v3H4V6zM4 18v-7h16v7z"
+    ></path>
+  </svg>
+
+  <svg
+    v-else-if="name === 'database'"
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width"
+    :height="height"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path
+      d="M12 3C7.66 3 4 4.83 4 7v10c0 2.17 3.66 4 8 4s8-1.83 8-4V7c0-2.17-3.66-4-8-4m0 2c3.68 0 5.91 1.49 6 2-.09.51-2.32 2-6 2S6.07 7.49 6 7.01C6.07 6.51 8.31 5 12 5M6 9.61c1.48.85 3.64 1.39 6 1.39s4.52-.55 6-1.39V12c-.07.5-2.31 2-6 2s-5.93-1.51-6-2zM12 19c-3.69 0-5.93-1.51-6-2v-2.39c1.48.85 3.64 1.39 6 1.39s4.52-.55 6-1.39V17c-.07.5-2.31 2-6 2"
+    ></path>
+  </svg>
+
+  <svg
+    v-else-if="name === 'compare'"
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width"
+    :height="height"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path
+      d="M9 2H4c-1.1 0-2 .9-2 2v5c0 1.1.9 2 2 2h5c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2M4 9V4h5v5zm13.5 4c-2.48 0-4.5 2.02-4.5 4.5s2.02 4.5 4.5 4.5 4.5-2.02 4.5-4.5-2.02-4.5-4.5-4.5m0 7a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5M7 18H4v-5H2v5c0 1.1.9 2 2 2h3v2l4-3-4-3zM20 4h-3V2l-4 3 4 3V6h3v5h2V6c0-1.1-.9-2-2-2"
+    ></path>
+  </svg>
+
+  <svg
+    v-else-if="name === 'scan'"
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width"
+    :height="height"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path d="M7 11h10v2H7zm0-4h10v2H7zm0 10h5v-2H7z"></path>
+    <path
+      d="M5 5h4V3H5c-1.1 0-2 .9-2 2v4h2zm0 16h4v-2H5v-4H3v4c0 1.1.9 2 2 2m16-6h-2v4h-4v2h4c1.1 0 2-.9 2-2zm0-10c0-1.1-.9-2-2-2h-4v2h4v4h2z"
+    ></path>
+  </svg>
+
+  <svg
+    v-else-if="name === 'gear'"
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width"
+    :height="height"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path
+      d="M22 12.5v-1h-1.03c-.04-.78-.18-1.54-.41-2.26l.95-.37-.36-.93-.95.37c-.38-.85-.89-1.62-1.5-2.3l.73-.73-.71-.71-.73.73c-.57-.51-1.2-.95-1.89-1.3l.42-.93-.91-.41-.42.94a8.9 8.9 0 0 0-2.69-.57V2h-1v1.03c-.78.04-1.54.18-2.26.41l-.37-.95-.93.36.37.95c-.85.38-1.62.89-2.3 1.5l-.73-.73-.71.71.73.73c-.51.57-.95 1.2-1.3 1.89l-.93-.42-.41.91.94.42a8.9 8.9 0 0 0-.57 2.69H2v1h1.03c.04.78.18 1.54.41 2.26l-.95.37.36.93.95-.37c.38.85.89 1.62 1.5 2.3l-.73.73.71.71.73-.73c.57.51 1.2.95 1.89 1.3l-.42.93.91.41.42-.94a8.9 8.9 0 0 0 2.69.57V22h1v-1.03c.78-.04 1.54-.18 2.26-.41l.37.95.93-.36-.37-.95c.85-.38 1.62-.89 2.3-1.5l.73.73.71-.71-.73-.73c.51-.57.95-1.2 1.3-1.89l.93.42.41-.91-.94-.42a8.9 8.9 0 0 0 .57-2.69zM12 5c3.1 0 5.72 2.02 6.65 4.81l-4.05.71c-.52-.91-1.48-1.53-2.6-1.53-.37 0-.72.08-1.05.2L8.31 6.05a6.9 6.9 0 0 1 3.68-1.06Zm1 7c0 .55-.45 1-1 1s-1-.45-1-1 .45-1 1-1 1 .45 1 1m-4.31 6.17a6.99 6.99 0 0 1-1.9-10.83l2.64 3.14c-.26.45-.42.96-.42 1.51 0 .93.43 1.75 1.1 2.3L8.7 18.15ZM12 19c-.49 0-.97-.05-1.43-.15l1.4-3.85H12a2.99 2.99 0 0 0 2.95-2.5l4.04-.71c0 .07.01.14.01.22 0 3.86-3.14 7-7 7Z"
     ></path>
   </svg>
 </template>
