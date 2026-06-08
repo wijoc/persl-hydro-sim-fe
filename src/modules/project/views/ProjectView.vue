@@ -25,6 +25,8 @@ const buttonGroup = [
     icon: 'plus',
     iconPosition: 'start',
     type: 'button',
+    asLink: true,
+    to: '/projects/create',
   },
 ]
 
@@ -115,7 +117,13 @@ const getStatusVariant = (status: string) => {
   <div class="dashboard-content">
     <PageHeader :title="props.title" :description="props.description">
       <template #actions>
-        <BaseButton v-for="(button, index) in buttonGroup" :key="index" v-bind="button" />
+        <BaseButton
+          v-for="(button, index) in buttonGroup"
+          :key="index"
+          v-bind="button"
+          :as-link="button.asLink"
+          :to="button.to"
+        />
       </template>
     </PageHeader>
 

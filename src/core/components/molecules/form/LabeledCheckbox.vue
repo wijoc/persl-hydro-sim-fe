@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import BaseCheckbox from '@/core/components/atoms/BaseCheckbox.vue'
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
   disabled?: boolean
   wrapperClass?: string
   checkboxClass?: string
+  labelWrapperClass?: string
   labelClass?: string
 }
 
@@ -19,8 +21,20 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
   wrapperClass: '',
   checkboxClass: '',
+  labelWrapperClass: '',
   labelClass: '',
 })
+
+const computedLabelWrapperClass = computed(() => [
+  'flex flex-col cursor-pointer select-none',
+  { 'opacity-50 cursor-not-allowed': props.disabled },
+  props.labelWrapperClass
+])
+
+const computedLabelClass = computed(() => [
+  'text-sm font-medium',
+  props.labelClass
+])
 
 const emit = defineEmits(['update:modelValue'])
 
@@ -40,10 +54,9 @@ const updateValue = (val: boolean) => {
     />
     <label
       :for="id"
-      class="flex flex-col cursor-pointer select-none"
-      :class="{ 'opacity-50 cursor-not-allowed': disabled }"
+      :class="computedLabelWrapperClass"
     >
-      <span class="text-sm font-medium" :class="labelClass">{{ label }}</span>
+      <span :class="computedLabelClass">{{ label }}</span>
       <span v-if="description" class="text-xs text-gray-500 font-light">{{ description }}</span>
     </label>
   </div>

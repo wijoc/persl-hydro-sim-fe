@@ -8,6 +8,7 @@ import ProjectView from '@/modules/project/views/ProjectView.vue'
 import ProjectTimeSeriesView from '@/modules/project/views/ProjectTimeSeriesView.vue'
 import ProjectComparisonView from '@/modules/project/views/ProjectComparisonView.vue'
 import ProjectCalibrationView from '@/modules/project/views/ProjectCalibrationView.vue'
+import ProjectCreateView from '@/modules/project/views/ProjectCreateView.vue'
 import ComponentTestView from '@/modules/component-test/ComponentTestView.vue'
 import BasinMapView from '@/modules/basin/views/BasinMapView.vue'
 import ReportView from '@/modules/report/views/ReportView.vue'
@@ -37,6 +38,12 @@ const router = createRouter({
       path: '/projects',
       name: 'projects',
       component: ProjectView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/projects/create',
+      name: 'project-create',
+      component: ProjectCreateView,
       meta: { layout: DashboardLayout },
     },
     {

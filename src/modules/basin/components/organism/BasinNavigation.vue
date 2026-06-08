@@ -7,7 +7,7 @@ interface Props {
 }
 const props = withDefaults(defineProps<Props>(), {
   targetUrl: '/basins',
-  text: 'Back',
+  text: 'Back to Basins',
 })
 </script>
 
