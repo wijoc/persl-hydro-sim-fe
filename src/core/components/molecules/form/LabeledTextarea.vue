@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import BaseTextarea from '@/core/components/atoms/BaseTextarea.vue'
+
+interface Props {
+  modelValue: string
+  attributes?: object
+  size?: 'sm' | 'md' | 'lg' | 'fit'
+  inputClass?: string
+  inputAttributes?: object
+  wrapperClass?: string
+  label: string
+  labelLayout?: 'inline' | 'stacked'
+  labelClass?: string
+  required?: boolean
+  hint?: string
+  rows?: number
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: '',
+  wrapperClass: '',
+  labelLayout: 'stacked',
+  labelClass: '',
+  inputClass: '',
+  required: false,
+  hint: '',
+  rows: 3,
+})
+
+const wrapperClasses = computed(() => {
+  if (props.labelLayout === 'stacked') {
+    return `flex flex-col gap-1 ${props.wrapperClass}`
+  }
+  return `flex gap-1 justify-between items-start ${props.wrapperClass}`
+})
+const inputClasses = computed(() => `${props.inputClass}`)
+const labelClasses = computed(() => `text-sm font-medium text-gray-700 ${props.labelClass}`)
+
+/* Handle input */
+const emit = defineEmits(['update:modelValue'])
+
+const handleInput = (value: string) => {
+  emit('update:modelValue', value)
+}
+</script>
+
+<template>
+  <div :class="wrapperClasses">
+    <template v-if="props.labelLayout === 'stacked'">
+      <label :class="labelClasses">
+        {{ props.label }}
+        <span v-if="required" class="text-destructive ml-0.5">*</span>
+      </label>
+    </template>
+    <template v-else>
+      <span :class="labelClasses">
+        {{ props.label }}
+        <span v-if="required" class="text-destructive ml-0.5">*</span>
+      </span>
+      <span :class="labelClasses"> : </span>
+    </template>
+    <BaseTextarea
+      :model-value="modelValue"
+      :rows="rows"
+      :class-name="inputClasses"
+      v-bind="inputAttributes"
+      @update:model-value="handleInput"
+    />
+    <span v-if="hint" class="text-xs text-gray-400">{{ hint }}</span>
+  </div>
+</template>

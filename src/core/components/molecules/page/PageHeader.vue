@@ -1,28 +1,43 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-// import BaseButton from '@/core/components/atoms/BaseButton.vue'
+import { computed, useSlots } from 'vue'
 
 interface Props {
   title: string
   description?: string
+  pageTitleClass?: string
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  title: 'Title',
-  description: 'This is Page Description',
-})
+const props = defineProps<Props>()
 
-const titleWrapperClasses = computed(() => 'page-header-title')
+const slots = useSlots()
+
+const hasIcon = computed(() => !!slots.icon)
+const hasMeta = computed(() => !!slots.meta)
+const titleWrapperClasses = computed(() =>
+  props.pageTitleClass ? `${props.pageTitleClass} page-header-title` : 'page-header-title',
+)
 const descriptionClasses = computed(() => 'page-header-description')
 const actionWrapperClasses = computed(() => 'page-header-actions')
 </script>
 
 <template>
   <div class="page-header">
-    <div :class="titleWrapperClasses">
-      <h1>{{ title }}</h1>
-      <p :class="descriptionClasses">{{ description }}</p>
+    <div class="page-header-information">
+      <!-- Optional icon accent box -->
+      <div v-if="hasIcon" class="page-header-icon">
+        <slot name="icon" />
+      </div>
+
+      <div :class="titleWrapperClasses">
+        <h1>{{ title }}</h1>
+        <p v-if="description" :class="descriptionClasses">{{ description }}</p>
+        <!-- Optional meta slot: location, badges, timestamps, etc. -->
+        <div v-if="hasMeta" class="page-header-meta">
+          <slot name="meta" />
+        </div>
+      </div>
     </div>
+
     <div :class="actionWrapperClasses">
       <slot name="actions" />
     </div>

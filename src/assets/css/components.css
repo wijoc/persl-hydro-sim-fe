@@ -144,6 +144,27 @@
     @apply flex items-center bg-secondary/30 p-2 border-1 border-gray-300;
   }
 
+  .form-field {
+    @apply min-w-0 h-full justify-between;
+  }
+
+  .form-row {
+    @apply flex flex-row flex-wrap gap-4 justify-center items-center;
+  }
+
+  .form-row-justify-left {
+    @apply flex flex-row flex-wrap gap-4 justify-start items-center;
+  }
+
+  .form-row > *,
+  .form-row-justify-left > * {
+    @apply w-full sm:w-[calc(50%-0.5rem)];
+  }
+
+  .form-field-full {
+    @apply w-full;
+  }
+
   /* Layout Style */
   .dashboard-shell {
     @apply w-screen h-screen overflow-hidden flex flex-row;
@@ -220,6 +241,14 @@
     @apply flex justify-between items-center;
   }
 
+  .page-header-information {
+    @apply flex gap-2;
+  }
+
+  .page-header-icon {
+    @apply flex justify-center h-fit pt-2;
+  }
+
   .page-header-title {
     @apply flex flex-col;
   }
@@ -251,5 +280,65 @@
 
   .card-footer {
     @apply bg-gray-200 border-t border-gray-300 px-2 py-1 rounded-b;
+  }
+
+  .basin-create-form {
+    @apply flex flex-col gap-5;
+  }
+
+  .form-actions {
+    @apply flex justify-end gap-3 pt-2;
+  }
+
+  .basin-form-general {
+    @apply flex flex-col gap-4;
+  }
+
+  .basin-form-parameters {
+    @apply flex flex-col gap-4;
+  }
+
+  .basin-form-polygons {
+    @apply flex flex-col gap-4;
+  }
+
+  .polygon-add-row {
+    @apply flex flex-wrap items-center gap-4;
+  }
+
+  .polygon-add-row > *:not(.polygon-add-action) {
+    @apply flex-1 min-w-0;
+  }
+
+  .polygon-add-action {
+    @apply self-stretch flex items-end justify-center pb-2;
+  }
+
+  .polygon-list {
+    @apply overflow-hidden rounded-lg border border-slate-200;
+  }
+
+  .polygon-list-header {
+    @apply grid gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50 border-b border-slate-200;
+    grid-template-columns: 40px 1fr 1fr 40px;
+  }
+
+  .polygon-list-item {
+    @apply grid items-center gap-2 px-3 py-2 border-b border-slate-100 transition-colors duration-150;
+    grid-template-columns: 40px 1fr 1fr 40px;
+  }
+
+  .polygon-list-item:last-child {
+    @apply border-b-0;
+  }
+
+  .polygon-list-item:hover {
+    @apply bg-slate-50;
+  }
+
+  @media (max-width: 640px) {
+    .polygon-add-row > * {
+      @apply basis-full;
+    }
   }
 }

@@ -30,6 +30,8 @@ interface Props {
     width?: number
     height?: number
   }
+  asLink?: boolean
+  to?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -46,6 +48,8 @@ const props = withDefaults(defineProps<Props>(), {
     width: 24,
     height: 24,
   },
+  asLink: false,
+  to: '/',
 })
 
 const buttonSize = {
@@ -85,10 +89,19 @@ const tagClasses = computed(() =>
     .filter(Boolean)
     .join(' '),
 )
+
+const emit = defineEmits(['click'])
 </script>
 
 <template>
-  <button :class="tagClasses" :type="type" v-bind="attributes">
+  <component
+    :is="asLink ? 'router-link' : 'button'"
+    :to="asLink ? to : undefined"
+    :class="tagClasses"
+    :type="!asLink ? type : undefined"
+    v-bind="attributes"
+    @click="emit('click', $event)"
+  >
     <BaseIcon
       :name="icon"
       v-if="icon && iconPosition !== 'end'"
@@ -102,5 +115,5 @@ const tagClasses = computed(() =>
       :width="iconSize.width"
       :height="iconSize.height"
     />
-  </button>
+  </component>
 </template>

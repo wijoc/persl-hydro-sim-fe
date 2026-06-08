@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import DashboardLayout from '@/core/layouts/DashboardLayout.vue'
 import DashboardView from '@/modules/dashboard/views/DashboardView.vue'
 import BasinView from '@/modules/basin/views/BasinView.vue'
+import BasinCreateView from '@/modules/basin/views/BasinCreateView.vue'
 import ProjectView from '@/modules/project/views/ProjectView.vue'
 import ProjectTimeSeriesView from '@/modules/project/views/ProjectTimeSeriesView.vue'
 import ProjectComparisonView from '@/modules/project/views/ProjectComparisonView.vue'
@@ -24,6 +25,12 @@ const router = createRouter({
       path: '/basins',
       name: 'basins',
       component: BasinView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/basins/create',
+      name: 'basin-create',
+      component: BasinCreateView,
       meta: { layout: DashboardLayout },
     },
     {

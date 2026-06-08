@@ -1,0 +1,72 @@
+import AnalyzeIcon from '@/core/icons/AnalyzeIcon.vue'
+import CaretLeftIcon from '@/core/icons/CaretLeftIcon.vue'
+import CaretRightIcon from '@/core/icons/CaretRightIcon.vue'
+import CheckIcon from '@/core/icons/CheckIcon.vue'
+import ChevronLeftIcon from '@/core/icons/ChevronLeftIcon.vue'
+import ChevronRightIcon from '@/core/icons/ChevronRightIcon.vue'
+import CompareIcon from '@/core/icons/CompareIcon.vue'
+import DashboardIcon from '@/core/icons/DashboardIcon.vue'
+import DatabaseIcon from '@/core/icons/DatabaseIcon.vue'
+import DownloadIcon from '@/core/icons/DownloadIcon.vue'
+import EyeIcon from '@/core/icons/EyeIcon.vue'
+import FileReportIcon from '@/core/icons/FileReportIcon.vue'
+import FilterIcon from '@/core/icons/FilterIcon.vue'
+import FolderIcon from '@/core/icons/FolderIcon.vue'
+import GearIcon from '@/core/icons/GearIcon.vue'
+import HorizontalDistributeCenterIcon from '@/core/icons/HorizontalDistributeCenterIcon.vue'
+import LayerIcon from '@/core/icons/LayerIcon.vue'
+import LocationIcon from '@/core/icons/LocationIcon.vue'
+import MapIcon from '@/core/icons/MapIcon.vue'
+import MinusIcon from '@/core/icons/MinusIcon.vue'
+import PencilIcons from '@/core/icons/PencilIcons.vue'
+import PlusIcon from '@/core/icons/PlusIcon.vue'
+import PolarChartIcon from '@/core/icons/PolarChartIcon.vue'
+import ProjectIcon from '@/core/icons/ProjectIcon.vue'
+import ReportIcon from '@/core/icons/ReportIcon.vue'
+import SaveIcon from '@/core/icons/SaveIcon.vue'
+import ScanIcon from '@/core/icons/ScanIcon.vue'
+import SearchIcon from '@/core/icons/SearchIcon.vue'
+import ShowIcon from '@/core/icons/ShowIcon.vue'
+import TrashIcon from '@/core/icons/TrashIcon.vue'
+import WaterIcon from '@/core/icons/WaterIcon.vue'
+import WorkflowIcon from '@/core/icons/WorkflowIcon.vue'
+
+export const icons = {
+  analyze: AnalyzeIcon,
+  'caret-left': CaretLeftIcon,
+  'caret-right': CaretRightIcon,
+  check: CheckIcon,
+  'chevron-left': ChevronLeftIcon,
+  'chevron-right': ChevronRightIcon,
+  compare: CompareIcon,
+  dashboard: DashboardIcon,
+  database: DatabaseIcon,
+  download: DownloadIcon,
+  eye: EyeIcon,
+  detail: EyeIcon,
+  'file-report': FileReportIcon,
+  filter: FilterIcon,
+  folder: FolderIcon,
+  gear: GearIcon,
+  'horizontal-distribute-center': HorizontalDistributeCenterIcon,
+  layer: LayerIcon,
+  location: LocationIcon,
+  map: MapIcon,
+  minus: MinusIcon,
+  pencil: PencilIcons,
+  edit: PencilIcons,
+  plus: PlusIcon,
+  'polar-chart': PolarChartIcon,
+  project: ProjectIcon,
+  report: ReportIcon,
+  save: SaveIcon,
+  scan: ScanIcon,
+  search: SearchIcon,
+  show: ShowIcon,
+  trash: TrashIcon,
+  delete: TrashIcon,
+  water: WaterIcon,
+  workflow: WorkflowIcon,
+} as const
+
+export type IconName = keyof typeof icons

@@ -14,6 +14,7 @@ interface Props {
   labelClass?: string
   options: Array<{ value: string | number; label: string }>
   optionDefault?: string
+  required?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -22,6 +23,7 @@ const props = withDefaults(defineProps<Props>(), {
   labelLayout: 'inline',
   labelClass: '',
   inputClass: '',
+  required: false,
 })
 
 const wrapperClasses = computed(() => {
@@ -31,7 +33,7 @@ const wrapperClasses = computed(() => {
   return `flex gap-1 justify-between items-center ${props.wrapperClass}`
 })
 const inputClasses = computed(() => `${props.inputClass}`)
-const labelClasses = computed(() => `${props.labelClass}`)
+const labelClasses = computed(() => `text-sm font-medium text-gray-700 ${props.labelClass}`)
 
 /* Handle input */
 const emit = defineEmits(['update:modelValue'])
@@ -44,10 +46,16 @@ const handleInput = (value: string) => {
 <template>
   <div :class="wrapperClasses">
     <template v-if="props.labelLayout === 'stacked'">
-      <label :class="labelClasses">{{ props.label }}</label>
+      <label :class="labelClasses">
+        {{ props.label }}
+        <span v-if="required" class="text-destructive ml-0.5">*</span>
+      </label>
     </template>
     <template v-else>
-      <span :class="labelClasses">{{ props.label }}</span>
+      <span :class="labelClasses">
+        {{ props.label }}
+        <span v-if="required" class="text-destructive ml-0.5">*</span>
+      </span>
       <span :class="labelClasses"> : </span>
     </template>
     <BaseSelect
