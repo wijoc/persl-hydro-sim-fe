@@ -12,10 +12,10 @@ import ProjectCreateView from '@/modules/project/views/ProjectCreateView.vue'
 import ComponentTestView from '@/modules/component-test/ComponentTestView.vue'
 import BasinMapView from '@/modules/basin/views/BasinMapView.vue'
 import ReportView from '@/modules/report/views/ReportView.vue'
-import DatasetView from '@/modules/simulation/views/DatasetView.vue'
-import DatasetDetailView from '@/modules/simulation/views/DatasetDetailView.vue'
-import DatasetCreateViw from '@/modules/simulation/views/DatasetCreateViw.vue'
-import DatasetInputView from '@/modules/simulation/views/DatasetInputView.vue'
+import DatasetView from '@/modules/dataset/views/DatasetView.vue'
+import DatasetDetailView from '@/modules/dataset/views/DatasetDetailView.vue'
+import DatasetCreateViw from '@/modules/dataset/views/DatasetCreateViw.vue'
+import DatasetInputView from '@/modules/dataset/views/DatasetInputView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
