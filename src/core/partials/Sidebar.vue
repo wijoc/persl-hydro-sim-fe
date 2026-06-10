@@ -21,9 +21,14 @@ const navigations = [
     path: '/projects',
     icon: 'folder',
   },
+  // {
+  //   label: 'Time-Series Data',
+  //   path: '/projects/time-series',
+  //   icon: 'database',
+  // },
   {
-    label: 'Time-Series Data',
-    path: '/projects/time-series',
+    label: 'Datasets',
+    path: '/datasets',
     icon: 'database',
   },
   {

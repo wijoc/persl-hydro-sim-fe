@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, readonly } from 'vue'
 import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
 
 interface Props {
@@ -15,6 +15,8 @@ interface Props {
   options: Array<{ value: string | number; label: string }>
   optionDefault?: string
   required?: boolean
+  readonly?: boolean
+  disabled?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -24,6 +26,8 @@ const props = withDefaults(defineProps<Props>(), {
   labelClass: '',
   inputClass: '',
   required: false,
+  readonly: false,
+  disabled: false,
 })
 
 const wrapperClasses = computed(() => {
@@ -63,6 +67,10 @@ const handleInput = (value: string) => {
       :option-default="props.optionDefault"
       :class-name="inputClasses"
       v-bind="inputAttributes"
+      :attributes="{
+        readonly: props.readonly,
+        disabled: props.disabled,
+      }"
       @update:model-value="handleInput"
     />
   </div>

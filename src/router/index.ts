@@ -12,6 +12,10 @@ import ProjectCreateView from '@/modules/project/views/ProjectCreateView.vue'
 import ComponentTestView from '@/modules/component-test/ComponentTestView.vue'
 import BasinMapView from '@/modules/basin/views/BasinMapView.vue'
 import ReportView from '@/modules/report/views/ReportView.vue'
+import DatasetView from '@/modules/simulation/views/DatasetView.vue'
+import DatasetDetailView from '@/modules/simulation/views/DatasetDetailView.vue'
+import DatasetCreateViw from '@/modules/simulation/views/DatasetCreateViw.vue'
+import DatasetInputView from '@/modules/simulation/views/DatasetInputView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -46,10 +50,34 @@ const router = createRouter({
       component: ProjectCreateView,
       meta: { layout: DashboardLayout },
     },
+    // {
+    //   path: '/projects/time-series',
+    //   name: 'project-time-series',
+    //   component: ProjectTimeSeriesView,
+    //   meta: { layout: DashboardLayout },
+    // },
     {
-      path: '/projects/time-series',
-      name: 'project-time-series',
-      component: ProjectTimeSeriesView,
+      path: '/datasets',
+      name: 'datasets',
+      component: DatasetView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/datasets/create',
+      name: 'dataset-create',
+      component: DatasetCreateViw,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/datasets/:id',
+      name: 'dataset-detail',
+      component: DatasetDetailView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/datasets/:id/input',
+      name: 'dataset-input',
+      component: DatasetInputView,
       meta: { layout: DashboardLayout },
     },
     {

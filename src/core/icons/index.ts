@@ -32,6 +32,7 @@ import WaterIcon from '@/core/icons/WaterIcon.vue'
 import WorkflowIcon from '@/core/icons/WorkflowIcon.vue'
 import CalendarIcon from '@/core/icons/CalendarIcon.vue'
 import PulseIcon from '@/core/icons/PulseIcon.vue'
+import FileDetailIcon from './FileDetailIcon.vue'
 
 export const icons = {
   analyze: AnalyzeIcon,
@@ -71,6 +72,7 @@ export const icons = {
   workflow: WorkflowIcon,
   calendar: CalendarIcon,
   pulse: PulseIcon,
+  'file-detail': FileDetailIcon,
 } as const
 
 export type IconName = keyof typeof icons
