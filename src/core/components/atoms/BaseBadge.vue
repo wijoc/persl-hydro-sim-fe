@@ -4,11 +4,13 @@ import { computed } from 'vue'
 interface Props {
   variant?: 'success' | 'warning' | 'danger' | 'info' | 'primary' | 'secondary' | 'accent'
   text?: string
+  className?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
   variant: 'primary',
   text: '',
+  className: '',
 })
 
 const variantClasses = computed(() => {
@@ -29,7 +31,8 @@ const variantClasses = computed(() => {
   <span
     :class="[
       'inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border',
-      variantClasses
+      variantClasses,
+      className,
     ]"
   >
     <slot>{{ text }}</slot>

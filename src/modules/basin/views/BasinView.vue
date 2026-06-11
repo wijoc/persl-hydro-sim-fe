@@ -206,6 +206,8 @@ const tableData = [
               :icon-size="{ width: 17, height: 20 }"
               class-name="rounded-full px-1.5 py-1 h-fit"
               title="View"
+              :as-link="true"
+              :to="`/basins/${row.id}`"
             />
             <BaseButton
               color="outline-warning"

@@ -16,6 +16,7 @@ import DatasetView from '@/modules/dataset/views/DatasetView.vue'
 import DatasetDetailView from '@/modules/dataset/views/DatasetDetailView.vue'
 import DatasetCreateViw from '@/modules/dataset/views/DatasetCreateViw.vue'
 import DatasetInputView from '@/modules/dataset/views/DatasetInputView.vue'
+import BasinDetailView from '@/modules/basin/views/BasinDetailView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -36,6 +37,12 @@ const router = createRouter({
       path: '/basins/create',
       name: 'basin-create',
       component: BasinCreateView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/basins/:id',
+      name: 'basin-detail',
+      component: BasinDetailView,
       meta: { layout: DashboardLayout },
     },
     {
