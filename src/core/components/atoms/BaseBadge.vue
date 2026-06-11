@@ -22,6 +22,18 @@ const variantClasses = computed(() => {
     primary: 'bg-primary/10 text-primary border-primary/20',
     secondary: 'bg-gray-100 text-gray-800 border-gray-200',
     accent: 'bg-accent text-accent-foreground border-accent-foreground/20',
+    queue: 'bg-queue text-queue-foreground border-queue-foreground/20',
+    validation: 'bg-validation text-validation-foreground border-validation-foreground/20',
+    review: 'bg-review text-review-foreground border-review-foreground/20',
+    draft: 'bg-draft text-draft-foreground border-draft-foreground/20',
+    archived: 'bg-archived text-archived-foreground border-archived-foreground/20',
+    'category-1': 'bg-category-1 text-category-1-foreground border-category-1-foreground/20',
+    'category-2': 'bg-category-2 text-category-2-foreground border-category-2-foreground/20',
+    'category-3': 'bg-category-3 text-category-3-foreground border-category-3-foreground/20',
+    'category-4': 'bg-category-4 text-category-4-foreground border-category-4-foreground/20',
+    'category-5': 'bg-category-5 text-category-5-foreground border-category-5-foreground/20',
+    'category-6': 'bg-category-6 text-category-6-foreground border-category-6-foreground/20',
+    'category-7': 'bg-category-7 text-category-7-foreground border-category-7-foreground/20',
   }
   return map[props.variant] || map.primary
 })

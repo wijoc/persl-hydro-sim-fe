@@ -130,8 +130,7 @@ const submitForm = () => {
       title="Create New Simulation Project"
       description="Follow the form steps to add a new simulation project"
       page-title-class="gap-1"
-    >
-    </PageHeader>
+    />
 
     <!-- Section : Stepper Navigation -->
     <section id="">

@@ -96,7 +96,7 @@ const relatedProjects = [
   <div class="dashboard-content">
     <BasinNavigation />
 
-    <PageHeader title="Basin Edit" page-title-class="gap-1">
+    <PageHeader title="Basin Detail" page-title-class="gap-1">
       <!-- Optional: icon accent box -->
       <template #icon>
         <div class="bg-accent text-primary rounded p-2 flex items-center justify-center">

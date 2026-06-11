@@ -12,5 +12,5 @@ const props = withDefaults(defineProps<Props>(), {
 </script>
 
 <template>
-  <PageNavigation :path="targetUrl" />
+  <PageNavigation :path="targetUrl" :text="text" />
 </template>

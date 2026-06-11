@@ -4,6 +4,12 @@ import TablePagination from '@/core/components/molecules/table/TablePagination.v
 interface TableHeader {
   text: string
   key: string
+  /** CSS width value applied via <col> (e.g. '8rem', '10%'). Works best with table-fixed. */
+  width?: string
+  /** Extra classes applied to the <th> header cell */
+  headerClass?: string
+  /** Extra classes applied to every <td> cell in this column */
+  class?: string
 }
 
 interface Props {
@@ -36,10 +42,20 @@ const handlePageChange = (page: number) => {
 <template>
   <div class="border border-gray-300 rounded-lg overflow-hidden">
     <table class="table-fixed w-full">
+      <!-- Column widths — only rendered when at least one header defines a width -->
+      <colgroup v-if="headers.some((h) => h.width)">
+        <col
+          v-for="(header, index) in headers"
+          :key="index"
+          :style="header.width ? { width: header.width } : undefined"
+        />
+      </colgroup>
+
       <thead>
         <tr class="bg-accent">
           <th
             class="font-semibold border-r border-b border-gray-200 last:border-r-0 p-2"
+            :class="header.headerClass"
             v-for="(header, index) in headers"
             :key="index"
           >
@@ -55,6 +71,7 @@ const handlePageChange = (page: number) => {
         >
           <td
             class="border-r border-b border-gray-200 last:border-r-0 p-2"
+            :class="header.class"
             v-for="(header, colIndex) in headers"
             :key="colIndex"
           >
