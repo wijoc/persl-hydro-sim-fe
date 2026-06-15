@@ -14,10 +14,11 @@ import BasinMapView from '@/modules/basin/views/BasinMapView.vue'
 import ReportView from '@/modules/report/views/ReportView.vue'
 import DatasetView from '@/modules/dataset/views/DatasetView.vue'
 import DatasetDetailView from '@/modules/dataset/views/DatasetDetailView.vue'
-import DatasetCreateViw from '@/modules/dataset/views/DatasetCreateViw.vue'
+import DatasetCreateView from '@/modules/dataset/views/DatasetCreateView.vue'
 import DatasetInputView from '@/modules/dataset/views/DatasetInputView.vue'
 import BasinDetailView from '@/modules/basin/views/BasinDetailView.vue'
 import ProjectDetailView from '@/modules/project/views/ProjectDetailView.vue'
+import DatasetUploadView from '@/modules/dataset/views/DatasetUploadView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -79,7 +80,7 @@ const router = createRouter({
     {
       path: '/datasets/create',
       name: 'dataset-create',
-      component: DatasetCreateViw,
+      component: DatasetCreateView,
       meta: { layout: DashboardLayout },
     },
     {
@@ -95,7 +96,13 @@ const router = createRouter({
       meta: { layout: DashboardLayout },
     },
     {
-      path: '/projects/comparison',
+      path: '/datasets/:id/upload',
+      name: 'dataset-upload',
+      component: DatasetUploadView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/comparison',
       name: 'project-comparison',
       component: ProjectComparisonView,
       meta: { layout: DashboardLayout },

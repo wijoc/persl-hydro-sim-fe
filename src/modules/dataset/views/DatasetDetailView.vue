@@ -19,6 +19,16 @@ const props = withDefaults(defineProps<props>(), {
   description: "Manage Dataset's Time-Series Data",
 })
 
+const id = 'dataset-uuid-1'
+const dataset = {
+  id: 'dataset-uuid-1',
+  name: 'Citarum 1990-2020',
+  startDate: '1990-01-01',
+  endDate: '2020-12-31',
+  inputResolution: 'daily', // 'daily', 'biweekly', 'monthly'
+  etSource: 'penman_mod', // 'manual', 'penman_mod'
+}
+
 const buttonGroup = [
   {
     label: 'Download Template',
@@ -35,6 +45,8 @@ const buttonGroup = [
     icon: 'upload',
     iconPosition: 'start',
     type: 'button',
+    asLink: true,
+    to: `/datasets/${dataset.id}/upload`,
   },
 ]
 

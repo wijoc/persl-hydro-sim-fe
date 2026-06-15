@@ -9,12 +9,12 @@ import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 
 // Mock Dataset Context (In a real app, this would be fetched from an API/Store)
 const dataset = ref({
-  id: 1,
+  id: 'dataset-uuid-1',
   name: 'Citarum 1990-2020',
-  start_date: '1990-01-01',
-  end_date: '2020-12-31',
-  input_resolution: 'daily', // 'daily', 'biweekly', 'monthly'
-  et_source: 'penman_mod', // 'manual', 'penman_mod'
+  startDate: '1990-01-01',
+  endDate: '2020-12-31',
+  inputResolution: 'daily', // 'daily', 'biweekly', 'monthly'
+  etSource: 'penman_mod', // 'manual', 'penman_mod'
 })
 
 // Options for testing the view
@@ -31,13 +31,13 @@ const etSourceOptions = [
 
 const formData = ref({
   date: '',
-  period_index: 1,
-  rainy_days: 0,
-  rainfall_in_mm: 0,
-  observed_discharge: null as number | null,
+  periodIndex: 1,
+  rainyDays: 0,
+  rainfallInMm: 0,
+  observedDischarge: null as number | null,
 
   // Manual ET
-  evapotranspiration_in_mm: null as number | null,
+  evapotranspirationInMm: null as number | null,
 
   // Penman Mod
   penman: {
@@ -53,7 +53,7 @@ const formData = ref({
       min: null as number | null,
       max: null as number | null,
     },
-    wind_speed: {
+    windSpeed: {
       mode: 'avg',
       avg: null as number | null,
       min: null as number | null,
@@ -65,7 +65,7 @@ const formData = ref({
       min: null as number | null,
       max: null as number | null,
     },
-    solar_radiation: {
+    solarRadiation: {
       mode: 'avg',
       avg: null as number | null,
       min: null as number | null,
@@ -74,10 +74,10 @@ const formData = ref({
   },
 })
 
-const isDaily = computed(() => dataset.value.input_resolution === 'daily')
-const isBiweekly = computed(() => dataset.value.input_resolution === 'biweekly')
-const isMonthly = computed(() => dataset.value.input_resolution === 'monthly')
-const isManualET = computed(() => dataset.value.et_source === 'manual')
+const isDaily = computed(() => dataset.value.inputResolution === 'daily')
+const isBiweekly = computed(() => dataset.value.inputResolution === 'biweekly')
+const isMonthly = computed(() => dataset.value.inputResolution === 'monthly')
+const isManualET = computed(() => dataset.value.etSource === 'manual')
 
 const periodIndexOptions = [
   { value: 1, label: 'First Half (1-15)' },
@@ -94,22 +94,22 @@ const maxRainyDays = computed(() => {
 
 // Auto-calculate logic
 watch(
-  () => formData.value.rainfall_in_mm,
+  () => formData.value.rainfallInMm,
   (newVal) => {
     if (isDaily.value) {
-      formData.value.rainy_days = newVal && newVal > 0 ? 1 : 0
+      formData.value.rainyDays = newVal && newVal > 0 ? 1 : 0
     }
   },
 )
 
 watch(
-  () => dataset.value.input_resolution,
+  () => dataset.value.inputResolution,
   (newRes) => {
     if (newRes !== 'biweekly') {
-      formData.value.period_index = 1
+      formData.value.periodIndex = 1
     }
     // Reset rainy days if changing resolution
-    formData.value.rainy_days = 0
+    formData.value.rainyDays = 0
   },
 )
 
@@ -166,14 +166,14 @@ const renderPenmanField = (
           <div class="flex w-full gap-4 p-2">
             <LabeledSelect
               label="Simulate Resolution"
-              v-model="dataset.input_resolution"
+              v-model="dataset.inputResolution"
               :options="resolutionOptions"
               wrapper-class="w-full"
               input-class="w-full"
             />
             <LabeledSelect
               label="Simulate ET Source"
-              v-model="dataset.et_source"
+              v-model="dataset.etSource"
               :options="etSourceOptions"
               wrapper-class="w-full"
               input-class="w-full"
@@ -204,17 +204,17 @@ const renderPenmanField = (
                   wrapper-class="w-full"
                   input-class="w-full"
                   :input-attributes="{
-                    min: isMonthly ? dataset.start_date.substring(0, 7) : dataset.start_date,
-                    max: isMonthly ? dataset.end_date.substring(0, 7) : dataset.end_date,
+                    min: isMonthly ? dataset.startDate.substring(0, 7) : dataset.startDate,
+                    max: isMonthly ? dataset.endDate.substring(0, 7) : dataset.endDate,
                   }"
-                  :description="`Valid range: ${dataset.start_date} to ${dataset.end_date}`"
+                  :description="`Valid range: ${dataset.startDate} to ${dataset.endDate}`"
                 />
 
                 <!-- Period Index -->
                 <LabeledSelect
                   v-if="isBiweekly"
                   label="Period Index"
-                  v-model="formData.period_index"
+                  v-model="formData.periodIndex"
                   :options="periodIndexOptions"
                   wrapper-class="w-full"
                   input-class="w-full"
@@ -233,7 +233,7 @@ const renderPenmanField = (
                 <LabeledInput
                   type="number"
                   label="Rainfall (mm)"
-                  v-model.number="formData.rainfall_in_mm"
+                  v-model.number="formData.rainfallInMm"
                   required
                   wrapper-class="w-full"
                   input-class="w-full"
@@ -245,7 +245,7 @@ const renderPenmanField = (
                   v-if="!isDaily"
                   type="number"
                   label="Rainy Days"
-                  v-model.number="formData.rainy_days"
+                  v-model.number="formData.rainyDays"
                   required
                   wrapper-class="w-full"
                   input-class="w-full"
@@ -257,7 +257,7 @@ const renderPenmanField = (
                   <div
                     class="p-2 bg-gray-50 border border-gray-200 rounded-md text-gray-600 text-sm"
                   >
-                    {{ formData.rainy_days }}
+                    {{ formData.rainyDays }}
                     <span class="text-xs text-gray-400 ml-1">(Auto-calculated for daily)</span>
                   </div>
                 </div>
@@ -266,7 +266,7 @@ const renderPenmanField = (
                 <LabeledInput
                   type="number"
                   label="Observed Discharge (m³/s)"
-                  v-model.number="formData.observed_discharge"
+                  v-model.number="formData.observedDischarge"
                   wrapper-class="w-full"
                   input-class="w-full"
                   :input-attributes="{ step: '0.01' }"
@@ -303,7 +303,7 @@ const renderPenmanField = (
                   <LabeledInput
                     type="number"
                     label="Evapotranspiration (mm)"
-                    v-model.number="formData.evapotranspiration_in_mm"
+                    v-model.number="formData.evapotranspirationInMm"
                     required
                     wrapper-class="w-full"
                     input-class="w-full"
@@ -441,7 +441,7 @@ const renderPenmanField = (
                         >
                           <input
                             type="radio"
-                            v-model="formData.penman.wind_speed.mode"
+                            v-model="formData.penman.windSpeed.mode"
                             :value="opt.value"
                             class="form-radio h-4 w-4 text-primary"
                           />
@@ -449,11 +449,11 @@ const renderPenmanField = (
                         </label>
                       </div>
                     </div>
-                    <div v-if="formData.penman.wind_speed.mode === 'avg'">
+                    <div v-if="formData.penman.windSpeed.mode === 'avg'">
                       <LabeledInput
                         type="number"
                         label="Average Wind Speed"
-                        v-model.number="formData.penman.wind_speed.avg"
+                        v-model.number="formData.penman.windSpeed.avg"
                         input-class="w-full"
                         wrapper-class="w-full"
                         :input-attributes="{ step: '0.01', min: '0' }"
@@ -464,7 +464,7 @@ const renderPenmanField = (
                       <LabeledInput
                         type="number"
                         label="Min Wind Speed"
-                        v-model.number="formData.penman.wind_speed.min"
+                        v-model.number="formData.penman.windSpeed.min"
                         input-class="w-full"
                         wrapper-class="w-full"
                         :input-attributes="{ step: '0.01', min: '0' }"
@@ -473,7 +473,7 @@ const renderPenmanField = (
                       <LabeledInput
                         type="number"
                         label="Max Wind Speed"
-                        v-model.number="formData.penman.wind_speed.max"
+                        v-model.number="formData.penman.windSpeed.max"
                         input-class="w-full"
                         wrapper-class="w-full"
                         :input-attributes="{ step: '0.01', min: '0' }"
@@ -547,7 +547,7 @@ const renderPenmanField = (
                         >
                           <input
                             type="radio"
-                            v-model="formData.penman.solar_radiation.mode"
+                            v-model="formData.penman.solarRadiation.mode"
                             :value="opt.value"
                             class="form-radio h-4 w-4 text-primary"
                           />
@@ -555,11 +555,11 @@ const renderPenmanField = (
                         </label>
                       </div>
                     </div>
-                    <div v-if="formData.penman.solar_radiation.mode === 'avg'">
+                    <div v-if="formData.penman.solarRadiation.mode === 'avg'">
                       <LabeledInput
                         type="number"
                         label="Average Solar Radiation"
-                        v-model.number="formData.penman.solar_radiation.avg"
+                        v-model.number="formData.penman.solarRadiation.avg"
                         input-class="w-full"
                         wrapper-class="w-full"
                         :input-attributes="{ step: '0.01', min: '0' }"
@@ -570,7 +570,7 @@ const renderPenmanField = (
                       <LabeledInput
                         type="number"
                         label="Min Solar Radiation"
-                        v-model.number="formData.penman.solar_radiation.min"
+                        v-model.number="formData.penman.solarRadiation.min"
                         input-class="w-full"
                         wrapper-class="w-full"
                         :input-attributes="{ step: '0.01', min: '0' }"
@@ -579,7 +579,7 @@ const renderPenmanField = (
                       <LabeledInput
                         type="number"
                         label="Max Solar Radiation"
-                        v-model.number="formData.penman.solar_radiation.max"
+                        v-model.number="formData.penman.solarRadiation.max"
                         input-class="w-full"
                         wrapper-class="w-full"
                         :input-attributes="{ step: '0.01', min: '0' }"

@@ -340,16 +340,6 @@ const submitForm = () => {
           <!-- Step 3: Upload CSV -->
           <div v-if="currentStep === 3" class="flex flex-col gap-6">
             <!-- Upload Area -->
-            <!-- <div
-              class="border-2 border-dashed border-gray-300 rounded-lg py-12 px-6 flex flex-col items-center justify-center bg-white hover:bg-gray-50 transition-colors cursor-pointer"
-            >
-              <BaseIcon name="upload" class="text-gray-400 mb-4" :size="48" />
-              <div class="font-medium text-gray-900 text-lg mb-1">Upload CSV File</div>
-              <div class="text-sm text-gray-500 mb-6">
-                Required columns: Date, Rainfall, ET, Temperature
-              </div>
-              <BaseButton type="button" color="primary" label="Select File" />
-            </div> -->
             <input
               ref="fileInput"
               type="file"

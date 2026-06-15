@@ -194,6 +194,8 @@ const getStatusVariant = (status: string) => {
               :icon-size="{ width: 17, height: 20 }"
               class-name="rounded-full px-1.5 py-1 h-fit"
               title="View"
+              as-link
+              :to="`/projects/${row.id}`"
             />
             <BaseButton
               color="outline-warning"
