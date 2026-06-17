@@ -32,7 +32,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const wrapperClasses = computed(() => {
   if (props.labelLayout === 'stacked') {
-    return `flex flex-col gap-2 ${props.wrapperClass}`
+    return `flex flex-col gap-2 justify-between ${props.wrapperClass}`
   }
   return `flex gap-1 justify-between items-center ${props.wrapperClass}`
 })

@@ -8,6 +8,7 @@ import LabeledCheckbox from '@/core/components/molecules/form/LabeledCheckbox.vu
 import LabeledRadio from '@/core/components/molecules/form/LabeledRadio.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
+import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 
 interface props {
   title: string
@@ -105,7 +106,7 @@ const formatDate = (date: string) => {
               :input-class="'w-full'"
             />
             <div class="flex flex-col gap-2 w-8/12">
-              <label class="">Project</label>
+              <label class="text-sm font-medium text-gray-700">Project</label>
               <BaseSearchSelect
                 v-model="selectedProject"
                 :options="projectOptions"
@@ -114,6 +115,16 @@ const formatDate = (date: string) => {
               />
             </div>
           </div>
+          <LabeledInput
+            label="Report Name"
+            type="text"
+            wrapper-class="w-full mt-2"
+            input-class="w-full"
+            :input-attributes="{
+              id: 'report-name',
+              placeholder: 'Report Name',
+            }"
+          />
         </template>
       </Card>
     </section>
