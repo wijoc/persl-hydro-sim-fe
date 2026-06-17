@@ -19,6 +19,8 @@ import BasinDetailView from '@/modules/basin/views/BasinDetailView.vue'
 import ProjectDetailView from '@/modules/project/views/ProjectDetailView.vue'
 import DatasetUploadView from '@/modules/dataset/views/DatasetUploadView.vue'
 import ComparisonView from '@/modules/comparison/views/ComparisonView.vue'
+import SettingView from '@/modules/setting/views/SettingView.vue'
+import ChangePasswordView from '@/modules/setting/views/ChangePasswordView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -108,8 +110,8 @@ const router = createRouter({
       meta: { layout: DashboardLayout },
     },
     {
-      path: '/comparison',
-      name: 'comparison',
+      path: '/comparisons',
+      name: 'comparisons',
       component: ComparisonView,
       meta: { layout: DashboardLayout },
     },
@@ -121,8 +123,20 @@ const router = createRouter({
     },
     {
       path: '/reports',
-      name: 'report',
+      name: 'reports',
       component: ReportView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/settings',
+      name: 'settings',
+      component: SettingView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/settings/change-password',
+      name: 'change-password',
+      component: ChangePasswordView,
       meta: { layout: DashboardLayout },
     },
     {

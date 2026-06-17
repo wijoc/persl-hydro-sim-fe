@@ -22,7 +22,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
   wrapperClass: 'w-fit',
-  labelLayout: 'inline',
+  labelLayout: 'stacked',
   labelClass: '',
   inputClass: '',
   required: false,

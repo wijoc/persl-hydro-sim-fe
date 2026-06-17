@@ -2,7 +2,7 @@
   /* Button Style */
   /* Base button layout & default size */
   .btn {
-    @apply inline-flex items-center justify-center whitespace-nowrap font-bold h-10 px-4 cursor-pointer rounded-lg bg-blue-500 text-white hover:bg-blue-700 transition-colors;
+    @apply inline-flex items-center justify-center whitespace-nowrap font-bold h-10 px-2 cursor-pointer rounded-lg bg-blue-500 text-white hover:bg-blue-700 transition-colors;
   }
 
   /* Size Modifiers */

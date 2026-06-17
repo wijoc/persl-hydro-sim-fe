@@ -52,9 +52,9 @@ const navigations = [
     icon: 'file-report',
   },
   {
-    label: 'Configuration',
-    path: '/projects/configuration',
-    icon: 'gear',
+    label: 'Settings',
+    path: '/settings',
+    icon: 'cog',
   },
 ]
 </script>

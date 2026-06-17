@@ -45,6 +45,7 @@ const project = ref({
 // Editable copy — pre-filled from project defaults, user can override for this calibration run
 const parameters = ref({ ...project.value.parameters })
 
+// TO DO : Change this to hardcode element instead using variable, considering performance
 const parameterFields = [
   {
     key: 'infiltrationCoefficient',

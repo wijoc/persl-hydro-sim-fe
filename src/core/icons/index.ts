@@ -35,6 +35,13 @@ import PulseIcon from '@/core/icons/PulseIcon.vue'
 import FileDetailIcon from './FileDetailIcon.vue'
 import PlayIcon from './PlayIcon.vue'
 import TrendingUpIcon from './TrendingUpIcon.vue'
+import CogIcon from './CogIcon.vue'
+import UserIcon from './UserIcon.vue'
+import LockIcon from './LockIcon.vue'
+import EyeAltIcon from './EyeAltIcon.vue'
+import EyeSlashIcon from './EyeSlashIcon.vue'
+import EyeBigIcon from './EyeBigIcon.vue'
+import EyeClosedIcon from './EyeClosedIcon.vue'
 
 export const icons = {
   analyze: AnalyzeIcon,
@@ -77,6 +84,13 @@ export const icons = {
   'file-detail': FileDetailIcon,
   play: PlayIcon,
   'trending-up': TrendingUpIcon,
+  cog: CogIcon,
+  user: UserIcon,
+  lock: LockIcon,
+  'eye-alt': EyeAltIcon,
+  'eye-slash': EyeSlashIcon,
+  'eye-big': EyeBigIcon,
+  'eye-closed': EyeClosedIcon,
 } as const
 
 export type IconName = keyof typeof icons
