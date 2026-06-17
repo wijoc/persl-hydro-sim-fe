@@ -33,14 +33,14 @@ const navigations = [
   },
   {
     label: 'Comparison',
-    path: '/projects/comparison',
+    path: '/comparison',
     icon: 'compare',
   },
-  {
-    label: 'Calibration',
-    path: '/projects/calibration',
-    icon: 'scan',
-  },
+  // {
+  //   label: 'Calibration',
+  //   path: '/projects/calibration',
+  //   icon: 'scan',
+  // },
   {
     label: 'GIS Maps',
     path: '/maps',

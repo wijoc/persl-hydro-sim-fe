@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRoute } from 'vue-router'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
-import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
+import ProjectNavigation from '../components/organism/ProjectNavigation.vue'
 
 interface props {
   title: string
@@ -18,30 +19,76 @@ const props = withDefaults(defineProps<props>(), {
   description: 'Compare simulated vs observed discharge and optimize parameters',
 })
 
-const projectOptions = [
-  { value: 'uuid-1-a', label: 'Project 1' },
-  { value: 'uuid-2-a', label: 'Project 2' },
-  { value: 'uuid-3-a', label: 'Project 3' },
-]
+const route = useRoute()
+const projectId = route.params.id as string
 
-const methodOptions = [
-  { value: 'fjMock', label: 'FJ Mock' },
-  { value: 'nreca', label: 'NRECA' },
-]
-const currentYear = new Date().getFullYear()
-
-const yearOptions = Array.from({ length: currentYear - 1999 }, (_, i) => {
-  const year = currentYear - i
-
-  return {
-    label: year.toString(),
-    value: year.toString(),
-  }
+// Mock project info — replace with API call using projectId
+// `parameters` here are the project's saved defaults, used as the original reference
+const project = ref({
+  name: 'Upper Basin Analysis',
+  basin: 'Citarum',
+  method: 'FJ Mock',
+  resolution: 'Monthly',
+  dataset: 'Ciliwung_Daily-2026',
+  period: '01-01-2024 – 31-12-2024',
+  parameters: {
+    infiltrationCoefficient: 0.5,
+    soilMoistureCapacity: 100,
+    exposedSurfaceFactor: 0.5,
+    runoffCoefficient: 0.5,
+    baseflowFactor: 0.5,
+    initialSoilMoisture: 100,
+    initialGroundwaterStorage: 100,
+  },
 })
 
-const selectedProject = ref('uuid-1-a')
-const selectedMethod = ref('fjMock')
-const selectedPeriode = ref('2026')
+// Editable copy — pre-filled from project defaults, user can override for this calibration run
+const parameters = ref({ ...project.value.parameters })
+
+const parameterFields = [
+  {
+    key: 'infiltrationCoefficient',
+    label: 'Infiltration Coefficient',
+    min: 0,
+    max: 1,
+    step: 0.01,
+    unit: '',
+  },
+  {
+    key: 'soilMoistureCapacity',
+    label: 'Soil Moisture Capacity',
+    min: 0,
+    max: 500,
+    step: 1,
+    unit: 'mm',
+  },
+  {
+    key: 'exposedSurfaceFactor',
+    label: 'Exposed Surface Factor',
+    min: 0,
+    max: 1,
+    step: 0.01,
+    unit: '',
+  },
+  { key: 'runoffCoefficient', label: 'Runoff Coefficient', min: 0, max: 1, step: 0.01, unit: '' },
+  { key: 'baseflowFactor', label: 'Baseflow Factor', min: 0, max: 1, step: 0.01, unit: '' },
+  {
+    key: 'initialSoilMoisture',
+    label: 'Initial Soil Moisture',
+    min: 0,
+    max: 500,
+    step: 1,
+    unit: 'mm',
+  },
+  {
+    key: 'initialGroundwaterStorage',
+    label: 'Initial Groundwater Storage',
+    min: 0,
+    max: 500,
+    step: 1,
+    unit: 'mm',
+  },
+] as const
 
 const tableHeaders = [
   { text: 'Date', key: 'date' },
@@ -89,202 +136,146 @@ const getStatusVariant = (status: string) => {
 
 <template>
   <div class="dashboard-content">
+    <ProjectNavigation :target-url="`/projects/${projectId}`" />
     <PageHeader :title="props.title" :description="props.description" />
 
-    <!-- Filter Section -->
+    <!-- Project Info Section -->
     <section>
       <Card>
         <template #body>
-          <div class="flex gap-4 justify-between items-center px-2 py-2">
-            <div class="flex flex-col gap-2 w-4/12">
-              <label class="text-sm font-bold">Project</label>
-              <BaseSelect
-                :attributes="{ placeholder: 'All' }"
-                :options="projectOptions"
-                :option-default="'Select Project'"
-                :class-name="'w-full'"
-                v-model="selectedProject"
-              />
-            </div>
-            <div class="flex flex-col gap-2 w-4/12">
-              <label class="text-sm font-bold">Method</label>
-              <BaseSelect
-                :attributes="{ placeholder: 'All' }"
-                :options="methodOptions"
-                :option-default="'Select Method'"
-                :class-name="'w-full'"
-                v-model="selectedMethod"
-              />
-            </div>
-            <div class="flex flex-col gap-2 w-4/12">
-              <label class="text-sm font-bold">Periode</label>
-              <BaseSelect
-                :attributes="{ placeholder: 'All' }"
-                :options="yearOptions"
-                :option-default="'Select Periode'"
-                :class-name="'w-full'"
-                v-model="selectedPeriode"
-              />
-            </div>
-          </div>
-        </template>
-      </Card>
-    </section>
-
-    <!-- Project Result Section -->
-    <section class="flex gap-3 flex-stretch">
-      <!-- NSE -->
-      <Card class-name="w-6/12 flex-1 p-4">
-        <template #body>
-          <div class="flex justify-between">
-            <span class="text-gray-400 font-medium">NSE</span>
-            <div class="bg-accent text-accent-foreground p-2 rounded">
-              <BaseIcon name="polar-chart" />
-            </div>
-          </div>
-          <div class="flex flex-col gap-3">
-            <h1>0.89</h1>
-            <p class="text-sm font-light">Nash-Sutcliffe Efficiency</p>
-
-            <!-- Progress Track -->
-            <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-              <!-- Progress Fill -->
-              <div class="h-full rounded-full bg-primary" :style="{ width: `80%` }" />
-            </div>
-          </div>
-        </template>
-      </Card>
-
-      <!-- RMSE -->
-      <Card class-name="w-6/12 flex-1 p-4">
-        <template #body>
-          <div class="flex justify-between">
-            <span class="text-gray-400 font-medium">RMSE</span>
-            <div class="bg-success/80 text-success-foreground p-2 rounded">
-              <BaseIcon name="workflow" />
-            </div>
-          </div>
-          <div class="flex flex-col gap-3">
-            <h1>3.2 <span class="text-gray-400 font-medium">m³/s</span></h1>
-            <p class="text-sm font-light">Root Mean Square Error</p>
-          </div>
-        </template>
-      </Card>
-
-      <!-- MAE -->
-      <Card class-name="w-6/12 flex-1 p-4">
-        <template #body>
-          <div class="flex justify-between">
-            <span class="text-gray-400 font-medium">MAE</span>
-            <div class="bg-info/80 text-info-foreground p-2 rounded">
-              <BaseIcon name="analyze" />
-            </div>
-          </div>
-          <div class="flex flex-col gap-3">
-            <h1>2.8 <span class="text-gray-400 font-medium">m³/s</span></h1>
-            <p class="text-sm font-light">Mean Absolute Error</p>
-          </div>
-        </template>
-      </Card>
-
-      <!-- Coefficient of Determination -->
-      <Card class-name="w-6/12 flex-1 p-4">
-        <template #body>
-          <div class="flex justify-between">
-            <span class="text-gray-400 font-medium">R²</span>
-            <div class="bg-warning/80 text-warning-foreground p-2 rounded">
-              <BaseIcon name="report" />
-            </div>
-          </div>
-          <div class="flex flex-col gap-3">
-            <h1>0.91</h1>
-            <p class="text-sm font-light">Coefficient of Determination</p>
-          </div>
-        </template>
-      </Card>
-    </section>
-
-    <!-- Calibration -->
-    <section>
-      <Card :class-name="'p-2'">
-        <template #body>
-          <div class="flex flex-col gap-1 mb-4 pb-2 border-b-1 border-gray-200">
-            <h1>Parameter Tuning</h1>
-            <p class="text-sm font-light">Adjust parameters to improve accuracy</p>
-          </div>
-          <div class="flex gap-3">
-            <div class="w-6/12 p-2">
-              <div class="flex flex-col gap-3 mb-3">
-                <div class="flex justify-between">
-                  <label class="text-sm font-medium">Soil Moisture Capacity</label>
-                  <span class="text-sm">200 mm</span>
+          <div class="px-4 py-3">
+            <!-- Header -->
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <div class="bg-primary/10 p-1.5 rounded">
+                  <BaseIcon name="layer" :size="16" class="text-primary" />
                 </div>
-                <input
-                  type="range"
-                  min="100"
-                  max="300"
-                  class="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200"
-                />
-                <div class="flex justify-between text-xs text-slate-500">
-                  <span>100</span>
-                  <span>300</span>
+                <div>
+                  <p class="font-semibold text-sm">{{ project.name }}</p>
+                  <p class="text-xs text-gray-400 font-light">Project ID: {{ projectId }}</p>
                 </div>
-              </div>
-              <div class="flex flex-col gap-3 mb-3">
-                <div class="flex justify-between">
-                  <label class="text-sm font-medium">Infiltration Rate</label>
-                  <span class="text-sm">0.45</span>
-                </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  class="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200"
-                />
-                <div class="flex justify-between text-xs text-slate-500">
-                  <span>0.00</span>
-                  <span>1.00</span>
-                </div>
-              </div>
-              <div class="flex flex-col gap-3 mb-3">
-                <div class="flex justify-between">
-                  <label class="text-sm font-medium">Recession Constant</label>
-                  <span class="text-sm">0.55</span>
-                </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  class="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200"
-                />
-                <div class="flex justify-between text-xs text-slate-500">
-                  <span>0.00</span>
-                  <span>1.00</span>
-                </div>
-              </div>
-            </div>
-            <div class="w-6/12 bg-muted py-2 px-4 rounded">
-              <h5 class="font-bold text-lg mb-3">Calibration Impact</h5>
-              <div class="flex justify-between border-b-1 border-gray-300 py-2 mb-2">
-                <span class="text-xs text-gray-700">Current NSE</span>
-                <span class="font-bold text-sm">0.89</span>
-              </div>
-              <div class="flex justify-between border-b-1 border-gray-300 py-2 mb-2">
-                <span class="text-xs text-gray-700">Predicted NSE</span>
-                <span class="font-bold text-sm text-primary">0.89</span>
-              </div>
-              <div class="flex justify-between border-b-1 border-gray-300 py-2 mb-2">
-                <span class="text-xs text-gray-700">Improvement</span>
-                <span class="font-bold text-sm text-primary">+3.4 %</span>
               </div>
               <BaseButton
-                class-name="w-full mt-6"
-                label="Apply Changes"
+                label="Edit Project"
+                icon="pencil"
+                color="outline-secondary"
                 size="sm"
-                color="primary"
+                icon-position="start"
+                class-name="gap-1"
+                as-link
+                :to="`/projects/${projectId}/edit`"
               />
+            </div>
+
+            <!-- Info Grid -->
+            <div class="grid grid-cols-5 gap-3 pt-3 border-t border-gray-100">
+              <div class="flex flex-col gap-0.5">
+                <p class="text-xs text-gray-400 font-light">Basin</p>
+                <div class="flex items-center gap-1">
+                  <BaseIcon name="location" :size="13" class="text-gray-500" />
+                  <p class="text-sm font-medium">{{ project.basin }}</p>
+                </div>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <p class="text-xs text-gray-400 font-light">Method</p>
+                <div class="flex items-center gap-1">
+                  <BaseIcon name="pulse" :size="13" class="text-gray-500" />
+                  <p class="text-sm font-medium">{{ project.method }}</p>
+                </div>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <p class="text-xs text-gray-400 font-light">Resolution</p>
+                <div class="flex items-center gap-1">
+                  <BaseIcon name="grid" :size="13" class="text-gray-500" />
+                  <p class="text-sm font-medium">{{ project.resolution }}</p>
+                </div>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <p class="text-xs text-gray-400 font-light">Dataset</p>
+                <div class="flex items-center gap-1">
+                  <BaseIcon name="database" :size="13" class="text-gray-500" />
+                  <p class="text-sm font-medium">{{ project.dataset }}</p>
+                </div>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <p class="text-xs text-gray-400 font-light">Period</p>
+                <div class="flex items-center gap-1">
+                  <BaseIcon name="calendar" :size="13" class="text-gray-500" />
+                  <p class="text-sm font-medium">{{ project.period }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </Card>
+    </section>
+
+    <!-- Parameter Adjustment Section -->
+    <section>
+      <Card class-name="p-4">
+        <template #body>
+          <!-- Section Header -->
+          <div class="flex items-center justify-between mb-5 pb-3 border-b border-gray-100">
+            <div class="flex items-center gap-2">
+              <div class="bg-category-7/10 p-1.5 rounded">
+                <BaseIcon name="scan" :size="16" class="text-category-7" />
+              </div>
+              <div>
+                <p class="font-semibold text-sm text-gray-800">Parameter Adjustment</p>
+                <p class="text-xs text-gray-400 font-light">
+                  Override project defaults for this calibration run
+                </p>
+              </div>
+            </div>
+            <BaseButton
+              label="Run Calibration"
+              icon="play"
+              color="primary"
+              size="sm"
+              icon-position="start"
+              class-name="gap-1.5"
+            />
+          </div>
+
+          <!-- Parameter Fields Grid -->
+          <div class="grid grid-cols-4 gap-x-6 gap-y-5">
+            <div v-for="field in parameterFields" :key="field.key" class="flex flex-col gap-1.5">
+              <!-- Label + changed indicator -->
+              <div class="flex items-center justify-between">
+                <label class="text-xs text-gray-500 font-medium">{{ field.label }}</label>
+                <span
+                  v-if="parameters[field.key] !== project.parameters[field.key]"
+                  class="text-[10px] font-medium text-warning bg-warning/10 px-1.5 py-0.5 rounded"
+                  >changed</span
+                >
+              </div>
+              <!-- Input -->
+              <div class="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  :min="field.min"
+                  :max="field.max"
+                  :step="field.step"
+                  v-model.number="parameters[field.key]"
+                  class="w-full border border-gray-200 rounded px-2.5 py-1.5 text-sm focus:outline-none focus:border-primary transition-colors"
+                  :class="{
+                    'border-warning/60': parameters[field.key] !== project.parameters[field.key],
+                  }"
+                />
+                <span v-if="field.unit" class="text-xs text-gray-400 whitespace-nowrap">{{
+                  field.unit
+                }}</span>
+              </div>
+              <!-- Current value + range hints -->
+              <div class="flex justify-between text-xs">
+                <span class="text-gray-400"
+                  >current:
+                  <span class="font-bold text-gray-500"
+                    >{{ project.parameters[field.key] }}{{ field.unit }}</span
+                  ></span
+                >
+                <span class="text-gray-300">max {{ field.max }}</span>
+              </div>
             </div>
           </div>
         </template>
@@ -295,9 +286,16 @@ const getStatusVariant = (status: string) => {
     <section>
       <Card :class-name="'p-2'">
         <template #body>
-          <div class="flex flex-col gap-1 mb-4 pb-2 border-b-1 border-gray-200">
-            <h1>Calibration History</h1>
-            <p class="text-sm font-light">Historical calibration records</p>
+          <div class="flex items-center justify-between mb-3 pb-3 border-b border-gray-100">
+            <div class="flex items-center gap-2">
+              <div class="bg-category-3/10 p-1.5 rounded">
+                <BaseIcon name="calendar" :size="16" class="text-category-3" />
+              </div>
+              <div>
+                <p class="font-semibold text-sm text-gray-800">Calibration History</p>
+                <p class="text-xs text-gray-400 font-light">Historical calibration records</p>
+              </div>
+            </div>
           </div>
           <DataTable
             :headers="tableHeaders"

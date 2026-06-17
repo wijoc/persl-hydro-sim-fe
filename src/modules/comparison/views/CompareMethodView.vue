@@ -1,19 +1,8 @@
 <script setup lang="ts">
-import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
-import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
 
-interface props {
-  title: string
-  description?: string
-}
-
-const props = withDefaults(defineProps<props>(), {
-  title: 'Method Comparison',
-  description: 'Compare FJ Mock vs NRECA simulation results',
-})
 
 const tableHeaders = [
   { text: 'Month', key: 'month' },
@@ -125,43 +114,7 @@ const tableData = [
 </script>
 
 <template>
-  <div class="dashboard-content">
-    <PageHeader :title="props.title" :description="props.description" />
-
-    <!-- Filter Section -->
-    <section class="">
-      <Card>
-        <template #body>
-          <div class="flex gap-4 justify-between items-center px-2 py-2">
-            <div class="flex flex-col gap-2 w-4/12">
-              <label class="text-sm font-bold">Basin</label>
-              <BaseSelect
-                :attributes="{ placeholder: 'All' }"
-                :option-default="'Select Basin'"
-                :class-name="'w-full'"
-              />
-            </div>
-            <div class="flex flex-col gap-2 w-4/12">
-              <label class="text-sm font-bold">Project</label>
-              <BaseSelect
-                :attributes="{ placeholder: 'All' }"
-                :option-default="'Select Project'"
-                :class-name="'w-full'"
-              />
-            </div>
-            <div class="flex flex-col gap-2 w-4/12">
-              <label class="text-sm font-bold">Periode</label>
-              <BaseSelect
-                :attributes="{ placeholder: 'All' }"
-                :option-default="'2026'"
-                :class-name="'w-full'"
-              />
-            </div>
-          </div>
-        </template>
-      </Card>
-    </section>
-
+  <div class="flex flex-col gap-6">
     <!-- Overall Comparison -->
     <section class="flex gap-4 justify-between items-stretch">
       <Card :class-name="'w-4/12 flex-1 p-2 border border-primary'">

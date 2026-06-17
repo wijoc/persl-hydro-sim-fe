@@ -6,7 +6,6 @@ import BasinView from '@/modules/basin/views/BasinView.vue'
 import BasinCreateView from '@/modules/basin/views/BasinCreateView.vue'
 import ProjectView from '@/modules/project/views/ProjectView.vue'
 import ProjectTimeSeriesView from '@/modules/project/views/ProjectTimeSeriesView.vue'
-import ProjectComparisonView from '@/modules/project/views/ProjectComparisonView.vue'
 import ProjectCalibrationView from '@/modules/project/views/ProjectCalibrationView.vue'
 import ProjectCreateView from '@/modules/project/views/ProjectCreateView.vue'
 import ComponentTestView from '@/modules/component-test/ComponentTestView.vue'
@@ -19,6 +18,7 @@ import DatasetInputView from '@/modules/dataset/views/DatasetInputView.vue'
 import BasinDetailView from '@/modules/basin/views/BasinDetailView.vue'
 import ProjectDetailView from '@/modules/project/views/ProjectDetailView.vue'
 import DatasetUploadView from '@/modules/dataset/views/DatasetUploadView.vue'
+import ComparisonView from '@/modules/comparison/views/ComparisonView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -65,6 +65,12 @@ const router = createRouter({
       component: ProjectDetailView,
       meta: { layout: DashboardLayout },
     },
+    {
+      path: '/projects/:id/calibrate',
+      name: 'project-calibration',
+      component: ProjectCalibrationView,
+      meta: { layout: DashboardLayout },
+    },
     // {
     //   path: '/projects/time-series',
     //   name: 'project-time-series',
@@ -103,14 +109,8 @@ const router = createRouter({
     },
     {
       path: '/comparison',
-      name: 'project-comparison',
-      component: ProjectComparisonView,
-      meta: { layout: DashboardLayout },
-    },
-    {
-      path: '/projects/calibration',
-      name: 'project-calibration',
-      component: ProjectCalibrationView,
+      name: 'comparison',
+      component: ComparisonView,
       meta: { layout: DashboardLayout },
     },
     {
