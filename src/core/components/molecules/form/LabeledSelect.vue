@@ -63,6 +63,7 @@ const handleInput = (value: string) => {
       <span :class="labelClasses"> : </span>
     </template>
     <BaseSelect
+      :model-value="props.modelValue"
       :options="options"
       :option-default="props.optionDefault"
       :class-name="inputClasses"

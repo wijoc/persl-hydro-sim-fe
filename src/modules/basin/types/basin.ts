@@ -5,15 +5,15 @@ export interface Coordinate {
 
 export type BasinStatus = 'active' | 'inactive' | 'draft'
 
-export type SoilType =
-  | 'clay'
-  | 'sandy'
-  | 'loam'
-  | 'silt'
-  | 'peat'
-  | 'chalk'
-  | 'laterite'
-  | 'alluvial'
+export interface BasinSoilType {
+  soilType: string
+  percentage: number
+}
+
+export interface LandUsage {
+  name: string
+  percentage: number
+}
 
 export interface BasinBaseParameters {
   infiltrationCoefficient: number
@@ -34,8 +34,9 @@ export interface BasinForm {
   areaM2: number | ''
   avgElevation: number | ''
   slopePercent: number | ''
-  soilType: SoilType | ''
   polygons: Coordinate[]
   baseParameters: BasinBaseParameters
+  soilTypes: BasinSoilType[]
+  landUsages: LandUsage[]
   status: BasinStatus
 }

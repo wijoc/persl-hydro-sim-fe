@@ -298,19 +298,19 @@
     @apply flex flex-col gap-4;
   }
 
-  .basin-form-polygons {
+  .basin-form-dynamic {
     @apply flex flex-col gap-4;
   }
 
-  .polygon-add-row {
+  .basin-form-dynamic-row {
     @apply flex flex-wrap items-center gap-4;
   }
 
-  .polygon-add-row > *:not(.polygon-add-action) {
+  .basin-form-dynamic-row > *:not(.basin-form-dynamic-add-action) {
     @apply flex-1 min-w-0;
   }
 
-  .polygon-add-action {
+  .basin-form-dynamic-add-action {
     @apply self-stretch flex items-end justify-center pb-2;
   }
 

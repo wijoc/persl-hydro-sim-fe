@@ -9,6 +9,8 @@ import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
+import BasinFormSoilTypes from '../components/organism/BasinFormSoilTypes.vue'
+import BasinFormLandUsages from '../components/organism/BasinFormLandUsages.vue'
 
 const form = reactive<BasinForm>({
   name: '',
@@ -21,8 +23,9 @@ const form = reactive<BasinForm>({
   areaM2: '',
   avgElevation: '',
   slopePercent: '',
-  soilType: '',
   polygons: [],
+  soilTypes: [],
+  landUsages: [],
   baseParameters: {
     infiltrationCoefficient: 0,
     runoffCoefficient: 0,
@@ -85,6 +88,36 @@ const handleSubmit = () => {
           </template>
           <template #body>
             <BasinFormPolygons :form="form" @update:form="updateForm" />
+          </template>
+        </Card>
+      </section>
+
+      <!-- Area Soil Types Section -->
+      <section>
+        <Card>
+          <template #header>
+            <div class="flex items-center justify-between">
+              <h3>Area Soil Types <span class="text-destructive ml-0.5">*</span></h3>
+              <span class="text-xs text-gray-400">Define the basin soil types</span>
+            </div>
+          </template>
+          <template #body>
+            <BasinFormSoilTypes :form="form" @update:form="updateForm" />
+          </template>
+        </Card>
+      </section>
+
+      <!-- Area Land Use Section -->
+      <section>
+        <Card>
+          <template #header>
+            <div class="flex items-center justify-between">
+              <h3>Area Land Use <span class="text-destructive ml-0.5">*</span></h3>
+              <span class="text-xs text-gray-400">Define the basin land usages</span>
+            </div>
+          </template>
+          <template #body>
+            <BasinFormLandUsages :form="form" @update:form="updateForm" />
           </template>
         </Card>
       </section>

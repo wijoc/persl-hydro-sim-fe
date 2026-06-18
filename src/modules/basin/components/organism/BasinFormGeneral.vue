@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BasinForm, SoilType, BasinStatus } from '@/modules/basin/types/basin'
+import type { BasinForm, BasinStatus } from '@/modules/basin/types/basin'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 import LabeledTextarea from '@/core/components/molecules/form/LabeledTextarea.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
@@ -9,17 +9,6 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits(['update:form'])
-
-const soilTypeOptions: Array<{ value: SoilType; label: string }> = [
-  { value: 'clay', label: 'Clay' },
-  { value: 'sandy', label: 'Sandy' },
-  { value: 'loam', label: 'Loam' },
-  { value: 'silt', label: 'Silt' },
-  { value: 'peat', label: 'Peat' },
-  { value: 'chalk', label: 'Chalk' },
-  { value: 'laterite', label: 'Laterite' },
-  { value: 'alluvial', label: 'Alluvial' },
-]
 
 const statusOptions: Array<{ value: BasinStatus; label: string }> = [
   { value: 'active', label: 'Active' },
@@ -142,7 +131,7 @@ const updateField = <K extends keyof BasinForm>(key: K, value: BasinForm[K]) => 
     </div>
 
     <!-- Row 6: Slope & Soil Type -->
-    <div class="form-row">
+    <div class="form-row-justify-left">
       <LabeledInput
         :model-value="String(form.slopePercent)"
         label="Slope (%)"
@@ -158,18 +147,6 @@ const updateField = <K extends keyof BasinForm>(key: K, value: BasinForm[K]) => 
           step: 'any',
         }"
         @update:model-value="updateField('slopePercent', $event === '' ? '' : Number($event))"
-      />
-      <LabeledSelect
-        :model-value="form.soilType"
-        label="Soil Type"
-        :required="true"
-        :options="soilTypeOptions"
-        option-default="Select Soil Type"
-        label-layout="stacked"
-        wrapper-class="form-field"
-        input-class="w-full"
-        :input-attributes="{ id: 'basin-soil-type' }"
-        @update:model-value="updateField('soilType', $event as SoilType)"
       />
     </div>
 
@@ -187,6 +164,3 @@ const updateField = <K extends keyof BasinForm>(key: K, value: BasinForm[K]) => 
     </div>
   </div>
 </template>
-
-<style scoped>
-</style>

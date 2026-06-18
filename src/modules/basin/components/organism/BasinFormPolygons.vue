@@ -38,12 +38,8 @@ const removePolygon = (index: number) => {
 </script>
 
 <template>
-  <div class="basin-form-polygons">
-    <div
-      v-for="(coord, index) in form.polygons"
-      :key="index"
-      class="polygon-add-row"
-    >
+  <div class="basin-form-dynamic">
+    <div v-for="(coord, index) in form.polygons" :key="index" class="basin-form-dynamic-row">
       <LabeledInput
         :model-value="String(coord.latitude)"
         label="Latitude"
@@ -59,10 +55,14 @@ const removePolygon = (index: number) => {
         type="number"
         wrapper-class="form-field"
         input-class="w-full"
-        :input-attributes="{ id: `polygon-lng-${index}`, placeholder: 'e.g. 106.8456', step: 'any' }"
+        :input-attributes="{
+          id: `polygon-long-${index}`,
+          placeholder: 'e.g. 106.8456',
+          step: 'any',
+        }"
         @update:model-value="updatePolygon(index, 'longitude', $event)"
       />
-      <div class="polygon-add-action">
+      <div class="basin-form-dynamic-add-action">
         <BaseButton
           icon="delete"
           color="outline-danger"
@@ -90,5 +90,4 @@ const removePolygon = (index: number) => {
   </div>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>
