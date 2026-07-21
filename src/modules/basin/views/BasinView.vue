@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
+
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
@@ -9,7 +10,6 @@ import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 
 import { fetchBasins, type BasinOverviewRequest } from '@/modules/basin/types/api'
-
 import type {
   BasinViewProps,
   ButtonGroupItem,
@@ -68,12 +68,14 @@ const summaryWidgetCardGroup: SummaryWidgetCardItem[] = [
   },
 ]
 
-const statusOptions: SelectOption<BasinStatus>[] = [
+const statusOptions: SelectOption<BasinStatus | ''>[] = [
+  { label: 'All Status', value: '' },
   { label: 'Active', value: 'active' },
   { label: 'Inactive', value: 'inactive' },
 ]
 
 const locationOptions: SelectOption<string>[] = [
+  { label: 'All Location', value: '' },
   { label: 'Bogor', value: 'bogor' },
   { label: 'Jakarta', value: 'jakarta' },
   { label: 'Bandung', value: 'bandung' },
@@ -103,6 +105,9 @@ const isLoading = ref(false)
 const request = ref<BasinOverviewRequest>({
   page: 1,
   limit: 10,
+  search: '',
+  region: '',
+  status: undefined,
 })
 
 const loadBasins = async () => {
@@ -124,6 +129,34 @@ const loadBasins = async () => {
     isLoading.value = false
   }
 }
+
+let debounceTimer: ReturnType<typeof setTimeout> | null = null
+
+watch(
+  () => request.value.search,
+  () => {
+    if (debounceTimer) clearTimeout(debounceTimer)
+    debounceTimer = setTimeout(() => {
+      request.value.page = 1
+      loadBasins()
+    }, 500)
+  },
+)
+
+watch(
+  () => [request.value.region, request.value.status],
+  () => {
+    request.value.page = 1
+    loadBasins()
+  },
+)
+
+watch(
+  () => [request.value.page, request.value.limit],
+  () => {
+    loadBasins()
+  },
+)
 
 onMounted(() => {
   loadBasins()
@@ -162,19 +195,24 @@ onMounted(() => {
 
     <!-- Search Section -->
     <section class="">
-      <TableToolbar search-placeholder="Search Basin..." :showing-count="6" :total-count="6">
+      <TableToolbar
+        v-model="request.search"
+        search-placeholder="Search Basin..."
+        :showing-count="tableData.length"
+        :total-count="totalItems"
+      >
         <template #filters>
           <LabeledSelect
+            v-model="request.status"
             :options="statusOptions"
             :label="'Status'"
             :label-layout="'inline'"
-            :option-default="'All Status'"
           />
           <LabeledSelect
+            v-model="request.region"
             :options="locationOptions"
             :label="'Location'"
             :label-layout="'inline'"
-            :option-default="'All Location'"
           />
         </template>
       </TableToolbar>
@@ -197,7 +235,13 @@ onMounted(() => {
 
         <template #cell-status="{ row }">
           <BaseBadge
-            :variant="row.status === 'Active' ? 'success' : 'secondary'"
+            :variant="
+              row.status === 'active'
+                ? 'primary'
+                : row.status === 'inactive'
+                  ? 'danger'
+                  : 'secondary'
+            "
             :text="row.status"
           />
         </template>
@@ -211,7 +255,7 @@ onMounted(() => {
               class-name="rounded-full px-1.5 py-1 h-fit"
               title="View"
               :as-link="true"
-              :to="`/basins/${row.id}`"
+              :to="`/basins/${row.uid}`"
             />
             <BaseButton
               color="outline-warning"
@@ -219,6 +263,8 @@ onMounted(() => {
               :icon-size="{ width: 17, height: 20 }"
               class-name="rounded-full px-1.5 py-1 h-fit"
               title="Edit"
+              :as-link="true"
+              :to="`/basins/${row.uid}/edit`"
             />
             <BaseButton
               color="outline-danger"

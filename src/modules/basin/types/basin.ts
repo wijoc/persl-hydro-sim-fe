@@ -6,7 +6,7 @@ export interface Coordinate {
 }
 
 export interface BasinOverview {
-  id: string
+  uid: string
   name: string
   area: string
   location: string

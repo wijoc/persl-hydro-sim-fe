@@ -49,7 +49,7 @@ export interface BasinOverviewRequest {
 }
 
 export interface BasinOverviewResponse {
-  id: string
+  uid: string
   name: string
   area: number
   country: string
