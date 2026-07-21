@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { BasinForm, BasinStatus } from '@/modules/basin/types/basin'
+import type { BasinRequest, BasinStatus } from '@/modules/basin/types/basin'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 import LabeledTextarea from '@/core/components/molecules/form/LabeledTextarea.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 
 const props = defineProps<{
-  form: BasinForm
+  form: BasinRequest
 }>()
 
 const emit = defineEmits(['update:form'])
@@ -16,7 +16,7 @@ const statusOptions: Array<{ value: BasinStatus; label: string }> = [
   { value: 'draft', label: 'Draft' },
 ]
 
-const updateField = <K extends keyof BasinForm>(key: K, value: BasinForm[K]) => {
+const updateField = <K extends keyof BasinRequest>(key: K, value: BasinRequest[K]) => {
   emit('update:form', { ...props.form, [key]: value })
 }
 </script>

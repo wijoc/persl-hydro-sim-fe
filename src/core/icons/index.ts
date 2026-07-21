@@ -42,6 +42,7 @@ import EyeAltIcon from './EyeAltIcon.vue'
 import EyeSlashIcon from './EyeSlashIcon.vue'
 import EyeBigIcon from './EyeBigIcon.vue'
 import EyeClosedIcon from './EyeClosedIcon.vue'
+import JoystickButtonAltIcon from './JoystickButtonAltIcon.vue'
 
 export const icons = {
   analyze: AnalyzeIcon,
@@ -91,6 +92,7 @@ export const icons = {
   'eye-slash': EyeSlashIcon,
   'eye-big': EyeBigIcon,
   'eye-closed': EyeClosedIcon,
+  'joystick-button-alt': JoystickButtonAltIcon,
 } as const
 
 export type IconName = keyof typeof icons

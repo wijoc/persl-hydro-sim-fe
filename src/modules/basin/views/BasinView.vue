@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, onMounted } from 'vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
@@ -7,17 +8,23 @@ import DataTable from '@/core/components/organisms/DataTable.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 
-interface props {
-  title: string
-  description?: string
-}
+import { fetchBasins, type BasinOverviewRequest } from '@/modules/basin/types/api'
 
-const props = withDefaults(defineProps<props>(), {
+import type {
+  BasinViewProps,
+  ButtonGroupItem,
+  TableHeader,
+  SummaryWidgetCardItem,
+} from '@/modules/basin/types/constants'
+import type { BasinStatus, BasinOverview } from '@/modules/basin/types/basin'
+import type { SelectOption } from '@/core/types/common'
+
+const props = withDefaults(defineProps<BasinViewProps>(), {
   title: 'Water Basin Management',
   description: 'Manage drainage basin data and configurations',
 })
 
-const buttonGroup = [
+const buttonGroup: ButtonGroupItem[] = [
   {
     label: 'Add Basin',
     color: 'primary',
@@ -30,7 +37,7 @@ const buttonGroup = [
   },
 ]
 
-const summaryWidgetCardGroup = [
+const summaryWidgetCardGroup: SummaryWidgetCardItem[] = [
   {
     title: 'Total Basins',
     variant: 'accent',
@@ -61,12 +68,12 @@ const summaryWidgetCardGroup = [
   },
 ]
 
-const statusOptions = [
+const statusOptions: SelectOption<BasinStatus>[] = [
   { label: 'Active', value: 'active' },
   { label: 'Inactive', value: 'inactive' },
 ]
 
-const locationOptions = [
+const locationOptions: SelectOption<string>[] = [
   { label: 'Bogor', value: 'bogor' },
   { label: 'Jakarta', value: 'jakarta' },
   { label: 'Bandung', value: 'bandung' },
@@ -75,55 +82,52 @@ const locationOptions = [
   { label: 'Yogyakarta', value: 'yogyakarta' },
 ]
 
-const tableHeaders = [
+const tableHeaders: TableHeader[] = [
   { text: 'Basin Name', key: 'name' },
-  { text: 'Area (km²)', key: 'area' },
+  { text: 'Area (m²)', key: 'area' },
   { text: 'Location', key: 'location' },
-  { text: 'Avg Rainfall (mm/year)', key: 'avgRainfall' },
+  // { text: 'Avg Rainfall (mm/year)', key: 'avgRainfall' },
   { text: 'Projects', key: 'project' },
   { text: 'Status', key: 'status' },
   { text: 'Last Updated', key: 'lastUpdated' },
   { text: 'Action', key: 'action' },
 ]
 
-const tableData = [
-  {
-    name: 'Ciliwung River',
-    area: '1,368',
-    location: 'Bogor, Depok, Jakarta',
-    avgRainfall: '2,315',
-    project: '15',
-    status: 'Active',
-    lastUpdated: '2024-06-25',
-  },
-  {
-    name: 'Citarum River',
-    area: '6,087',
-    location: 'Bandung, Sumedang, Karawang',
-    avgRainfall: '2,315',
-    project: '3',
-    status: 'Active',
-    lastUpdated: '2024-06-25',
-  },
-  {
-    name: 'Citanduy River',
-    area: '4,087',
-    location: 'Tasikmalaya, Ciamis, Banjar',
-    avgRainfall: '2,315',
-    project: '4',
-    status: 'Active',
-    lastUpdated: '2024-06-25',
-  },
-  {
-    name: 'Embung Ciawi',
-    area: '100',
-    location: 'Bogor',
-    avgRainfall: '2,315',
-    project: '1',
-    status: 'Active',
-    lastUpdated: '2024-06-25',
-  },
-]
+const tableData = ref<any[]>([])
+const currentPage = ref(1)
+const itemsPerPage = ref(10)
+const totalPages = ref(1)
+const totalItems = ref(0)
+const isLoading = ref(false)
+
+const request = ref<BasinOverviewRequest>({
+  page: 1,
+  limit: 10,
+})
+
+const loadBasins = async () => {
+  isLoading.value = true
+  try {
+    const [data, meta] = await fetchBasins(request.value)
+
+    tableData.value = data
+
+    if (meta) {
+      currentPage.value = meta.page
+      itemsPerPage.value = meta.perPage
+      totalPages.value = meta.totalPages
+      totalItems.value = meta.totalResults
+    }
+  } catch (error) {
+    console.error('Failed to fetch basins:', error)
+  } finally {
+    isLoading.value = false
+  }
+}
+
+onMounted(() => {
+  loadBasins()
+})
 </script>
 
 <template>
@@ -182,10 +186,10 @@ const tableData = [
         :headers="tableHeaders"
         :data="tableData"
         show-pagination
-        :current-page="1"
-        :total-pages="6"
-        :items-per-page="10"
-        :total-items="50"
+        :current-page="currentPage"
+        :total-pages="totalPages"
+        :items-per-page="itemsPerPage"
+        :total-items="totalItems"
       >
         <template #cell-project="{ row }">
           <BaseBadge variant="info" :text="row.project + ' Projects'" />

@@ -1,0 +1,85 @@
+import type { Coordinate, BasinStatus, BasinOverview } from '@/modules/basin/types/basin'
+import type { SuccessResponse, MetaResponse } from '@/core/types/common'
+import { BASIN_ENDPOINTS } from '@/api/endpoints'
+import { api as apiConfig } from '@/api/config'
+import { mapToBasinOverview } from '@/modules/basin/types/mapper'
+
+export interface BasinRequest {
+  name: string
+  description: string
+  country: string
+  region: string
+  river: string
+  centerLatitude: number | ''
+  centerLongitude: number | ''
+  areaM2: number | ''
+  avgElevation: number | ''
+  slopePercent: number | ''
+  polygons: Coordinate[]
+  baseParameters: BasinBaseParameters
+  soilTypes: BasinSoilType[]
+  landUsages: LandUsage[]
+  status: BasinStatus
+}
+
+export interface BasinBaseParameters {
+  infiltrationCoefficient: number
+  runoffCoefficient: number
+  soilMoistureCapacity: number
+  baseflowFactor: number
+  exposedSurfaceFactor: number
+}
+
+export interface BasinSoilType {
+  soilType: string
+  percentage: number
+}
+
+export interface LandUsage {
+  name: string
+  percentage: number
+}
+
+export interface BasinOverviewRequest {
+  page: number
+  limit: number
+  search?: string
+  region?: string
+  status?: BasinStatus
+}
+
+export interface BasinOverviewResponse {
+  id: string
+  name: string
+  area: number
+  country: string
+  region: string
+  projectCount: number
+  status: string
+  lastUpdatedAt: string
+}
+
+export const fetchBasins = async (
+  request: BasinOverviewRequest = {
+    page: 1,
+    limit: 10,
+  },
+): Promise<[BasinOverview[], MetaResponse | undefined]> => {
+  const response = await apiConfig.get<SuccessResponse<BasinOverviewResponse[]>>(
+    BASIN_ENDPOINTS.LIST,
+    {
+      params: {
+        page: request.page,
+        limit: request.limit,
+        search: request.search,
+        region: request.region,
+        status: request.status,
+      },
+    },
+  )
+
+  const responseData = response.data?.data || (Array.isArray(response.data) ? response.data : [])
+  const meta = response.data?.meta || undefined
+
+  return [mapToBasinOverview(responseData), meta]
+}

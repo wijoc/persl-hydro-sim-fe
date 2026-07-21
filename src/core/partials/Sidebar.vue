@@ -56,6 +56,11 @@ const navigations = [
     path: '/settings',
     icon: 'cog',
   },
+  {
+    label: 'Admin Settings',
+    path: '/admin-settings',
+    icon: 'joystick-button-alt',
+  },
 ]
 </script>
 

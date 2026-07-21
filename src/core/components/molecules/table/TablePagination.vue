@@ -23,7 +23,7 @@ const emit = defineEmits(['page-change'])
     <div class="text-sm font-light italic">
       Page <span class="font-medium">{{ currentPage }}</span> of
       <span class="font-medium">{{ totalPages }}</span> (<span class="font-medium">{{
-        itemsPerPage
+        itemsPerPage <= totalItems ? itemsPerPage : totalItems
       }}</span>
       items per page from <span class="font-medium">{{ totalItems }}</span> total items)
     </div>

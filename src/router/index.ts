@@ -21,6 +21,9 @@ import DatasetUploadView from '@/modules/dataset/views/DatasetUploadView.vue'
 import ComparisonView from '@/modules/comparison/views/ComparisonView.vue'
 import SettingView from '@/modules/setting/views/SettingView.vue'
 import ChangePasswordView from '@/modules/setting/views/ChangePasswordView.vue'
+import AdminSettingView from '@/modules/setting/views/AdminSettingView.vue'
+import AdminCreateLandUsageView from '@/modules/setting/views/AdminCreateLandUsageView.vue'
+import AdminCreateSoilTypeView from '@/modules/setting/views/AdminCreateSoilTypeView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -137,6 +140,24 @@ const router = createRouter({
       path: '/settings/change-password',
       name: 'change-password',
       component: ChangePasswordView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/admin-settings',
+      name: 'admin-settings',
+      component: AdminSettingView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/admin-settings/create-soil-type',
+      name: 'admin-settings-soil-type',
+      component: AdminCreateSoilTypeView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/admin-settings/create-land-usage',
+      name: 'admin-settings-land-usage',
+      component: AdminCreateLandUsageView,
       meta: { layout: DashboardLayout },
     },
     {
