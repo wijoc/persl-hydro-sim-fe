@@ -1,4 +1,11 @@
-import type { Coordinate, BasinStatus, BasinOverview } from '@/modules/basin/types/basin'
+import type {
+  Coordinate,
+  BasinStatus,
+  BasinOverview,
+  SoilType,
+  LandUsage,
+  BasinBaseParameters,
+} from '@/modules/basin/types/basin'
 import type { SuccessResponse, MetaResponse } from '@/core/types/common'
 import { BASIN_ENDPOINTS } from '@/api/endpoints'
 import { api as apiConfig } from '@/api/config'
@@ -17,27 +24,9 @@ export interface BasinRequest {
   slopePercent: number | ''
   polygons: Coordinate[]
   baseParameters: BasinBaseParameters
-  soilTypes: BasinSoilType[]
+  soilTypes: SoilType[]
   landUsages: LandUsage[]
   status: BasinStatus
-}
-
-export interface BasinBaseParameters {
-  infiltrationCoefficient: number
-  runoffCoefficient: number
-  soilMoistureCapacity: number
-  baseflowFactor: number
-  exposedSurfaceFactor: number
-}
-
-export interface BasinSoilType {
-  soilType: string
-  percentage: number
-}
-
-export interface LandUsage {
-  name: string
-  percentage: number
 }
 
 export interface BasinOverviewRequest {
@@ -57,6 +46,30 @@ export interface BasinOverviewResponse {
   projectCount: number
   status: string
   lastUpdatedAt: string
+}
+
+export interface BasinDetailResponse {
+  uid: string
+  name: string
+  description: string
+  country: string
+  region: string
+  status: BasinStatus
+  riverName: string
+  riverLength: number
+  area: number
+  avgElevation: number
+  slopePercentage: number
+  createdAt: string
+  lastUpdatedAt: string | null
+  centerCoordinate: {
+    centerLatitude: number
+    centerLongitude: number
+  }
+  parameters: BasinBaseParameters
+  landUsages: [LandUsage]
+  soilTypes: [SoilType]
+  polygons: [Coordinate]
 }
 
 export const fetchBasins = async (
@@ -82,4 +95,12 @@ export const fetchBasins = async (
   const meta = response.data?.meta || undefined
 
   return [mapToBasinOverview(responseData), meta]
+}
+
+export const fetchBasin = async (id: string): Promise<BasinDetailResponse> => {
+  const response = await apiConfig.get<SuccessResponse<BasinDetailResponse>>(
+    BASIN_ENDPOINTS.DETAIL(id),
+  )
+
+  return response.data?.data || (Array.isArray(response.data) ? response.data : [])
 }

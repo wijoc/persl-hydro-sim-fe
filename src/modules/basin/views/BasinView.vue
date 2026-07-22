@@ -95,7 +95,7 @@ const tableHeaders: TableHeader[] = [
   { text: 'Action', key: 'action' },
 ]
 
-const tableData = ref<any[]>([])
+const tableData = ref<BasinOverview[]>([])
 const currentPage = ref(1)
 const itemsPerPage = ref(10)
 const totalPages = ref(1)

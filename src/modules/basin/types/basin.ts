@@ -5,6 +5,32 @@ export interface Coordinate {
   latitude: number
 }
 
+export interface SoilType {
+  soilType: string
+  percentage: number
+}
+
+export interface LandUsage {
+  name: string
+  percentage: number
+}
+
+export interface BasinBaseParameters {
+  infiltrationCoefficient: number
+  runoffCoefficient: number
+  soilMoistureCapacity: number
+  baseflowFactor: number
+  exposedSurfaceFactor: number
+  soilHeatFluxDensity: number
+  shortcutConstant: number
+  correctionFactor: number
+  aerodynamicRoughnessMultiplier: number
+  staticBuoyancyConstant: number
+  windSensitivityScalingFactor: number
+  angstromRegressionConstant: number
+  albedo: number
+}
+
 export interface BasinOverview {
   uid: string
   name: string
@@ -14,4 +40,27 @@ export interface BasinOverview {
   project: string
   status: string
   lastUpdated: string
+}
+
+export interface BasinDetail {
+  uid: string
+  name: string
+  description: string
+  country: string
+  region: string
+  area: number
+  river: string
+  riverLength: number
+  averageElevation: number
+  slopePercentage: number
+  status: string
+  createdAt: string
+  lastUpdatedAt?: string | null
+  parameters: BasinBaseParameters
+  landUseDistributions: [SoilType]
+  centerCoordinate: {
+    centerLatitude: string
+    centerLongitude: string
+  }
+  polygons: [Coordinate]
 }
