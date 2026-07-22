@@ -1,4 +1,4 @@
-import type { SelectOption } from '@/core/types/common'
+import type { SelectOption } from '@/core/types/api_common'
 import type { BasinStatus } from './basin'
 
 export interface BasinViewProps {

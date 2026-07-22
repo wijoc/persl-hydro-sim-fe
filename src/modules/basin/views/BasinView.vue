@@ -17,7 +17,7 @@ import type {
   SummaryWidgetCardItem,
 } from '@/modules/basin/types/constants'
 import type { BasinStatus, BasinOverview } from '@/modules/basin/types/basin'
-import type { SelectOption } from '@/core/types/common'
+import type { SelectOption } from '@/core/types/api_common'
 
 const props = withDefaults(defineProps<BasinViewProps>(), {
   title: 'Water Basin Management',

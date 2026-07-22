@@ -6,7 +6,7 @@ import type {
   LandUsage,
   BasinBaseParameters,
 } from '@/modules/basin/types/basin'
-import type { SuccessResponse, MetaResponse } from '@/core/types/common'
+import type { SuccessResponse, MetaResponse } from '@/core/types/api_common'
 import { BASIN_ENDPOINTS } from '@/api/endpoints'
 import { api as apiConfig } from '@/api/config'
 import { mapToBasinOverview } from '@/modules/basin/types/mapper'

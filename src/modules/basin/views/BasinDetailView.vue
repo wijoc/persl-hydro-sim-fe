@@ -2,10 +2,14 @@
 import { ref, reactive, onMounted, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import Chart from 'chart.js/auto'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 
 import type { BasinDetail } from '@/modules/basin/types/basin'
 import { fetchBasin } from '@/modules/basin/types/api'
 import { mapToBasinDetail } from '@/modules/basin/types/mapper'
+import { fetchProjects } from '@/modules/project/types/api'
+import type { ProjectOverview } from '@/modules/project/types/project'
 
 import BasinNavigation from '@/modules/basin/components/organism/BasinNavigation.vue'
 
@@ -25,32 +29,16 @@ const id = (route.params.id as string) || '1'
 // } as unknown as BasinDetail)
 const basin = ref<BasinDetail | null>(null)
 
-const relatedProjects = [
-  {
-    id: 'string-uuid-1',
-    name: 'Project 1',
-    resolution: ['fj-mock', 'nreca'],
-    status: 'completed',
-  },
-  {
-    id: 'string-uuid-2',
-    name: 'Project 2',
-    resolution: ['fj-mock'],
-    status: 'running',
-  },
-  {
-    id: 'string-uuid-3',
-    name: 'Project 3',
-    resolution: ['nreca'],
-    status: 'archived',
-  },
-  {
-    id: 'string-uuid-4',
-    name: 'Project 4',
-    resolution: ['fj-mock'],
-    status: 'archived',
-  },
-]
+const relatedProjects = ref<ProjectOverview[]>([])
+
+const loadProjects = async () => {
+  try {
+    const [projects] = await fetchProjects({ limit: 4, page: 1, basin: id })
+    relatedProjects.value = projects
+  } catch (error) {
+    console.error('Failed to load related projects:', error)
+  }
+}
 
 const loadBasin = async () => {
   try {
@@ -67,6 +55,9 @@ const loadBasin = async () => {
 
 const chartCanvas = ref<HTMLCanvasElement | null>(null)
 let chartInstance: Chart | null = null
+
+const mapContainer = ref<HTMLElement | null>(null)
+let mapInstance: L.Map | null = null
 
 const renderChart = () => {
   if (!chartCanvas.value || !basin.value?.landUseDistributions) return
@@ -105,6 +96,45 @@ const renderChart = () => {
   })
 }
 
+const initMap = () => {
+  if (!mapContainer.value || !basin.value) return
+
+  if (mapInstance) {
+    mapInstance.remove()
+  }
+
+  const { centerLatitude, centerLongitude } = basin.value.centerCoordinate
+
+  mapInstance = L.map(mapContainer.value).setView([centerLatitude, centerLongitude], 13)
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap contributors',
+  }).addTo(mapInstance)
+
+  if (basin.value.polygons && basin.value.polygons.length > 0) {
+    const latlngs = basin.value.polygons.map(
+      (p: any) => [p.latitude, p.longitude] as [number, number],
+    )
+    const polygon = L.polygon(latlngs, {
+      color: '#4F46E5',
+      fillColor: '#4F46E5',
+      fillOpacity: 0.2,
+    }).addTo(mapInstance)
+    mapInstance.fitBounds(polygon.getBounds())
+  }
+}
+
+watch(
+  () => basin.value?.polygons,
+  () => {
+    nextTick(() => {
+      initMap()
+    })
+  },
+  { deep: true },
+)
+
 watch(
   () => basin.value?.landUseDistributions,
   () => {
@@ -118,6 +148,7 @@ watch(
 onMounted(() => {
   if (id) {
     loadBasin()
+    loadProjects()
   }
 })
 </script>
@@ -137,7 +168,9 @@ onMounted(() => {
 
         <!-- Optional: extra metadata below the description -->
         <template #meta>
-          <p>Basin Location</p>
+          <p>
+            {{ basin.region }}<template v-if="basin.country">, {{ basin.country }}</template>
+          </p>
           <div class="flex gap-1">
             <BaseBadge variant="primary" :text="basin.status" />
             <p>Last Updated : {{ basin.lastUpdatedAt }}</p>
@@ -296,8 +329,13 @@ onMounted(() => {
                 <div class="w-8/12 border-1 border-secondary/30 rounded-lg p-4">
                   <div class="flex items-center gap-2 mb-2">
                     <BaseIcon name="location" :size="16" class="text-primary" />
-                    <p class="text-sm font-semibold text-gray-700">Center Coordinates</p>
+                    <p class="text-sm font-semibold text-gray-700">Map View</p>
                   </div>
+                  <div
+                    ref="mapContainer"
+                    class="h-96 w-full rounded-md border border-gray-200"
+                    style="z-index: 1"
+                  ></div>
                 </div>
 
                 <!-- Polygon List -->
@@ -369,9 +407,44 @@ onMounted(() => {
       <Card>
         <template #body>
           <div class="p-5">
-            <h3 class="mb-4">Related Project</h3>
+            <div class="flex justify-between">
+              <h3 class="mb-4">Related Project</h3>
+              <router-link
+                v-if="relatedProjects.length > 0"
+                :to="{ path: '/projects', query: { basin: id } }"
+                class="flex items-center gap-1 italic hover:underline text-primary text-sm"
+              >
+                Show All Project
+                <BaseIcon name="chevrons-right" :size="16" />
+              </router-link>
+              <template v-else-if="relatedProjects.length === 0">
+                <router-link
+                  v-if="basin?.status === 'active'"
+                  to="/projects/create"
+                  class="flex items-center gap-1 italic hover:underline text-primary text-sm"
+                >
+                  Add Project
+                  <BaseIcon name="chevrons-right" :size="16" />
+                </router-link>
+                <div
+                  v-else
+                  class="flex items-center gap-1 italic text-gray-400 text-sm cursor-not-allowed"
+                  title="activate basin to add project"
+                >
+                  Add Project
+                  <BaseIcon name="chevrons-right" :size="16" />
+                </div>
+              </template>
+            </div>
             <div class="flex flex-col gap-3">
               <div
+                v-if="relatedProjects.length === 0"
+                class="text-center text-sm font-light text-gray-500 py-4 border border-dashed border-gray-300 rounded-lg"
+              >
+                No related projects found.
+              </div>
+              <div
+                v-else
                 class="border-1 border-secondary/30 py-2 px-4 rounded-lg hover:bg-gray-100/70"
                 v-for="(project, index) in relatedProjects"
                 :key="index"
@@ -381,11 +454,11 @@ onMounted(() => {
                     <p class="font-light">
                       <b>{{ project.name }}</b>
                     </p>
-                    <p class="text-sm font-light">{{ project.resolution.join(', ') }}</p>
+                    <p class="text-sm font-light">{{ project.methods?.join(', ') || project.resolution }}</p>
                   </div>
                   <div class="flex gap-3 items-center pr-3">
-                    <BaseBadge variant="primary" text="completed" class-name="h-fit" />
-                    <router-link :to="`/projects/${id}`">
+                    <BaseBadge variant="primary" :text="project.status" class-name="h-fit" />
+                    <router-link :to="`/projects/${project.uid}`">
                       <p class="text-success text-sm cursor-pointer hover:text-primary">View</p>
                     </router-link>
                   </div>

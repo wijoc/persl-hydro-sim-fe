@@ -43,6 +43,8 @@ import EyeSlashIcon from './EyeSlashIcon.vue'
 import EyeBigIcon from './EyeBigIcon.vue'
 import EyeClosedIcon from './EyeClosedIcon.vue'
 import JoystickButtonAltIcon from './JoystickButtonAltIcon.vue'
+import ChevronsLeftIcon from './ChevronsLeftIcon.vue'
+import ChevronsRightIcon from './ChevronsRightIcon.vue'
 
 export const icons = {
   analyze: AnalyzeIcon,
@@ -51,6 +53,8 @@ export const icons = {
   check: CheckIcon,
   'chevron-left': ChevronLeftIcon,
   'chevron-right': ChevronRightIcon,
+  'chevrons-left': ChevronsLeftIcon,
+  'chevrons-right': ChevronsRightIcon,
   compare: CompareIcon,
   dashboard: DashboardIcon,
   database: DatabaseIcon,
