@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import type { BasinRequest, BasinStatus } from '@/modules/basin/types/basin'
+import type { BasinStatus } from '@/modules/basin/types/basin'
+import type { BasinCreateRequest, BasinRequest } from '@/modules/basin/types/api'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 import LabeledTextarea from '@/core/components/molecules/form/LabeledTextarea.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 
+type GeneralFormState = BasinCreateRequest | BasinRequest | Record<string, any>
+
 const props = defineProps<{
-  form: BasinRequest
+  form: GeneralFormState
 }>()
 
 const emit = defineEmits(['update:form'])
@@ -16,8 +19,22 @@ const statusOptions: Array<{ value: BasinStatus; label: string }> = [
   { value: 'draft', label: 'Draft' },
 ]
 
-const updateField = <K extends keyof BasinRequest>(key: K, value: BasinRequest[K]) => {
-  emit('update:form', { ...props.form, [key]: value })
+const updateField = (key: string, value: any) => {
+  const updated: Record<string, any> = { ...props.form, [key]: value }
+
+  // Sync field aliases between create and edit request objects
+  if (key === 'riverName' || key === 'river') {
+    updated.riverName = value
+    updated.river = value
+  } else if (key === 'area' || key === 'areaM2') {
+    updated.area = value
+    updated.areaM2 = value
+  } else if (key === 'slopePercentage' || key === 'slopePercent') {
+    updated.slopePercentage = value
+    updated.slopePercent = value
+  }
+
+  emit('update:form', updated)
 }
 </script>
 
@@ -26,7 +43,7 @@ const updateField = <K extends keyof BasinRequest>(key: K, value: BasinRequest[K
     <!-- Row 1: Name & Status -->
     <div class="form-row">
       <LabeledInput
-        :model-value="String(form.name)"
+        :model-value="String(form.name ?? '')"
         label="Name"
         :required="true"
         wrapper-class="form-field"
@@ -35,7 +52,7 @@ const updateField = <K extends keyof BasinRequest>(key: K, value: BasinRequest[K
         @update:model-value="updateField('name', $event)"
       />
       <LabeledSelect
-        :model-value="form.status"
+        :model-value="form.status || 'active'"
         label="Status"
         :required="true"
         :options="statusOptions"
@@ -51,7 +68,7 @@ const updateField = <K extends keyof BasinRequest>(key: K, value: BasinRequest[K
     <!-- Row 2: Country & Region -->
     <div class="form-row">
       <LabeledInput
-        :model-value="String(form.country)"
+        :model-value="String(form.country ?? '')"
         label="Country"
         :required="true"
         wrapper-class="form-field"
@@ -60,7 +77,7 @@ const updateField = <K extends keyof BasinRequest>(key: K, value: BasinRequest[K
         @update:model-value="updateField('country', $event)"
       />
       <LabeledInput
-        :model-value="String(form.region)"
+        :model-value="String(form.region ?? '')"
         label="Region"
         :required="true"
         wrapper-class="form-field"
@@ -73,19 +90,19 @@ const updateField = <K extends keyof BasinRequest>(key: K, value: BasinRequest[K
     <!-- Row 3: River Name -->
     <div class="form-row-justify-left">
       <LabeledInput
-        :model-value="String(form.river)"
+        :model-value="String((form as any).riverName ?? (form as any).river ?? '')"
         label="River Name"
         wrapper-class="form-field"
         input-class="w-full"
         :input-attributes="{ id: 'basin-river', placeholder: 'Enter river name' }"
-        @update:model-value="updateField('river', $event)"
+        @update:model-value="updateField('riverName', $event)"
       />
     </div>
 
     <!-- Row 4: Center Latitude & Longitude -->
     <div class="form-row">
       <LabeledInput
-        :model-value="String(form.centerLatitude)"
+        :model-value="String((form as any).centerLatitude ?? '')"
         label="Center Latitude"
         type="number"
         :required="true"
@@ -95,7 +112,7 @@ const updateField = <K extends keyof BasinRequest>(key: K, value: BasinRequest[K
         @update:model-value="updateField('centerLatitude', $event === '' ? '' : Number($event))"
       />
       <LabeledInput
-        :model-value="String(form.centerLongitude)"
+        :model-value="String((form as any).centerLongitude ?? '')"
         label="Center Longitude"
         type="number"
         :required="true"
@@ -109,17 +126,17 @@ const updateField = <K extends keyof BasinRequest>(key: K, value: BasinRequest[K
     <!-- Row 5: Area & Avg Elevation -->
     <div class="form-row">
       <LabeledInput
-        :model-value="String(form.areaM2)"
+        :model-value="String((form as any).area ?? (form as any).areaM2 ?? '')"
         label="Area (m²)"
         type="number"
         :required="true"
         wrapper-class="form-field"
         input-class="w-full"
         :input-attributes="{ id: 'basin-area', placeholder: 'Enter area in m²', min: '0' }"
-        @update:model-value="updateField('areaM2', $event === '' ? '' : Number($event))"
+        @update:model-value="updateField('area', $event === '' ? '' : Number($event))"
       />
       <LabeledInput
-        :model-value="String(form.avgElevation)"
+        :model-value="String((form as any).avgElevation ?? '')"
         label="Avg Elevation (m)"
         type="number"
         :required="true"
@@ -133,7 +150,7 @@ const updateField = <K extends keyof BasinRequest>(key: K, value: BasinRequest[K
     <!-- Row 6: Slope & Soil Type -->
     <div class="form-row-justify-left">
       <LabeledInput
-        :model-value="String(form.slopePercent)"
+        :model-value="String((form as any).slopePercentage ?? (form as any).slopePercent ?? '')"
         label="Slope (%)"
         type="number"
         :required="true"
@@ -146,14 +163,14 @@ const updateField = <K extends keyof BasinRequest>(key: K, value: BasinRequest[K
           max: '100',
           step: 'any',
         }"
-        @update:model-value="updateField('slopePercent', $event === '' ? '' : Number($event))"
+        @update:model-value="updateField('slopePercentage', $event === '' ? '' : Number($event))"
       />
     </div>
 
     <!-- Row 7: Description -->
     <div class="form-row">
       <LabeledTextarea
-        :model-value="form.description"
+        :model-value="form.description ?? ''"
         label="Description"
         wrapper-class="form-field-full"
         input-class="w-full"

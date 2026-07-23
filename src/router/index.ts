@@ -4,6 +4,7 @@ import DashboardLayout from '@/core/layouts/DashboardLayout.vue'
 import DashboardView from '@/modules/dashboard/views/DashboardView.vue'
 import BasinView from '@/modules/basin/views/BasinView.vue'
 import BasinCreateView from '@/modules/basin/views/BasinCreateView.vue'
+import BasinEditView from '@/modules/basin/views/BasinEditView.vue'
 import ProjectView from '@/modules/project/views/ProjectView.vue'
 import ProjectTimeSeriesView from '@/modules/project/views/ProjectTimeSeriesView.vue'
 import ProjectCalibrationView from '@/modules/project/views/ProjectCalibrationView.vue'
@@ -50,6 +51,12 @@ const router = createRouter({
       path: '/basins/:id',
       name: 'basin-detail',
       component: BasinDetailView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/basins/:id/edit',
+      name: 'basin-edit',
+      component: BasinEditView,
       meta: { layout: DashboardLayout },
     },
     {

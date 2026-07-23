@@ -118,7 +118,7 @@ const handleSubmit = async () => {
     </PageHeader>
 
     <!-- Basin Form -->
-    <form @submit.prevent="handleSubmit" class="basin-create-form">
+    <form @submit.prevent="handleSubmit" class="basin-form">
       <!-- General Information Section -->
       <section>
         <Card>

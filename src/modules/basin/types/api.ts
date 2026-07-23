@@ -129,12 +129,26 @@ export const fetchBasin = async (id: string): Promise<BasinDetailResponse> => {
     BASIN_ENDPOINTS.DETAIL(id),
   )
 
+  console.log(response.data.data)
+
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
 }
 
 export const createBasin = async (request: BasinCreateRequest): Promise<BasinCreateResponse> => {
   const response = await apiConfig.post<SuccessResponse<BasinCreateResponse>>(
     BASIN_ENDPOINTS.CREATE,
+    request,
+  )
+
+  return response.data?.data || (Array.isArray(response.data) ? response.data : [])
+}
+
+export const updateBasin = async (
+  id: string,
+  request: BasinCreateRequest,
+): Promise<BasinCreateResponse> => {
+  const response = await apiConfig.put<SuccessResponse<BasinCreateResponse>>(
+    BASIN_ENDPOINTS.UPDATE(id),
     request,
   )
 
