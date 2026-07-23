@@ -106,7 +106,7 @@ const isLoading = ref(false)
 
 const request = ref<BasinOverviewRequest>({
   page: 1,
-  limit: 1,
+  limit: 10,
   search: '',
   region: '',
   status: undefined,
@@ -138,10 +138,13 @@ const handleDelete = async (row: BasinOverview) => {
     text: `Do you really want to delete basin "${row.name}"?`,
     icon: 'warning',
     showCancelButton: true,
-    confirmButtonColor: '#ef4444',
-    cancelButtonColor: '#6b7280',
     confirmButtonText: 'Yes, delete it!',
     cancelButtonText: 'Cancel',
+    customClass: {
+      confirmButton: 'btn btn-primary mx-1',
+      cancelButton: 'btn btn-secondary mx-1',
+    },
+    buttonsStyling: false,
   })
 
   if (result.isConfirmed) {
