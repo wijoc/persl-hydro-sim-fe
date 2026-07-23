@@ -106,7 +106,7 @@ const isLoading = ref(false)
 
 const request = ref<BasinOverviewRequest>({
   page: 1,
-  limit: 10,
+  limit: 1,
   search: '',
   region: '',
   status: undefined,
@@ -164,6 +164,10 @@ const handleDelete = async (row: BasinOverview) => {
       })
     }
   }
+}
+
+const handlePageChange = (page: number) => {
+  request.value.page = page
 }
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
@@ -264,6 +268,7 @@ onMounted(() => {
         :total-pages="totalPages"
         :items-per-page="itemsPerPage"
         :total-items="totalItems"
+        @page-change="handlePageChange"
       >
         <template #cell-project="{ row }">
           <BaseBadge variant="info" :text="row.project + ' Projects'" />
