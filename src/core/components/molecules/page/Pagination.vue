@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 
 interface Props {
@@ -13,6 +14,23 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits(['page-change'])
 
+const visiblePages = computed(() => {
+  if (props.totalPages <= 1) {
+    return [1]
+  }
+
+  const pages: number[] = []
+  if (props.currentPage - 1 >= 1) {
+    pages.push(props.currentPage - 1)
+  }
+  pages.push(props.currentPage)
+  if (props.currentPage + 1 <= props.totalPages) {
+    pages.push(props.currentPage + 1)
+  }
+
+  return pages
+})
+
 const previousPage = () => {
   if (props.currentPage > 1) {
     emit('page-change', props.currentPage - 1)
@@ -26,7 +44,7 @@ const nextPage = () => {
 }
 
 const goToPage = (page: number) => {
-  if (page >= 1 && page <= props.totalPages) {
+  if (page >= 1 && page <= props.totalPages && page !== props.currentPage) {
     emit('page-change', page)
   }
 }
@@ -45,12 +63,19 @@ const goToPage = (page: number) => {
     >
       <BaseIcon name="caret-left" :width="17" :height="20" />
     </div>
-    
-    <!-- Current page display (or multiple page numbers if needed, keeping it simple for now as requested) -->
+
     <div
-      class="flex items-center justify-center bg-accent text-accent-foreground font-medium text-sm rounded px-3 py-1 h-fit cursor-default"
+      v-for="page in visiblePages"
+      :key="page"
+      @click="goToPage(page)"
+      :class="[
+        'flex items-center justify-center font-medium text-sm rounded px-3 py-1 h-fit transition-colors',
+        page === currentPage
+          ? 'bg-accent text-accent-foreground cursor-default'
+          : 'border border-gray-300 text-gray-600 cursor-pointer hover:bg-gray-50'
+      ]"
     >
-      {{ currentPage }}
+      {{ page }}
     </div>
 
     <div
