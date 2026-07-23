@@ -17,20 +17,25 @@ import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
 
+import { validateForm } from '@/core/utils/validators'
+import { basinGeneralSchema, basinParametersSchema } from '@/modules/basin/utils/basinValidation'
+
 const router = useRouter()
 const isLoading = ref(false)
+const formErrors = reactive<Record<string, string>>({})
 
 const form = reactive<BasinCreateRequest>({
   name: '',
   description: '',
   country: '',
   region: '',
-  river: '',
+  riverName: '',
+  riverLength: '',
   centerLatitude: '',
   centerLongitude: '',
-  areaM2: '',
+  area: 0,
   avgElevation: 0,
-  slopePercent: '',
+  slopePercentage: 0,
   polygons: [],
   soilTypes: [],
   landUsages: [],
@@ -56,14 +61,37 @@ const updateForm = (updated: BasinCreateRequest) => {
   Object.assign(form, updated)
 }
 
+const validate = (): boolean => {
+  Object.keys(formErrors).forEach((key) => delete formErrors[key])
+
+  const generalValidation = validateForm(form, basinGeneralSchema)
+  const paramsValidation = validateForm(form.baseParameters, basinParametersSchema)
+
+  if (!generalValidation.isValid) {
+    Object.assign(formErrors, generalValidation.errors)
+  }
+  if (!paramsValidation.isValid) {
+    for (const [key, msg] of Object.entries(paramsValidation.errors)) {
+      if (msg) {
+        formErrors[`baseParameters.${key}`] = msg
+      }
+    }
+  }
+
+  return generalValidation.isValid && paramsValidation.isValid
+}
+
 const handleSubmit = async () => {
+  if (!validate()) {
+    console.warn('Form validation failed:', formErrors)
+    return
+  }
+
   try {
     isLoading.value = true
-    // const response = await createBasin(form)
-    console.log(form)
-
+    const response = await createBasin(form)
     // console.log('Basin created successfully:', response)
-    // router.push('/basin')
+    router.push('/basin')
   } catch (error) {
     console.error('Failed to create basin:', error)
   } finally {
