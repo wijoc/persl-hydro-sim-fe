@@ -9,7 +9,9 @@ import DataTable from '@/core/components/organisms/DataTable.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 
-import { fetchBasins, type BasinOverviewRequest } from '@/modules/basin/types/api'
+import Swal from 'sweetalert2'
+
+import { fetchBasins, deleteBasin, type BasinOverviewRequest } from '@/modules/basin/types/api'
 import type {
   BasinViewProps,
   ButtonGroupItem,
@@ -127,6 +129,40 @@ const loadBasins = async () => {
     console.error('Failed to fetch basins:', error)
   } finally {
     isLoading.value = false
+  }
+}
+
+const handleDelete = async (row: BasinOverview) => {
+  const result = await Swal.fire({
+    title: 'Are you sure?',
+    text: `Do you really want to delete basin "${row.name}"?`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#ef4444',
+    cancelButtonColor: '#6b7280',
+    confirmButtonText: 'Yes, delete it!',
+    cancelButtonText: 'Cancel',
+  })
+
+  if (result.isConfirmed) {
+    try {
+      await deleteBasin(row.uid)
+      await Swal.fire({
+        title: 'Deleted!',
+        text: 'Basin has been deleted successfully.',
+        icon: 'success',
+        timer: 1500,
+        showConfirmButton: false,
+      })
+      loadBasins()
+    } catch (error) {
+      console.error('Failed to delete basin:', error)
+      Swal.fire({
+        title: 'Error!',
+        text: 'Failed to delete basin.',
+        icon: 'error',
+      })
+    }
   }
 }
 
@@ -272,6 +308,7 @@ onMounted(() => {
               :icon-size="{ width: 17, height: 20 }"
               class-name="rounded-full px-1.5 py-1 h-fit"
               title="Delete"
+              @click="handleDelete(row)"
             />
           </div>
         </template>

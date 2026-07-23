@@ -155,6 +155,11 @@ export const updateBasin = async (
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
 }
 
+export const deleteBasin = async (id: string): Promise<void> => {
+  await apiConfig.delete(BASIN_ENDPOINTS.DELETE(id))
+}
+
+
 export const fetchSoilTypeOptions = async (): Promise<SoilTypeOption[]> => {
   const response = await apiConfig.get<SuccessResponse<SoilTypeOption[]>>(SOIL_TYPE_ENDPOINTS.LIST)
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
