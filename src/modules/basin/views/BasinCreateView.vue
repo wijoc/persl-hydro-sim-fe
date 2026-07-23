@@ -1,18 +1,26 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
-import type { BasinForm } from '@/modules/basin/types/basin'
+import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+import { createBasin, type BasinCreateRequest } from '@/modules/basin/types/api'
+import type { BasinParameters } from '@/modules/basin/types/basin'
+
 import BasinNavigation from '@/modules/basin/components/organism/BasinNavigation.vue'
 import BasinFormGeneral from '@/modules/basin/components/organism/BasinFormGeneral.vue'
 import BasinFormParameters from '@/modules/basin/components/organism/BasinFormParameters.vue'
 import BasinFormPolygons from '@/modules/basin/components/organism/BasinFormPolygons.vue'
+import BasinFormSoilTypes from '@/modules/basin/components/organism/BasinFormSoilTypes.vue'
+import BasinFormLandUsages from '@/modules/basin/components/organism/BasinFormLandUsages.vue'
+
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
-import BasinFormSoilTypes from '../components/organism/BasinFormSoilTypes.vue'
-import BasinFormLandUsages from '../components/organism/BasinFormLandUsages.vue'
 
-const form = reactive<BasinForm>({
+const router = useRouter()
+const isLoading = ref(false)
+
+const form = reactive<BasinCreateRequest>({
   name: '',
   description: '',
   country: '',
@@ -21,7 +29,7 @@ const form = reactive<BasinForm>({
   centerLatitude: '',
   centerLongitude: '',
   areaM2: '',
-  avgElevation: '',
+  avgElevation: 0,
   slopePercent: '',
   polygons: [],
   soilTypes: [],
@@ -32,17 +40,35 @@ const form = reactive<BasinForm>({
     soilMoistureCapacity: 0,
     baseflowFactor: 0,
     exposedSurfaceFactor: 0,
+    soilHeatFluxDensity: 0,
+    shortcutConstant: 0,
+    correctionFactor: 0,
+    aerodynamicRoughnessMultiplier: 0,
+    staticBuoyancyConstant: 0,
+    windSensitivityScalingFactor: 0,
+    angstromRegressionConstant: 0,
+    albedo: 0,
   },
   status: 'active',
 })
 
-const updateForm = (updated: BasinForm) => {
+const updateForm = (updated: BasinCreateRequest) => {
   Object.assign(form, updated)
 }
 
-const handleSubmit = () => {
-  // TODO: implement form submission
-  console.log('Basin form submitted:', JSON.parse(JSON.stringify(form)))
+const handleSubmit = async () => {
+  try {
+    isLoading.value = true
+    // const response = await createBasin(form)
+    console.log(form)
+
+    // console.log('Basin created successfully:', response)
+    // router.push('/basin')
+  } catch (error) {
+    console.error('Failed to create basin:', error)
+  } finally {
+    isLoading.value = false
+  }
 }
 </script>
 
@@ -151,6 +177,7 @@ const handleSubmit = () => {
           type="submit"
           icon="plus"
           color="primary"
+          :disabled="isLoading"
           :attributes="{ id: 'btn-submit-basin' }"
         />
       </section>

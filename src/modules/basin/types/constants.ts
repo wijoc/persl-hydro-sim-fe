@@ -1,5 +1,5 @@
 import type { SelectOption } from '@/core/types/api_common'
-import type { BasinStatus } from './basin'
+import type { BasinStatus } from '@/modules/basin/types/basin'
 
 export interface BasinViewProps {
   title: string

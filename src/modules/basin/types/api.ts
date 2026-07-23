@@ -4,10 +4,12 @@ import type {
   BasinOverview,
   SoilType,
   LandUsage,
-  BasinBaseParameters,
+  BasinParameters,
+  SoilTypeOption,
+  LandUsageOption,
 } from '@/modules/basin/types/basin'
 import type { SuccessResponse, MetaResponse } from '@/core/types/api_common'
-import { BASIN_ENDPOINTS } from '@/api/endpoints'
+import { BASIN_ENDPOINTS, LAND_USAGE_ENDPOINTS, SOIL_TYPE_ENDPOINTS } from '@/api/endpoints'
 import { api as apiConfig } from '@/api/config'
 import { mapToBasinOverview } from '@/modules/basin/types/mapper'
 
@@ -23,7 +25,7 @@ export interface BasinRequest {
   avgElevation: number | ''
   slopePercent: number | ''
   polygons: Coordinate[]
-  baseParameters: BasinBaseParameters
+  baseParameters: BasinParameters
   soilTypes: SoilType[]
   landUsages: LandUsage[]
   status: BasinStatus
@@ -66,12 +68,37 @@ export interface BasinDetailResponse {
     centerLatitude: number
     centerLongitude: number
   }
-  parameters: BasinBaseParameters
+  parameters: BasinParameters
   landUsages: [LandUsage]
   soilTypes: [SoilType]
   polygons: [Coordinate]
 }
 
+export interface BasinCreateRequest {
+  name: string
+  description: string
+  country: string
+  region: string
+  riverName: string
+  riverLength: string
+  centerLatitude: string
+  centerLongitude: string
+  area: number
+  avgElevation: number
+  slopePercentage: number
+  polygons: [Coordinate]
+  soilTypes: [SoilType]
+  landUsages: [LandUsage]
+  baseParameters: BasinParameters
+  status?: BasinStatus
+}
+
+export interface BasinCreateResponse {
+  uid: string
+  name: string
+}
+
+/** API Fetch */
 export const fetchBasins = async (
   request: BasinOverviewRequest = {
     page: 1,
@@ -102,5 +129,26 @@ export const fetchBasin = async (id: string): Promise<BasinDetailResponse> => {
     BASIN_ENDPOINTS.DETAIL(id),
   )
 
+  return response.data?.data || (Array.isArray(response.data) ? response.data : [])
+}
+
+export const createBasin = async (request: BasinCreateRequest): Promise<BasinCreateResponse> => {
+  const response = await apiConfig.post<SuccessResponse<BasinCreateResponse>>(
+    BASIN_ENDPOINTS.CREATE,
+    request,
+  )
+
+  return response.data?.data || (Array.isArray(response.data) ? response.data : [])
+}
+
+export const fetchSoilTypeOptions = async (): Promise<SoilTypeOption[]> => {
+  const response = await apiConfig.get<SuccessResponse<SoilTypeOption[]>>(SOIL_TYPE_ENDPOINTS.LIST)
+  return response.data?.data || (Array.isArray(response.data) ? response.data : [])
+}
+
+export const fetchLandUsageOptions = async (): Promise<LandUsageOption[]> => {
+  const response = await apiConfig.get<SuccessResponse<LandUsageOption[]>>(
+    LAND_USAGE_ENDPOINTS.LIST,
+  )
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
 }

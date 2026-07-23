@@ -1,34 +1,36 @@
 <script setup lang="ts">
-import type { BasinForm, BasinSoilType } from '@/modules/basin/types/basin'
+import { ref, onMounted } from 'vue'
+import type { BasinCreateRequest } from '@/modules/basin/types/api'
+import { fetchSoilTypeOptions } from '@/modules/basin/types/api'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
+import type { SoilType } from '@/modules/basin/types/basin'
 
 const props = defineProps<{
-  form: BasinForm
+  form: BasinCreateRequest
 }>()
 
-// MOCK : Will get data from API
-const soilTypeOptions: Array<{ value: string; label: string }> = [
-  { value: 'clay', label: 'Clay' },
-  { value: 'sandy', label: 'Sandy' },
-  { value: 'loam', label: 'Loam' },
-  { value: 'silt', label: 'Silt' },
-  { value: 'peat', label: 'Peat' },
-  { value: 'chalk', label: 'Chalk' },
-  { value: 'laterite', label: 'Laterite' },
-  { value: 'alluvial', label: 'Alluvial' },
-]
+const soilTypeOptions = ref<Array<{ value: string; label: string }>>([])
+
+onMounted(async () => {
+  try {
+    const data = await fetchSoilTypeOptions()
+    soilTypeOptions.value = data.map((item) => ({
+      value: item.uid,
+      label: item.name,
+    }))
+  } catch (error) {
+    console.error('Failed to fetch soil type options:', error)
+  }
+})
 
 const emit = defineEmits(['update:form'])
 
 const addSoilType = () => {
   emit('update:form', {
     ...props.form,
-    soilTypes: [
-      ...props.form.soilTypes,
-      { soilType: '', percentage: '' } as unknown as BasinSoilType,
-    ],
+    soilTypes: [...props.form.soilTypes, { soilType: '', percentage: '' } as unknown as SoilType],
   })
 }
 

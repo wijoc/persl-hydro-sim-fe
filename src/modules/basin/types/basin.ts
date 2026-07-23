@@ -15,7 +15,7 @@ export interface LandUsage {
   percentage: number
 }
 
-export interface BasinBaseParameters {
+export interface BasinParameters {
   infiltrationCoefficient: number
   runoffCoefficient: number
   soilMoistureCapacity: number
@@ -56,11 +56,21 @@ export interface BasinDetail {
   status: string
   createdAt: string
   lastUpdatedAt?: string | null
-  parameters: BasinBaseParameters
+  parameters: BasinParameters
   landUseDistributions: [SoilType]
   centerCoordinate: {
     centerLatitude: string
     centerLongitude: string
   }
   polygons: [Coordinate]
+}
+
+export interface SoilTypeOption {
+  uid: string
+  name: string
+}
+
+export interface LandUsageOption {
+  uid: string
+  name: string
 }

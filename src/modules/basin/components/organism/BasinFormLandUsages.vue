@@ -1,21 +1,28 @@
 <script setup lang="ts">
-import type { BasinForm, LandUsage } from '@/modules/basin/types/basin'
+import { ref, onMounted } from 'vue'
+import type { LandUsage } from '@/modules/basin/types/basin'
+import { fetchLandUsageOptions, type BasinCreateRequest } from '@/modules/basin/types/api'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 
 const props = defineProps<{
-  form: BasinForm
+  form: BasinCreateRequest
 }>()
 
-// MOCK : Will get data from API
-const landUsageOptions: Array<{ value: string; label: string }> = [
-  { value: 'forest', label: 'Forest' },
-  { value: 'plantations', label: 'Plantations' },
-  { value: 'rice-fields', label: 'Rice Fields' },
-  { value: 'open', label: 'Open' },
-  { value: 'urban', label: 'Urban' },
-]
+const landUsageOptions = ref<Array<{ value: string; label: string }>>([])
+
+onMounted(async () => {
+  try {
+    const data = await fetchLandUsageOptions()
+    landUsageOptions.value = data.map((item) => ({
+      value: item.uid,
+      label: item.name,
+    }))
+  } catch (error) {
+    console.error('Failed to fetch land usage options:', error)
+  }
+})
 
 const emit = defineEmits(['update:form'])
 
