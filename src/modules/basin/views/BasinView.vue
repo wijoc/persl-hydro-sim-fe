@@ -12,12 +12,12 @@ import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 import Swal from 'sweetalert2'
 
 import { fetchBasins, deleteBasin, type BasinOverviewRequest } from '@/modules/basin/types/api'
+import { BASIN_STATUS_OPTIONS, type BasinViewProps } from '@/modules/basin/types/constants'
 import type {
-  BasinViewProps,
   ButtonGroupItem,
   TableHeader,
   SummaryWidgetCardItem,
-} from '@/modules/basin/types/constants'
+} from '@/core/types/constant'
 import type { BasinStatus, BasinOverview } from '@/modules/basin/types/basin'
 import type { SelectOption } from '@/core/types/api_common'
 
@@ -72,8 +72,7 @@ const summaryWidgetCardGroup: SummaryWidgetCardItem[] = [
 
 const statusOptions: SelectOption<BasinStatus | ''>[] = [
   { label: 'All Status', value: '' },
-  { label: 'Active', value: 'active' },
-  { label: 'Inactive', value: 'inactive' },
+  ...BASIN_STATUS_OPTIONS,
 ]
 
 const locationOptions: SelectOption<string>[] = [

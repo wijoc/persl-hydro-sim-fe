@@ -32,11 +32,12 @@ export interface BasinRequest {
 }
 
 export interface BasinOverviewRequest {
-  page: number
-  limit: number
+  page?: number
+  limit?: number
   search?: string
   region?: string
   status?: BasinStatus
+  view?: string
 }
 
 export interface BasinOverviewResponse {
@@ -104,8 +105,8 @@ export const fetchBasins = async (
     page: 1,
     limit: 10,
   },
-): Promise<[BasinOverview[], MetaResponse | undefined]> => {
-  const response = await apiConfig.get<SuccessResponse<BasinOverviewResponse[]>>(
+): Promise<[any[], MetaResponse | undefined]> => {
+  const response = await apiConfig.get<SuccessResponse<any[]>>(
     BASIN_ENDPOINTS.LIST,
     {
       params: {
@@ -114,12 +115,21 @@ export const fetchBasins = async (
         search: request.search,
         region: request.region,
         status: request.status,
+        view: request.view,
       },
     },
   )
 
   const responseData = response.data?.data || (Array.isArray(response.data) ? response.data : [])
   const meta = response.data?.meta || undefined
+
+  if (request.view === 'option') {
+    const options = responseData.map((item: any) => ({
+      label: item.name ?? item.label ?? '',
+      value: item.uid ?? item.value ?? '',
+    }))
+    return [options, meta]
+  }
 
   return [mapToBasinOverview(responseData), meta]
 }
@@ -128,8 +138,6 @@ export const fetchBasin = async (id: string): Promise<BasinDetailResponse> => {
   const response = await apiConfig.get<SuccessResponse<BasinDetailResponse>>(
     BASIN_ENDPOINTS.DETAIL(id),
   )
-
-  console.log(response.data.data)
 
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
 }
@@ -158,7 +166,6 @@ export const updateBasin = async (
 export const deleteBasin = async (id: string): Promise<void> => {
   await apiConfig.delete(BASIN_ENDPOINTS.DELETE(id))
 }
-
 
 export const fetchSoilTypeOptions = async (): Promise<SoilTypeOption[]> => {
   const response = await apiConfig.get<SuccessResponse<SoilTypeOption[]>>(SOIL_TYPE_ENDPOINTS.LIST)

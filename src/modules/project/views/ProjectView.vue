@@ -1,11 +1,26 @@
 <script setup lang="ts">
+import { ref, onMounted, watch } from 'vue'
+
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
+import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
+
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
 import TableToolbar from '@/core/components/molecules/table/TableToolbar.vue'
-import DataTable from '@/core/components/organisms/DataTable.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
-import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
+import DataTable from '@/core/components/organisms/DataTable.vue'
+
+import type { ButtonGroupItem } from '@/core/types/constant'
+
+import {
+  PROJECT_STATUS_OPTIONS,
+  PROJECT_TABLE_HEADERS,
+  type TableHeader,
+} from '@/modules/project/types/constants'
+import { fetchProjects, type ProjectOverviewRequest } from '@/modules/project/types/api'
+import { fetchBasins } from '@/modules/basin/types/api'
+import type { ProjectStatus, ProjectOverview } from '@/modules/project/types/project'
+import type { SelectOption } from '@/core/types/api_common'
 
 interface props {
   title: string
@@ -17,7 +32,7 @@ const props = withDefaults(defineProps<props>(), {
   description: 'Manage simulation project and configurations',
 })
 
-const buttonGroup = [
+const buttonGroup: ButtonGroupItem[] = [
   {
     label: 'New Project',
     color: 'primary',
@@ -61,44 +76,94 @@ const summaryWidgetCardGroup = [
   },
 ]
 
-const statusOptions = [
-  { label: 'Active', value: 'active' },
-  { label: 'Inactive', value: 'inactive' },
+const statusOptions: SelectOption<ProjectStatus | ''>[] = [
+  { label: 'All Status', value: '' },
+  ...PROJECT_STATUS_OPTIONS,
 ]
 
-const basinOptions = [
-  { label: 'Ciliwung River', value: 'ciliwung' },
-  { label: 'Jakarta River', value: 'jakarta' },
-  { label: 'Bandung River', value: 'bandung' },
-  { label: 'Solo River', value: 'solo' },
-  { label: 'Brantas River', value: 'brantas' },
-  { label: 'Bengawan River', value: 'bengawan' },
-]
+const basinOptions = ref<SelectOption<string>[]>([{ label: 'All Basin', value: '' }])
 
-const tableHeaders = [
-  { text: 'Project Name', key: 'name' },
-  { text: 'Basin', key: 'basin' },
-  { text: 'Method', key: 'method' },
-  { text: 'Resolution', key: 'resolution' },
-  { text: 'Status', key: 'status' },
-  { text: 'Accuracy', key: 'accuracy' },
-  { text: 'Peak Discharge', key: 'peakDischarge' },
-  { text: 'Last Run', key: 'lastRun' },
-  { text: 'Action', key: 'action' },
-]
+const loadBasinOptions = async () => {
+  try {
+    const [options] = await fetchBasins({ view: 'option' })
+    basinOptions.value = [{ label: 'All Basin', value: '' }, ...options]
+  } catch (error) {
+    console.error('Failed to fetch basin options:', error)
+  }
+}
 
-const tableData = [
-  {
-    name: 'PN-001',
-    basin: 'Ciliwung River',
-    method: 'FJ Mock & NRECA',
-    resolution: '100 km²',
-    status: 'Active',
-    accuracy: '80%',
-    peakDischarge: '100 m³/s',
-    lastRun: '2024-06-25',
+const tableHeaders: TableHeader[] = PROJECT_TABLE_HEADERS
+
+const tableData = ref<ProjectOverview[]>([])
+const currentPage = ref(1)
+const itemsPerPage = ref(10)
+const totalPages = ref(1)
+const totalItems = ref(0)
+const isLoading = ref(false)
+
+const request = ref<ProjectOverviewRequest>({
+  page: 1,
+  limit: 10,
+  search: '',
+  status: undefined,
+  basin: undefined,
+})
+
+const loadProjects = async () => {
+  isLoading.value = true
+  try {
+    const [data, meta] = await fetchProjects(request.value)
+    tableData.value = data
+
+    if (meta) {
+      currentPage.value = meta.page
+      itemsPerPage.value = meta.perPage
+      totalPages.value = meta.totalPages
+      totalItems.value = meta.totalResults
+    }
+  } catch (error) {
+    console.error('Failed to fetch projects:', error)
+  } finally {
+    isLoading.value = false
+  }
+}
+
+const handlePageChange = (page: number) => {
+  request.value.page = page
+}
+
+let debounceTimer: ReturnType<typeof setTimeout> | null = null
+
+watch(
+  () => request.value.search,
+  () => {
+    if (debounceTimer) clearTimeout(debounceTimer)
+    debounceTimer = setTimeout(() => {
+      request.value.page = 1
+      loadProjects()
+    }, 500)
   },
-]
+)
+
+watch(
+  () => [request.value.status, request.value.basin],
+  () => {
+    request.value.page = 1
+    loadProjects()
+  },
+)
+
+watch(
+  () => [request.value.page, request.value.limit],
+  () => {
+    loadProjects()
+  },
+)
+
+onMounted(() => {
+  loadBasinOptions()
+  loadProjects()
+})
 
 const getStatusVariant = (status: string) => {
   const statusMap: Record<
@@ -106,8 +171,12 @@ const getStatusVariant = (status: string) => {
     'success' | 'warning' | 'danger' | 'info' | 'primary' | 'secondary' | 'accent'
   > = {
     active: 'success',
+    ready: 'success',
+    completed: 'success',
     draft: 'warning',
+    waiting_dataset: 'warning',
     running: 'info',
+    failed: 'danger',
   }
   return statusMap[status] || 'secondary'
 }
@@ -145,19 +214,24 @@ const getStatusVariant = (status: string) => {
 
     <!-- Search Section -->
     <section class="">
-      <TableToolbar search-placeholder="Search Project..." :showing-count="6" :total-count="6">
+      <TableToolbar
+        v-model="request.search"
+        search-placeholder="Search Project..."
+        :showing-count="tableData.length"
+        :total-count="totalItems"
+      >
         <template #filters>
           <LabeledSelect
+            v-model="request.status"
             :options="statusOptions"
             :label="'Status'"
             :label-layout="'inline'"
-            :option-default="'All Status'"
           />
           <LabeledSelect
+            v-model="request.basin"
             :options="basinOptions"
             :label="'Basin'"
             :label-layout="'inline'"
-            :option-default="'All Basin'"
           />
           <BaseButton
             label="More Filter"
@@ -177,10 +251,11 @@ const getStatusVariant = (status: string) => {
         :headers="tableHeaders"
         :data="tableData"
         show-pagination
-        :current-page="1"
-        :total-pages="6"
-        :items-per-page="10"
-        :total-items="50"
+        :current-page="currentPage"
+        :total-pages="totalPages"
+        :items-per-page="itemsPerPage"
+        :total-items="totalItems"
+        @page-change="handlePageChange"
       >
         <template #cell-status="{ row }">
           <BaseBadge :variant="getStatusVariant(row.status)" :text="row.status" />
@@ -195,7 +270,7 @@ const getStatusVariant = (status: string) => {
               class-name="rounded-full px-1.5 py-1 h-fit"
               title="View"
               as-link
-              :to="`/projects/${row.id}`"
+              :to="`/projects/${row.uid}`"
             />
             <BaseButton
               color="outline-warning"

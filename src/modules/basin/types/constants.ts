@@ -6,29 +6,7 @@ export interface BasinViewProps {
   description?: string
 }
 
-export interface ButtonGroupItem {
-  label: string
-  color: string
-  size: string
-  icon: string
-  iconPosition: string
-  type: string
-  asLink: boolean
-  to: string
-}
-
-export interface TableHeader {
-  text: string
-  key: string
-}
-
-export interface SummaryWidgetCardItem {
-  title: string
-  variant: 'primary' | 'secondary' | 'accent' | 'info' | 'warning' | 'danger'
-  class?: string
-  icon?: string
-  value: number | string
-}
+// export type { ButtonGroupItem, TableHeader, SummaryWidgetCardItem } from '@/core/types/constant'
 
 export const BASIN_STATUS_OPTIONS: SelectOption<BasinStatus>[] = [
   {

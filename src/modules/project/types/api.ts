@@ -44,6 +44,10 @@ export const fetchProjects = async (
         limit: request.limit,
         search: request.search,
         status: request.status,
+        basin: request.basin,
+        order: request.order,
+        orderBy: request.orderBy,
+        view: request.view,
       },
     },
   )
