@@ -36,19 +36,27 @@ export const fetchProjects = async (
     limit: 10,
   },
 ): Promise<[ProjectOverview[], MetaResponse | undefined]> => {
+  const rawParams: Record<string, any> = {
+    page: request.page,
+    limit: request.limit,
+    search: request.search,
+    status: request.status,
+    basin: request.basin,
+    order: request.order,
+    orderBy: request.orderBy,
+    view: request.view,
+  }
+
+  const params = Object.fromEntries(
+    Object.entries(rawParams).filter(
+      ([_, value]) => value !== undefined && value !== null && value !== '',
+    ),
+  )
+
   const response = await apiConfig.get<SuccessResponse<ProjectOverviewResponse[]>>(
     PROJECT_ENDPOINTS.LIST,
     {
-      params: {
-        page: request.page,
-        limit: request.limit,
-        search: request.search,
-        status: request.status,
-        basin: request.basin,
-        order: request.order,
-        orderBy: request.orderBy,
-        view: request.view,
-      },
+      params,
     },
   )
 

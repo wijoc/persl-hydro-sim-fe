@@ -106,17 +106,25 @@ export const fetchBasins = async (
     limit: 10,
   },
 ): Promise<[any[], MetaResponse | undefined]> => {
+  const rawParams: Record<string, any> = {
+    page: request.page,
+    limit: request.limit,
+    search: request.search,
+    region: request.region,
+    status: request.status,
+    view: request.view,
+  }
+
+  const params = Object.fromEntries(
+    Object.entries(rawParams).filter(
+      ([_, value]) => value !== undefined && value !== null && value !== '',
+    ),
+  )
+
   const response = await apiConfig.get<SuccessResponse<any[]>>(
     BASIN_ENDPOINTS.LIST,
     {
-      params: {
-        page: request.page,
-        limit: request.limit,
-        search: request.search,
-        region: request.region,
-        status: request.status,
-        view: request.view,
-      },
+      params,
     },
   )
 
