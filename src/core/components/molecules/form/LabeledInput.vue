@@ -16,6 +16,7 @@ interface Props {
   required?: boolean
   hint?: string
   error?: string
+  invalid?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -28,6 +29,7 @@ const props = withDefaults(defineProps<Props>(), {
   required: false,
   hint: '',
   error: '',
+  invalid: false,
 })
 
 const wrapperClasses = computed(() => {
@@ -36,7 +38,9 @@ const wrapperClasses = computed(() => {
   }
   return `flex gap-1 justify-between items-center ${props.wrapperClass}`
 })
-const inputClasses = computed(() => `${props.inputClass} ${props.error ? 'border-destructive' : ''}`)
+const inputClasses = computed(
+  () => `${props.inputClass} ${props.error || props.invalid ? 'invalid' : ''}`,
+)
 const labelClasses = computed(() => `text-sm font-medium text-gray-700 ${props.labelClass}`)
 
 /* Handle input */

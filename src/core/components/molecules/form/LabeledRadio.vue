@@ -12,6 +12,7 @@ interface Props {
   wrapperClass?: string
   radioClass?: string
   labelClass?: string
+  error?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -22,6 +23,7 @@ const props = withDefaults(defineProps<Props>(), {
   wrapperClass: '',
   radioClass: '',
   labelClass: '',
+  error: '',
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -32,23 +34,26 @@ const updateValue = (val: string | number | boolean) => {
 </script>
 
 <template>
-  <div class="flex items-center" :class="wrapperClass">
-    <BaseRadio
-      :id="id"
-      :name="name"
-      :value="value"
-      :model-value="modelValue"
-      :disabled="disabled"
-      :class-name="radioClass"
-      @update:model-value="updateValue"
-    />
-    <label
-      :for="id"
-      class="flex flex-col cursor-pointer select-none"
-      :class="{ 'opacity-50 cursor-not-allowed': disabled }"
-    >
-      <span class="text-sm font-medium" :class="labelClass">{{ label }}</span>
-      <span v-if="description" class="text-xs text-gray-500 font-light">{{ description }}</span>
-    </label>
+  <div class="flex flex-col gap-1" :class="wrapperClass">
+    <div class="flex items-center">
+      <BaseRadio
+        :id="id"
+        :name="name"
+        :value="value"
+        :model-value="modelValue"
+        :disabled="disabled"
+        :class-name="radioClass"
+        @update:model-value="updateValue"
+      />
+      <label
+        :for="id"
+        class="flex flex-col cursor-pointer select-none"
+        :class="{ 'opacity-50 cursor-not-allowed': disabled }"
+      >
+        <span class="text-sm font-medium" :class="labelClass">{{ label }}</span>
+        <span v-if="description" class="text-xs text-gray-500 font-light">{{ description }}</span>
+      </label>
+    </div>
+    <span v-if="error" class="text-xs text-destructive">{{ error }}</span>
   </div>
 </template>

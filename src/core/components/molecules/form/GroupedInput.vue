@@ -11,6 +11,8 @@ interface Props {
   wrapperClass?: string
   icon?: 'plus' | 'show' | 'search' | 'edit' | 'delete'
   iconPosition?: 'start' | 'end' | null
+  error?: string
+  invalid?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -29,6 +31,8 @@ const props = withDefaults(defineProps<Props>(), {
   wrapperClass: 'w-fit',
   icon: undefined,
   iconPosition: null,
+  error: '',
+  invalid: false,
 })
 
 const sizeClasses = {
@@ -40,7 +44,7 @@ const sizeClasses = {
 
 const inputClasses = computed(
   () =>
-    `form-control-grouped ${sizeClasses[props.size]} ${props.inputClass} ${props.icon && props.iconPosition !== 'end' ? 'rounded-r' : 'rounded-l'} `,
+    `form-control-grouped ${sizeClasses[props.size]} ${props.inputClass} ${props.icon && props.iconPosition !== 'end' ? 'rounded-r' : 'rounded-l'} ${props.error || props.invalid ? 'invalid' : ''}`,
 )
 const wrapperClasses = computed(() => `${props.wrapperClass}`)
 
@@ -53,33 +57,36 @@ const handleInput = (value: string) => {
 </script>
 
 <template>
-  <div :class="'flex flex-row items-center ' + wrapperClasses">
-    <div
-      :class="
-        'form-grouped-wrapper ' +
-        (icon && iconPosition && iconPosition === 'start' ? 'rounded-l' : 'rounded-r')
-      "
-      v-if="icon && iconPosition !== 'end'"
-    >
-      <BaseIcon :name="icon" />
-    </div>
+  <div :class="'flex flex-col gap-1 ' + wrapperClasses">
+    <div class="flex flex-row items-center w-full">
+      <div
+        :class="
+          'form-grouped-wrapper ' +
+          (icon && iconPosition && iconPosition === 'start' ? 'rounded-l' : 'rounded-r')
+        "
+        v-if="icon && iconPosition !== 'end'"
+      >
+        <BaseIcon :name="icon" />
+      </div>
 
-    <input
-      :value="modelValue"
-      :type="type"
-      :class="inputClasses"
-      v-bind="attributes"
-      @input="handleInput"
-    />
+      <input
+        :value="modelValue"
+        :type="type"
+        :class="inputClasses"
+        v-bind="attributes"
+        @input="handleInput"
+      />
 
-    <div
-      :class="
-        'form-grouped-wrapper ' +
-        (icon && iconPosition && iconPosition === 'end' ? 'rounded-r' : 'rounded-l')
-      "
-      v-if="icon && iconPosition === 'end'"
-    >
-      <BaseIcon :name="icon" />
+      <div
+        :class="
+          'form-grouped-wrapper ' +
+          (icon && iconPosition && iconPosition === 'end' ? 'rounded-r' : 'rounded-l')
+        "
+        v-if="icon && iconPosition === 'end'"
+      >
+        <BaseIcon :name="icon" />
+      </div>
     </div>
+    <span v-if="error" class="text-xs text-destructive">{{ error }}</span>
   </div>
 </template>

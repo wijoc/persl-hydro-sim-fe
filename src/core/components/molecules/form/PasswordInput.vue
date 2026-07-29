@@ -10,6 +10,8 @@ interface Props {
   size?: 'sm' | 'md' | 'lg'
   inputClass?: string
   wrapperClass?: string
+  error?: string
+  invalid?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -25,6 +27,8 @@ const props = withDefaults(defineProps<Props>(), {
   size: 'md',
   inputClass: '',
   wrapperClass: 'w-full',
+  error: '',
+  invalid: false,
 })
 
 /* Toggle visibility state */
@@ -35,7 +39,9 @@ const togglePasswordVisibility = () => {
 }
 
 const inputType = computed(() => (isPasswordVisible.value ? 'text' : 'password'))
-const inputClasses = computed(() => `pr-10 ${props.inputClass}`)
+const inputClasses = computed(
+  () => `pr-10 ${props.inputClass} ${props.error || props.invalid ? 'invalid' : ''}`,
+)
 const wrapperClasses = computed(() => `${props.wrapperClass}`)
 
 /* Handle input */
@@ -47,23 +53,26 @@ const handleInput = (value: string) => {
 </script>
 
 <template>
-  <div :class="'relative ' + wrapperClasses">
-    <BaseInput
-      :model-value="modelValue"
-      :type="inputType"
-      :attributes="attributes"
-      :size="size"
-      :class-name="inputClasses"
-      @update:modelValue="handleInput"
-    />
+  <div :class="'flex flex-col gap-1 ' + wrapperClasses">
+    <div class="relative w-full">
+      <BaseInput
+        :model-value="modelValue"
+        :type="inputType"
+        :attributes="attributes"
+        :size="size"
+        :class-name="inputClasses"
+        @update:modelValue="handleInput"
+      />
 
-    <button
-      type="button"
-      class="absolute inset-y-0 right-0 flex items-center pr-2 text-accent-muted-foreground opacity-50 hover:opacity-100 transition-opacity"
-      @click="togglePasswordVisibility"
-    >
-      <EyeBigIcon v-if="isPasswordVisible" :size="'20'" />
-      <EyeClosedIcon v-else :size="'20'" />
-    </button>
+      <button
+        type="button"
+        class="absolute inset-y-0 right-0 flex items-center pr-2 text-accent-muted-foreground opacity-50 hover:opacity-100 transition-opacity"
+        @click="togglePasswordVisibility"
+      >
+        <EyeBigIcon v-if="isPasswordVisible" :size="'20'" />
+        <EyeClosedIcon v-else :size="'20'" />
+      </button>
+    </div>
+    <span v-if="error" class="text-xs text-destructive">{{ error }}</span>
   </div>
 </template>

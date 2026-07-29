@@ -12,6 +12,7 @@ interface Props {
   checkboxClass?: string
   labelWrapperClass?: string
   labelClass?: string
+  error?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -23,6 +24,7 @@ const props = withDefaults(defineProps<Props>(), {
   checkboxClass: '',
   labelWrapperClass: '',
   labelClass: '',
+  error: '',
 })
 
 const computedLabelWrapperClass = computed(() => [
@@ -44,20 +46,23 @@ const updateValue = (val: boolean) => {
 </script>
 
 <template>
-  <div class="flex items-center" :class="wrapperClass">
-    <BaseCheckbox
-      :id="id"
-      :model-value="modelValue"
-      :disabled="disabled"
-      :class-name="checkboxClass"
-      @update:model-value="updateValue"
-    />
-    <label
-      :for="id"
-      :class="computedLabelWrapperClass"
-    >
-      <span :class="computedLabelClass">{{ label }}</span>
-      <span v-if="description" class="text-xs text-gray-500 font-light">{{ description }}</span>
-    </label>
+  <div class="flex flex-col gap-1" :class="wrapperClass">
+    <div class="flex items-center">
+      <BaseCheckbox
+        :id="id"
+        :model-value="modelValue"
+        :disabled="disabled"
+        :class-name="checkboxClass"
+        @update:model-value="updateValue"
+      />
+      <label
+        :for="id"
+        :class="computedLabelWrapperClass"
+      >
+        <span :class="computedLabelClass">{{ label }}</span>
+        <span v-if="description" class="text-xs text-gray-500 font-light">{{ description }}</span>
+      </label>
+    </div>
+    <span v-if="error" class="text-xs text-destructive">{{ error }}</span>
   </div>
 </template>

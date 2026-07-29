@@ -15,6 +15,8 @@ interface Props {
   required?: boolean
   hint?: string
   rows?: number
+  error?: string
+  invalid?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -26,6 +28,8 @@ const props = withDefaults(defineProps<Props>(), {
   required: false,
   hint: '',
   rows: 3,
+  error: '',
+  invalid: false,
 })
 
 const wrapperClasses = computed(() => {
@@ -34,7 +38,9 @@ const wrapperClasses = computed(() => {
   }
   return `flex gap-1 justify-between items-start ${props.wrapperClass}`
 })
-const inputClasses = computed(() => `${props.inputClass}`)
+const inputClasses = computed(
+  () => `${props.inputClass} ${props.error || props.invalid ? 'invalid' : ''}`,
+)
 const labelClasses = computed(() => `text-sm font-medium text-gray-700 ${props.labelClass}`)
 
 /* Handle input */
@@ -67,6 +73,7 @@ const handleInput = (value: string) => {
       v-bind="inputAttributes"
       @update:model-value="handleInput"
     />
-    <span v-if="hint" class="text-xs text-gray-400">{{ hint }}</span>
+    <span v-if="error" class="text-xs text-destructive">{{ error }}</span>
+    <span v-else-if="hint" class="text-xs text-gray-400">{{ hint }}</span>
   </div>
 </template>

@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 
 interface Props {
-  modelValue: string | number
+  modelValue?: string | number | null
   options: Array<{ value: string | number; label: string }>
   placeholder?: string
   size?: 'sm' | 'md' | 'lg' | 'fit'
