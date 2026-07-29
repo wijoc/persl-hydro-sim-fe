@@ -121,12 +121,9 @@ export const fetchBasins = async (
     ),
   )
 
-  const response = await apiConfig.get<SuccessResponse<any[]>>(
-    BASIN_ENDPOINTS.LIST,
-    {
-      params,
-    },
-  )
+  const response = await apiConfig.get<SuccessResponse<any[]>>(BASIN_ENDPOINTS.LIST, {
+    params,
+  })
 
   const responseData = response.data?.data || (Array.isArray(response.data) ? response.data : [])
   const meta = response.data?.meta || undefined
@@ -150,7 +147,9 @@ export const fetchBasin = async (id: string): Promise<BasinDetailResponse> => {
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
 }
 
-export const createBasin = async (request: BasinCreateRequest): Promise<BasinCreateResponse> => {
+export const fetchCreateBasin = async (
+  request: BasinCreateRequest,
+): Promise<BasinCreateResponse> => {
   const response = await apiConfig.post<SuccessResponse<BasinCreateResponse>>(
     BASIN_ENDPOINTS.CREATE,
     request,
@@ -159,7 +158,7 @@ export const createBasin = async (request: BasinCreateRequest): Promise<BasinCre
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
 }
 
-export const updateBasin = async (
+export const fetchUpdateBasin = async (
   id: string,
   request: BasinCreateRequest,
 ): Promise<BasinCreateResponse> => {
@@ -171,7 +170,7 @@ export const updateBasin = async (
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
 }
 
-export const deleteBasin = async (id: string): Promise<void> => {
+export const fetchDeleteBasin = async (id: string): Promise<void> => {
   await apiConfig.delete(BASIN_ENDPOINTS.DELETE(id))
 }
 

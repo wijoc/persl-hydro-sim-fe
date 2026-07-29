@@ -11,13 +11,9 @@ import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 
 import Swal from 'sweetalert2'
 
-import { fetchBasins, deleteBasin, type BasinOverviewRequest } from '@/modules/basin/types/api'
+import { fetchBasins, fetchDeleteBasin, type BasinOverviewRequest } from '@/modules/basin/types/api'
 import { BASIN_STATUS_OPTIONS, type BasinViewProps } from '@/modules/basin/types/constants'
-import type {
-  ButtonGroupItem,
-  TableHeader,
-  SummaryWidgetCardItem,
-} from '@/core/types/constant'
+import type { ButtonGroupItem, TableHeader, SummaryWidgetCardItem } from '@/core/types/constant'
 import type { BasinStatus, BasinOverview } from '@/modules/basin/types/basin'
 import type { SelectOption } from '@/core/types/api_common'
 
@@ -148,7 +144,7 @@ const handleDelete = async (row: BasinOverview) => {
 
   if (result.isConfirmed) {
     try {
-      await deleteBasin(row.uid)
+      await fetchDeleteBasin(row.uid)
       await Swal.fire({
         title: 'Deleted!',
         text: 'Basin has been deleted successfully.',

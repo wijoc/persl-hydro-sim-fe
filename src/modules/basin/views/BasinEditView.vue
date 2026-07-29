@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { fetchBasin, updateBasin, type BasinCreateRequest } from '@/modules/basin/types/api'
+import { fetchBasin, fetchUpdateBasin, type BasinCreateRequest } from '@/modules/basin/types/api'
 
 import BasinNavigation from '@/modules/basin/components/organism/BasinNavigation.vue'
 import BasinFormGeneral from '@/modules/basin/components/organism/BasinFormGeneral.vue'
@@ -129,7 +129,7 @@ const handleSubmit = async () => {
 
   try {
     isLoading.value = true
-    await updateBasin(basinId, form)
+    await fetchUpdateBasin(basinId, form)
     router.push(`/basins/${basinId}`)
   } catch (error) {
     console.error('Failed to update basin:', error)

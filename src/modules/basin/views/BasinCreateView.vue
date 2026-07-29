@@ -2,7 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { createBasin, type BasinCreateRequest } from '@/modules/basin/types/api'
+import { fetchCreateBasin, type BasinCreateRequest } from '@/modules/basin/types/api'
 import type { BasinParameters } from '@/modules/basin/types/basin'
 
 import BasinNavigation from '@/modules/basin/components/organism/BasinNavigation.vue'
@@ -89,7 +89,7 @@ const handleSubmit = async () => {
 
   try {
     isLoading.value = true
-    const response = await createBasin(form)
+    const response = await fetchCreateBasin(form)
     // console.log('Basin created successfully:', response)
     router.push('/basin')
   } catch (error) {
