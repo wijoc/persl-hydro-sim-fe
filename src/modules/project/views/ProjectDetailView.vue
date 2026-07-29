@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<props>(), {
 const project = {
   id: 1,
   name: 'Project 1',
-  method: ['fj-mock'],
+  method: ['fj_mock'],
   resolution: 'monthly',
   isScenarios: false,
   parentProject: {
@@ -251,7 +251,12 @@ const getTypeVariant = (status: string) => {
 const structureTableHeaders = [
   { text: 'NAME', key: 'name', headerClass: 'font-normal text-xs text-gray-500' },
   { text: 'TYPE', key: 'type', headerClass: 'font-normal text-xs text-gray-500', width: '8rem' },
-  { text: 'STATUS', key: 'status', headerClass: 'font-normal text-xs text-gray-500', width: '10rem' },
+  {
+    text: 'STATUS',
+    key: 'status',
+    headerClass: 'font-normal text-xs text-gray-500',
+    width: '10rem',
+  },
   { text: 'METHOD', key: 'method', headerClass: 'font-normal text-xs text-gray-500' },
   { text: 'NSE', key: 'nse', headerClass: 'font-normal text-xs text-gray-500', width: '6rem' },
   { text: 'RMSE', key: 'rmse', headerClass: 'font-normal text-xs text-gray-500', width: '6rem' },
@@ -464,7 +469,12 @@ const recentActivity = computed(() => {
   })
 })
 
-const getActivityLabel = (item: { type: string; name: string; status: string | null; nse: string | null }) => {
+const getActivityLabel = (item: {
+  type: string
+  name: string
+  status: string | null
+  nse: string | null
+}) => {
   if (item.status === 'completed') {
     return `${item.name} completed${item.nse ? ` (NSE ${item.nse})` : ''}`
   }
@@ -476,11 +486,18 @@ const getActivityLabel = (item: { type: string; name: string; status: string | n
 }
 
 const getActivityIconDef = (item: { type: string; status: string | null }) => {
-  if (item.status === 'completed') return { name: 'check' as any, bg: 'bg-success/10 border-success/30', icon: 'text-success' }
-  if (item.status === 'running') return { name: 'play' as any, bg: 'bg-primary/10 border-primary/30', icon: 'text-primary' }
-  if (item.status === 'pending') return { name: 'workflow' as any, bg: 'bg-warning/10 border-warning/30', icon: 'text-warning' }
+  if (item.status === 'completed')
+    return { name: 'check' as any, bg: 'bg-success/10 border-success/30', icon: 'text-success' }
+  if (item.status === 'running')
+    return { name: 'play' as any, bg: 'bg-primary/10 border-primary/30', icon: 'text-primary' }
+  if (item.status === 'pending')
+    return { name: 'workflow' as any, bg: 'bg-warning/10 border-warning/30', icon: 'text-warning' }
   return getStructureTypeIcon(item.type)
-    ? { name: getStructureTypeIcon(item.type).name, bg: 'bg-gray-100 border-gray-200', icon: getStructureTypeIcon(item.type).class }
+    ? {
+        name: getStructureTypeIcon(item.type).name,
+        bg: 'bg-gray-100 border-gray-200',
+        icon: getStructureTypeIcon(item.type).class,
+      }
     : { name: 'folder' as any, bg: 'bg-gray-100 border-gray-200', icon: 'text-gray-500' }
 }
 </script>
@@ -598,10 +615,7 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
             <div class="mt-6">
               <div v-if="activeTab === 'project-structure'">
                 <!-- Content for Project Structure -->
-                <DataTable
-                  :headers="structureTableHeaders"
-                  :data="flattenedStructure"
-                >
+                <DataTable :headers="structureTableHeaders" :data="flattenedStructure">
                   <template #cell-name="{ row }">
                     <div
                       class="flex items-center gap-2"
@@ -628,7 +642,7 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
                         :size="16"
                         :class="getStructureTypeIcon(row.type).class"
                       />
-                      
+
                       <!-- Name -->
                       <span class="font-medium text-gray-700 text-sm">{{ row.name }}</span>
                     </div>
@@ -662,7 +676,11 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
                         :size="14"
                         class="text-warning"
                       />
-                      <BaseBadge :variant="getStatusVariant(row.status)" :text="row.status" class="bg-opacity-20" />
+                      <BaseBadge
+                        :variant="getStatusVariant(row.status)"
+                        :text="row.status"
+                        class="bg-opacity-20"
+                      />
                     </div>
                     <span v-else class="text-gray-400">-</span>
                   </template>
@@ -672,7 +690,11 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
                   </template>
 
                   <template #cell-nse="{ row }">
-                    <span :class="row.nse ? 'text-category-2 font-medium' : 'text-category-2 font-medium'">
+                    <span
+                      :class="
+                        row.nse ? 'text-category-2 font-medium' : 'text-category-2 font-medium'
+                      "
+                    >
                       {{ row.nse || '-' }}
                     </span>
                   </template>
@@ -686,7 +708,10 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
                   </template>
 
                   <template #cell-action="{ row }">
-                    <div class="flex gap-1 items-center justify-center" v-if="row.type === 'simulation'">
+                    <div
+                      class="flex gap-1 items-center justify-center"
+                      v-if="row.type === 'simulation'"
+                    >
                       <button class="text-gray-400 hover:text-gray-600 transition-colors">
                         <BaseIcon name="eye" :size="16" />
                       </button>
@@ -809,7 +834,10 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
               </div>
               <div v-else-if="activeTab === 'recent-activity'">
                 <!-- Content for Recent Activity -->
-                <div v-if="recentActivity.length === 0" class="text-gray-400 text-sm py-6 text-center">
+                <div
+                  v-if="recentActivity.length === 0"
+                  class="text-gray-400 text-sm py-6 text-center"
+                >
                   No activity yet.
                 </div>
                 <ul v-else class="relative">
@@ -823,7 +851,7 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
                     <div
                       :class="[
                         'flex-shrink-0 w-8 h-8 rounded-full border flex items-center justify-center mt-0.5',
-                        getActivityIconDef(item).bg
+                        getActivityIconDef(item).bg,
                       ]"
                     >
                       <BaseIcon

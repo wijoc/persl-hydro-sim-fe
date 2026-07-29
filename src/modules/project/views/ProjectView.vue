@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
@@ -18,7 +18,7 @@ import {
   type TableHeader,
 } from '@/modules/project/types/constants'
 import { fetchProjects, type ProjectOverviewRequest } from '@/modules/project/types/api'
-import { fetchBasins } from '@/modules/basin/types/api'
+import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import type { ProjectStatus, ProjectOverview } from '@/modules/project/types/project'
 import type { SelectOption } from '@/core/types/api_common'
 
@@ -81,12 +81,15 @@ const statusOptions: SelectOption<ProjectStatus | ''>[] = [
   ...PROJECT_STATUS_OPTIONS,
 ]
 
-const basinOptions = ref<SelectOption<string>[]>([{ label: 'All Basin', value: '' }])
+const basinStore = useBasinStore()
+const basinOptions = computed<SelectOption<string>[]>(() => [
+  { label: 'All Basin', value: '' },
+  ...basinStore.options,
+])
 
 const loadBasinOptions = async () => {
   try {
-    const [options] = await fetchBasins({ view: 'option' })
-    basinOptions.value = [{ label: 'All Basin', value: '' }, ...options]
+    await basinStore.getBasinOptions()
   } catch (error) {
     console.error('Failed to fetch basin options:', error)
   }

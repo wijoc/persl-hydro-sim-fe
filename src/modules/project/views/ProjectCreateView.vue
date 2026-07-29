@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useBasinStore } from '@/modules/basin/stores/BasinStore'
+import { useProjectStore } from '@/modules/project/stores/ProjectStore'
+import type { SelectOption } from '@/core/types/api_common'
+import { fetchCreateProject, type ProjectCreateRequest } from '@/modules/project/types/api'
 import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
@@ -61,34 +66,42 @@ const stepperList = ref<ProjectStep[]>([
 
 const currentStep = ref(1)
 
-const formData = ref({
+const formData = ref<ProjectCreateRequest>({
   name: '',
   isScenario: false,
-  parentProject: null as number | null,
-  basin: null as number | null,
-  resolution: 'daily',
-  method: 'fj_mock',
+  parentProject: undefined,
+  basin: '',
+  resolution: 'biweekly',
+  methods: ['fj_mock'],
   infiltrationCoefficient: 0,
   runoffCoefficient: 0,
   soilMoistureCapacity: 0,
   baseflowFactor: 0,
   exposedSurfaceFactor: 0,
+  soilHeatFluxDensity: 0,
+  shortcutConstant: 0,
+  correctionFactor: 0,
+  aerodynamicRoughnessMultiplier: 0,
+  staticBuoyancyConstant: 0,
+  windSensitivityScalingFactor: 0,
+  angstromRegressionConstant: 0,
+  albedo: 0,
   initialSoilMoisture: 0,
   initialGroundwaterStorage: 0,
-  dataset: null as number | null,
+  cParameter: 0,
+  dataset: undefined,
 })
 
-// Mock Options
-const basinOptions = [
-  { value: 1, label: 'Citarum' },
-  { value: 2, label: 'Brantas' },
-  { value: 3, label: 'Bengawan Solo' },
-]
+const router = useRouter()
+const basinStore = useBasinStore()
+const projectStore = useProjectStore()
+const basinOptions = ref<SelectOption<string>[]>([])
+const projectOptions = ref<SelectOption<string | number>[]>([])
 
-const projectOptions = [
-  { value: 1, label: 'Master Project A' },
-  { value: 2, label: 'Master Project B' },
-]
+onMounted(async () => {
+  basinOptions.value = await basinStore.getBasinOptions()
+  projectOptions.value = await projectStore.getProjectOptions()
+})
 
 const datasetOptions = [
   { value: 1, label: 'Historical Data 1990-2020' },
@@ -116,9 +129,20 @@ const prevStep = () => {
   }
 }
 
-const submitForm = () => {
-  console.log('Submitting Form Data:', formData.value)
-  // TODO: Add actual API call here
+const isNextDisabled = computed(() => {
+  if (currentStep.value === 1 && formData.value.isScenario && projectOptions.value.length === 0) {
+    return true
+  }
+  return false
+})
+
+const submitForm = async () => {
+  try {
+    await fetchCreateProject(formData.value)
+    router.push('/project')
+  } catch (error) {
+    console.error('Failed to create project:', error)
+  }
 }
 </script>
 
@@ -189,21 +213,28 @@ const submitForm = () => {
               v-model="formData.isScenario"
             />
 
-            <LabeledSelect
-              v-if="formData.isScenario"
-              label="Parent Project"
-              v-model="formData.parentProject"
-              :options="projectOptions"
-              option-default="Select Parent Project"
-            />
+            <div v-if="formData.isScenario" class="flex flex-col gap-2">
+              <label class="text-sm font-medium text-gray-700">Parent Project</label>
+              <BaseSearchSelect
+                v-model="formData.parentProject"
+                :options="projectOptions"
+                placeholder="Select Parent Project"
+                :class-name="`w-full ${projectOptions.length === 0 ? 'invalid' : ''}`"
+              />
+              <span v-if="projectOptions.length === 0" class="text-xs text-destructive"
+                >No Project Data available! Please create project first!</span
+              >
+            </div>
 
-            <LabeledSelect
-              v-else
-              label="Basin"
-              v-model="formData.basin"
-              :options="basinOptions"
-              option-default="Select Basin"
-            />
+            <div v-else class="flex flex-col gap-2">
+              <label class="text-sm font-medium text-gray-700">Basin</label>
+              <BaseSearchSelect
+                v-model="formData.basin"
+                :options="basinOptions"
+                placeholder="Select Basin"
+                class-name="w-full"
+              />
+            </div>
           </div>
 
           <!-- Step 2: Simulation Resolution -->
@@ -215,9 +246,9 @@ const submitForm = () => {
                 <h4 class="font-semibold text-blue-800 text-sm mb-1">Resolution Rules</h4>
                 <ul class="list-disc list-inside text-xs text-blue-700 space-y-1">
                   <li>Simulation resolution controls output resolution</li>
-                  <li>Daily projects only accept daily data</li>
-                  <li>Monthly projects can aggregate daily data automatically</li>
-                  <li>Monthly → Daily conversion is NOT allowed due to data loss</li>
+                  <li>Biweekly projects accept daily or biweekly data</li>
+                  <li>Monthly projects can aggregate daily or biweekly data automatically</li>
+                  <li>Monthly → Biweekly conversion is NOT allowed due to data loss</li>
                 </ul>
               </div>
             </div>
@@ -227,18 +258,18 @@ const submitForm = () => {
               <div
                 class="border rounded-md p-4 cursor-pointer transition-colors"
                 :class="
-                  formData.resolution === 'daily'
+                  formData.resolution === 'biweekly'
                     ? 'border-primary bg-primary/5'
                     : 'border-gray-200 hover:border-primary/50'
                 "
-                @click="formData.resolution = 'daily'"
+                @click="formData.resolution = 'biweekly'"
               >
-                <div class="font-semibold text-base mb-1">Daily Resolution</div>
+                <div class="font-semibold text-base mb-1">Biweekly Resolution</div>
                 <div class="text-sm text-gray-600 mb-2">
-                  Detailed day-by-day simulation for precise analysis
+                  Semi-monthly simulation for half-month timestep analysis
                 </div>
                 <div class="text-xs text-gray-400">
-                  Requires: Daily input data • Output: Daily discharge series
+                  Accepts: Daily or biweekly data • Output: Biweekly discharge series
                 </div>
               </div>
 
@@ -268,11 +299,11 @@ const submitForm = () => {
               <div
                 class="border rounded-md p-4 cursor-pointer transition-colors"
                 :class="
-                  formData.method === 'fj_mock'
+                  formData.methods.length === 1 && formData.methods.includes('fj_mock')
                     ? 'border-primary bg-primary/5'
                     : 'border-gray-200 hover:border-primary/50'
                 "
-                @click="formData.method = 'fj_mock'"
+                @click="formData.methods = ['fj_mock']"
               >
                 <div class="font-semibold text-base mb-1">FJ Mock</div>
                 <div class="text-sm text-gray-600">
@@ -291,11 +322,11 @@ const submitForm = () => {
               <div
                 class="border rounded-md p-4 cursor-pointer transition-colors"
                 :class="
-                  formData.method === 'nreca'
+                  formData.methods.length === 1 && formData.methods.includes('nreca')
                     ? 'border-primary bg-primary/5'
                     : 'border-gray-200 hover:border-primary/50'
                 "
-                @click="formData.method = 'nreca'"
+                @click="formData.methods = ['nreca']"
               >
                 <div class="font-semibold text-base mb-1">NRECA</div>
                 <div class="text-sm text-gray-600">NRECA non-point source water balance model.</div>
@@ -309,11 +340,11 @@ const submitForm = () => {
               <div
                 class="border rounded-md p-4 cursor-pointer transition-colors"
                 :class="
-                  formData.method === 'both'
+                  formData.methods.length === 2
                     ? 'border-primary bg-primary/5'
                     : 'border-gray-200 hover:border-primary/50'
                 "
-                @click="formData.method = 'both'"
+                @click="formData.methods = ['fj_mock', 'nreca']"
               >
                 <div class="font-semibold text-base mb-1">Both Methods (Comparison)</div>
                 <div class="text-sm text-gray-600">
@@ -382,33 +413,133 @@ const submitForm = () => {
                   min: '0',
                 }"
               />
+              <LabeledInput
+                type="number"
+                label="Soil Heat Flux Density"
+                v-model.number="formData.soilHeatFluxDensity"
+                input-class="w-full"
+                :input-attributes="{
+                  placeholder: 'e.g. 0.1',
+                  step: '0.01',
+                }"
+              />
+              <LabeledInput
+                type="number"
+                label="Shortcut Constant"
+                v-model.number="formData.shortcutConstant"
+                input-class="w-full"
+                :input-attributes="{
+                  placeholder: 'e.g. 1.0',
+                  step: '0.01',
+                }"
+              />
+              <LabeledInput
+                type="number"
+                label="Correction Factor"
+                v-model.number="formData.correctionFactor"
+                input-class="w-full"
+                :input-attributes="{
+                  placeholder: 'e.g. 1.0',
+                  step: '0.01',
+                }"
+              />
+              <LabeledInput
+                type="number"
+                label="Aerodynamic Roughness Multiplier"
+                v-model.number="formData.aerodynamicRoughnessMultiplier"
+                input-class="w-full"
+                :input-attributes="{
+                  placeholder: 'e.g. 1.0',
+                  step: '0.01',
+                }"
+              />
+              <LabeledInput
+                type="number"
+                label="Static Buoyancy Constant"
+                v-model.number="formData.staticBuoyancyConstant"
+                input-class="w-full"
+                :input-attributes="{
+                  placeholder: 'e.g. 1.0',
+                  step: '0.01',
+                }"
+              />
+              <LabeledInput
+                type="number"
+                label="Wind Sensitivity Scaling Factor"
+                v-model.number="formData.windSensitivityScalingFactor"
+                input-class="w-full"
+                :input-attributes="{
+                  placeholder: 'e.g. 1.0',
+                  step: '0.01',
+                }"
+              />
+              <LabeledInput
+                type="number"
+                label="Angstrom Regression Constant"
+                v-model.number="formData.angstromRegressionConstant"
+                input-class="w-full"
+                :input-attributes="{
+                  placeholder: 'e.g. 0.25',
+                  step: '0.01',
+                }"
+              />
+              <LabeledInput
+                type="number"
+                label="Albedo"
+                v-model.number="formData.albedo"
+                input-class="w-full"
+                :input-attributes="{
+                  placeholder: 'e.g. 0.23',
+                  step: '0.01',
+                }"
+              />
             </div>
 
             <!-- Parameter for FJ Mock 1st month calculation -->
-            <h4 class="font-semibold">FJ Mock Extra Parameters :</h4>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <LabeledInput
-                type="number"
-                label="Initial Soil Moisture"
-                v-model.number="formData.initialSoilMoisture"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 0.1',
-                  step: '0.01',
-                  min: '0',
-                }"
-              />
-              <LabeledInput
-                type="number"
-                label="Initial Groundwater Storage"
-                v-model.number="formData.initialGroundwaterStorage"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 0.1',
-                  step: '0.01',
-                  min: '0',
-                }"
-              />
+            <div v-if="formData.methods.includes('fj_mock')">
+              <h4 class="font-semibold mb-3">FJ Mock Extra Parameters :</h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <LabeledInput
+                  type="number"
+                  label="Initial Soil Moisture"
+                  v-model.number="formData.initialSoilMoisture"
+                  input-class="w-full"
+                  :input-attributes="{
+                    placeholder: 'e.g. 0.1',
+                    step: '0.01',
+                    min: '0',
+                  }"
+                />
+                <LabeledInput
+                  type="number"
+                  label="Initial Groundwater Storage"
+                  v-model.number="formData.initialGroundwaterStorage"
+                  input-class="w-full"
+                  :input-attributes="{
+                    placeholder: 'e.g. 0.1',
+                    step: '0.01',
+                    min: '0',
+                  }"
+                />
+              </div>
+            </div>
+
+            <!-- Parameter for NRECA method -->
+            <div v-if="formData.methods.includes('nreca')">
+              <h4 class="font-semibold mb-3">NRECA Extra Parameters :</h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <LabeledInput
+                  type="number"
+                  label="cParameter"
+                  v-model.number="formData.cParameter"
+                  hint="c constant value to calculate NOMINAL"
+                  input-class="w-full"
+                  :input-attributes="{
+                    placeholder: 'e.g. 1.0',
+                    step: '0.01',
+                  }"
+                />
+              </div>
             </div>
           </div>
 
@@ -448,6 +579,7 @@ const submitForm = () => {
                 @click="nextStep"
                 label="Next"
                 class-name="w-full"
+                :disabled="isNextDisabled"
               />
               <BaseButton v-else type="submit" color="primary" label="Submit" class-name="w-full" />
             </div>
