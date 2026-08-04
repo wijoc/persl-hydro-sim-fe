@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { fetchProject } from '@/modules/project/types/api'
+import type { ProjectDetailResponse } from '@/modules/project/types/api'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
@@ -9,6 +12,11 @@ import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidget
 import Tabs from '@/core/components/molecules/navigation/Tabs.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
+import {
+  SIMULATION_TABLE_HEADERS,
+  STRUCTURE_TABLE_HEADERS,
+} from '@/modules/project/types/constants'
+import type { ButtonGroupItem, variant } from '@/core/types/constant'
 
 interface props {
   title: string
@@ -19,42 +27,20 @@ const props = withDefaults(defineProps<props>(), {
   title: 'Project Detail',
 })
 
-const project = {
-  id: 1,
-  name: 'Project 1',
-  method: ['fj_mock'],
-  resolution: 'monthly',
-  isScenarios: false,
-  parentProject: {
-    id: 'parent-project-uuid-1',
-    name: 'Parent Project Name',
-  },
-  status: 'running',
-  createdAt: '01-01-2026',
-  basins: {
-    id: 'basin-uuid-1234',
-    name: 'Citarum',
-    country: 'Indonesia',
-    status: 'active',
-  },
-  parameters: {
-    infiltrationCoefficient: 0.5,
-    soilMoistureCapacity: 100,
-    exposedSurfaceFactor: 0.5,
-    runoffCoefficient: 0.5,
-    baseflowFactor: 0.5,
-    initialSoilMoisture: 100,
-    initialGroundwaterStorage: 100,
-  },
-  dataset: {
-    id: 'dataset-uuid-1234',
-    name: 'Dataset Name',
-    status: 'active',
-    inputResolution: 'monthly',
-    startDate: '01-01-2026',
-    endDate: '31-12-2026',
-  },
-}
+const route = useRoute()
+const project = ref<ProjectDetailResponse | null>(null)
+const isLoading = ref(true)
+
+onMounted(async () => {
+  try {
+    const projectId = route.params.id as string
+    project.value = await fetchProject(projectId)
+  } catch (error) {
+    console.error('Failed to fetch project:', error)
+  } finally {
+    isLoading.value = false
+  }
+})
 
 const projectSummary = {
   totalSimulation: 6,
@@ -64,7 +50,7 @@ const projectSummary = {
   latestSimulationAt: '01-01-2026 12:32:56',
 }
 
-const buttonGroup = [
+const buttonGroup = computed<ButtonGroupItem[]>(() => [
   {
     label: 'Create Calibration',
     color: 'outline-secondary',
@@ -74,7 +60,7 @@ const buttonGroup = [
     className: 'gap-2',
     type: 'button',
     asLink: true,
-    to: `/projects/${project.id}/calibrate`,
+    to: `/projects/${project.value?.uid}/calibrate`,
   },
   {
     label: 'Create Scenarios',
@@ -85,7 +71,7 @@ const buttonGroup = [
     className: 'gap-2',
     type: 'button',
     asLink: true,
-    to: `/projects/${project.id}/scenarios/create`,
+    to: `/projects/${project.value?.uid}/scenarios/create`,
   },
   {
     label: 'Edit',
@@ -96,9 +82,9 @@ const buttonGroup = [
     className: 'gap-2',
     type: 'button',
     asLink: true,
-    to: `/projects/${project.id}/edit`,
+    to: `/projects/${project.value?.uid}/edit`,
   },
-]
+])
 
 const activeTab = ref('project-structure')
 const tabs = [
@@ -108,36 +94,7 @@ const tabs = [
   { id: 'recent-activity', label: 'Recent activity' },
 ]
 
-const simulationHistoryTableHeaders = [
-  { text: 'Simulation Name', key: 'name', headerClass: 'font-normal' },
-  { text: 'Type', key: 'type', headerClass: 'font-normal', class: '', width: '7rem' },
-  {
-    text: 'Calibration',
-    key: 'calibration',
-    headerClass: 'font-normal',
-    class: '',
-    width: '8rem',
-  },
-  { text: 'Method', key: 'method', headerClass: 'font-normal' },
-  {
-    text: 'Status',
-    key: 'status',
-    headerClass: 'font-normal',
-    class: 'text-center',
-    width: '8rem',
-  },
-  { text: 'Dataset', key: 'dataset', headerClass: 'font-normal' },
-  { text: 'NSE', key: 'nse', headerClass: 'font-normal', class: '', width: '5rem' },
-  { text: 'RMSE', key: 'rmse', headerClass: 'font-normal', class: '', width: '5rem' },
-  { text: 'Created At', key: 'createdAt', headerClass: 'font-normal', width: '10rem' },
-  {
-    text: 'Action',
-    key: 'action',
-    headerClass: 'font-normal',
-    class: 'text-center',
-    width: '5rem',
-  },
-]
+const simulationHistoryTableHeaders = SIMULATION_TABLE_HEADERS
 
 const simulationHistoryTableData = [
   {
@@ -198,23 +155,7 @@ const simulationHistoryTableData = [
 ]
 
 const getStatusVariant = (status: string) => {
-  const statusMap: Record<
-    string,
-    | 'success'
-    | 'warning'
-    | 'danger'
-    | 'info'
-    | 'primary'
-    | 'secondary'
-    | 'accent'
-    | 'category-1'
-    | 'category-2'
-    | 'category-3'
-    | 'category-4'
-    | 'category-5'
-    | 'category-6'
-    | 'category-7'
-  > = {
+  const statusMap: Record<string, variant> = {
     completed: 'accent',
     running: 'category-1',
     pending: 'warning',
@@ -248,21 +189,7 @@ const getTypeVariant = (status: string) => {
   return statusMap[status] || 'secondary'
 }
 
-const structureTableHeaders = [
-  { text: 'NAME', key: 'name', headerClass: 'font-normal text-xs text-gray-500' },
-  { text: 'TYPE', key: 'type', headerClass: 'font-normal text-xs text-gray-500', width: '8rem' },
-  {
-    text: 'STATUS',
-    key: 'status',
-    headerClass: 'font-normal text-xs text-gray-500',
-    width: '10rem',
-  },
-  { text: 'METHOD', key: 'method', headerClass: 'font-normal text-xs text-gray-500' },
-  { text: 'NSE', key: 'nse', headerClass: 'font-normal text-xs text-gray-500', width: '6rem' },
-  { text: 'RMSE', key: 'rmse', headerClass: 'font-normal text-xs text-gray-500', width: '6rem' },
-  { text: 'DATE', key: 'date', headerClass: 'font-normal text-xs text-gray-500', width: '10rem' },
-  { text: '', key: 'action', headerClass: 'font-normal', width: '4rem' },
-]
+const structureTableHeaders = STRUCTURE_TABLE_HEADERS
 
 const projectStructureData = ref([
   {
@@ -413,7 +340,7 @@ const toggleNode = (nodeId: string) => {
 }
 
 const getStructureTypeBadge = (type: string) => {
-  const map: Record<string, string> = {
+  const map: Record<string, variant> = {
     project: 'category-2',
     simulation: 'category-1',
     calibration: 'category-7',
@@ -506,379 +433,383 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
   <div class="dashboard-content">
     <ProjectNavigation />
 
-    <PageHeader :title="project.name" page-title-class="gap-1">
-      <!-- Optional: extra metadata below the description -->
-      <template #meta>
-        <div class="flex flex-col gap-1 pl-[0.5]">
-          <div class="flex gap-3 items-center">
-            <div class="flex gap-1 items-center text-gray-500 font-light">
-              <BaseIcon name="location" :size="16" />
-              <p>{{ project.basins.name }}</p>
+    <template v-if="project">
+      <PageHeader :title="project.name" page-title-class="gap-1">
+        <!-- Optional: extra metadata below the description -->
+        <template #meta>
+          <div class="flex flex-col gap-1 pl-[0.5]">
+            <div class="flex gap-3 items-center">
+              <div class="flex gap-1 items-center text-gray-500 font-light">
+                <BaseIcon name="location" :size="16" />
+                <p>{{ project.basin.name }}</p>
+              </div>
+              <div class="flex gap-1 items-center text-gray-500 font-light">
+                <BaseIcon name="layer" :size="16" />
+                <p>{{ project.resolution }}</p>
+              </div>
+              <div class="flex gap-1 items-center text-gray-500 font-light">
+                <BaseIcon name="pulse" :size="16" />
+                <p>{{ project.methods.join(', ') }}</p>
+              </div>
             </div>
-            <div class="flex gap-1 items-center text-gray-500 font-light">
-              <BaseIcon name="layer" :size="16" />
-              <p>{{ project.resolution }}</p>
+            <div v-if="project.dataset" class="flex gap-3 items-center">
+              <div class="flex gap-1 items-center text-gray-500 font-light">
+                <BaseIcon name="database" :size="16" />
+                <p>{{ project.dataset.name }}</p>
+              </div>
+              <div class="flex gap-1 items-center text-gray-500 font-light">
+                <BaseIcon name="calendar" :size="16" />
+                <p>{{ project.dataset.startDate }} - {{ project.dataset.endDate }}</p>
+              </div>
             </div>
-            <div class="flex gap-1 items-center text-gray-500 font-light">
-              <BaseIcon name="pulse" :size="16" />
-              <p>{{ project.method.join(', ') }}</p>
+            <div class="flex gap-3 items-center">
+              <BaseBadge
+                v-if="project.status === 'ready'"
+                :text="project.status"
+                :variant="project.status === 'ready' ? 'success' : 'warning'"
+              />
+              <BaseBadge v-if="project.isScenario" :text="'Scenarios\' Project'" variant="info" />
+              <p class="font-light text-gray-500">
+                Last Simulation :
+                <span class="font-normal">{{ project.lastSimulationRun || '-' }}</span>
+              </p>
             </div>
           </div>
-          <div class="flex gap-3 items-center">
-            <div class="flex gap-1 items-center text-gray-500 font-light">
-              <BaseIcon name="database" :size="16" />
-              <p>{{ project.dataset.name }}</p>
-            </div>
-            <div class="flex gap-1 items-center text-gray-500 font-light">
-              <BaseIcon name="calendar" :size="16" />
-              <p>{{ project.dataset.startDate }} - {{ project.dataset.endDate }}</p>
-            </div>
-          </div>
-          <div class="flex gap-3 items-center">
-            <BaseBadge
-              v-if="project.status === 'ready'"
-              :text="project.status"
-              :variant="project.status === 'active' ? 'success' : 'warning'"
-            />
-            <BaseBadge v-if="project.isScenarios" :text="'Scenarios\' Project'" variant="info" />
-            <p class="font-light text-gray-500">
-              Created at : <span class="font-normal">{{ project.createdAt }}</span>
-            </p>
-          </div>
+        </template>
+
+        <!-- Actions slot -->
+        <template #actions>
+          <BaseButton
+            label="Run Simulation"
+            icon="play"
+            color="primary"
+            size="sm"
+            icon-position="start"
+            class-name="gap-1"
+          />
+
+          <BaseButton
+            v-for="(button, index) in buttonGroup"
+            :key="index"
+            v-bind="button"
+            :as-link="button.asLink"
+            :to="button.to"
+          />
+        </template>
+      </PageHeader>
+
+      <!-- Section : Summary Widget  -->
+      <section class="grid grid-cols-5 gap-2">
+        <SummaryWidgetCard title="Total Simulation" variant="accent">
+          <template #value>
+            <div>{{ projectSummary.totalSimulation }}</div>
+          </template>
+        </SummaryWidgetCard>
+        <SummaryWidgetCard title="Total Calibration" variant="accent">
+          <template #value>
+            <div>{{ projectSummary.totalCalibration }}</div>
+          </template>
+        </SummaryWidgetCard>
+        <SummaryWidgetCard title="Total Scenario" variant="accent">
+          <template #value>
+            <div>{{ projectSummary.totalScenario }}</div>
+          </template>
+        </SummaryWidgetCard>
+        <SummaryWidgetCard title="Best Nse Score" variant="accent" icon="chart-bar-big-col">
+          <template #value>
+            <div>{{ projectSummary.bestNSEScore }}</div>
+          </template>
+        </SummaryWidgetCard>
+        <SummaryWidgetCard title="Latest Simulation At" variant="accent" icon="calendar">
+          <template #value>
+            <div>{{ projectSummary.latestSimulationAt }}</div>
+          </template>
+        </SummaryWidgetCard>
+      </section>
+
+      <!-- Section : NSE & RSR Trend -->
+      <section class="card p-4">
+        <div class="flex items-center gap-2 mb-2">
+          <BaseIcon name="trending-up" :size="16" class="text-primary" />
+          <p class="text-sm font-semibold text-gray-700">NSE Score Trends</p>
         </div>
-      </template>
+      </section>
 
-      <!-- Actions slot -->
-      <template #actions>
-        <BaseButton
-          label="Run Simulation"
-          icon="play"
-          color="primary"
-          size="sm"
-          icon-position="start"
-          class-name="gap-1"
-        />
-
-        <BaseButton
-          v-for="(button, index) in buttonGroup"
-          :key="index"
-          v-bind="button"
-          :as-link="button.asLink"
-          :to="button.to"
-        />
-      </template>
-    </PageHeader>
-
-    <!-- Section : Summary Widget  -->
-    <section class="grid grid-cols-5 gap-2">
-      <SummaryWidgetCard title="Total Simulation" variant="accent">
-        <template #value>
-          <div>{{ projectSummary.totalSimulation }}</div>
-        </template>
-      </SummaryWidgetCard>
-      <SummaryWidgetCard title="Total Calibration" variant="accent">
-        <template #value>
-          <div>{{ projectSummary.totalCalibration }}</div>
-        </template>
-      </SummaryWidgetCard>
-      <SummaryWidgetCard title="Total Scenario" variant="accent" icon="">
-        <template #value>
-          <div>{{ projectSummary.totalScenario }}</div>
-        </template>
-      </SummaryWidgetCard>
-      <SummaryWidgetCard title="Best Nse Score" variant="accent" icon="chart-line">
-        <template #value>
-          <div>{{ projectSummary.bestNSEScore }}</div>
-        </template>
-      </SummaryWidgetCard>
-      <SummaryWidgetCard title="Latest Simulation At" variant="accent" icon="calendar">
-        <template #value>
-          <div>{{ projectSummary.latestSimulationAt }}</div>
-        </template>
-      </SummaryWidgetCard>
-    </section>
-
-    <!-- Section : NSE & RSR Trend -->
-    <section class="card p-4">
-      <div class="flex items-center gap-2 mb-2">
-        <BaseIcon name="trending-up" :size="16" class="text-primary" />
-        <p class="text-sm font-semibold text-gray-700">NSE Score Trends</p>
-      </div>
-    </section>
-
-    <!-- Section : History -->
-    <section>
-      <Card>
-        <template #body>
-          <div class="px-5 pt-3 pb-5">
-            <Tabs :tabs="tabs" v-model="activeTab" />
-            <div class="mt-6">
-              <div v-if="activeTab === 'project-structure'">
-                <!-- Content for Project Structure -->
-                <DataTable :headers="structureTableHeaders" :data="flattenedStructure">
-                  <template #cell-name="{ row }">
-                    <div
-                      class="flex items-center gap-2"
-                      :style="{ paddingLeft: `${row._level * 1.5}rem` }"
-                    >
-                      <!-- Expand/Collapse Toggle -->
-                      <button
-                        v-if="row.children && row.children.length"
-                        @click="toggleNode(row.id)"
-                        class="text-gray-400 hover:text-gray-600 focus:outline-none w-4 flex justify-center"
+      <!-- Section : History -->
+      <section>
+        <Card>
+          <template #body>
+            <div class="px-5 pt-3 pb-5">
+              <Tabs :tabs="tabs" v-model="activeTab" />
+              <div class="mt-6">
+                <div v-if="activeTab === 'project-structure'">
+                  <!-- Content for Project Structure -->
+                  <DataTable :headers="structureTableHeaders" :data="flattenedStructure">
+                    <template #cell-name="{ row }">
+                      <div
+                        class="flex items-center gap-2"
+                        :style="{ paddingLeft: `${row._level * 1.5}rem` }"
                       >
+                        <!-- Expand/Collapse Toggle -->
+                        <button
+                          v-if="row.children && row.children.length"
+                          @click="toggleNode(row.id)"
+                          class="text-gray-400 hover:text-gray-600 focus:outline-none w-4 flex justify-center"
+                        >
+                          <BaseIcon
+                            :name="row._expanded ? 'chevron-right' : 'chevron-right'"
+                            :size="14"
+                            :class="row._expanded ? 'transform rotate-90' : ''"
+                            class="transition-transform duration-200"
+                          />
+                        </button>
+                        <div v-else class="w-4"></div>
+
+                        <!-- Icon -->
                         <BaseIcon
-                          :name="row._expanded ? 'chevron-right' : 'chevron-right'"
-                          :size="14"
-                          :class="row._expanded ? 'transform rotate-90' : ''"
-                          class="transition-transform duration-200"
+                          :name="getStructureTypeIcon(row.type).name"
+                          :size="16"
+                          :class="getStructureTypeIcon(row.type).class"
                         />
-                      </button>
-                      <div v-else class="w-4"></div>
 
-                      <!-- Icon -->
-                      <BaseIcon
-                        :name="getStructureTypeIcon(row.type).name"
-                        :size="16"
-                        :class="getStructureTypeIcon(row.type).class"
-                      />
+                        <!-- Name -->
+                        <span class="font-medium text-gray-700 text-sm">{{ row.name }}</span>
+                      </div>
+                    </template>
 
-                      <!-- Name -->
-                      <span class="font-medium text-gray-700 text-sm">{{ row.name }}</span>
-                    </div>
-                  </template>
-
-                  <template #cell-type="{ row }">
-                    <BaseBadge
-                      :variant="getStructureTypeBadge(row.type)"
-                      :text="row.type.charAt(0).toUpperCase() + row.type.slice(1)"
-                      class="font-normal"
-                    />
-                  </template>
-
-                  <template #cell-status="{ row }">
-                    <div v-if="row.status" class="flex items-center gap-1.5">
-                      <BaseIcon
-                        v-if="row.status === 'completed'"
-                        name="check"
-                        :size="14"
-                        class="text-success"
-                      />
-                      <BaseIcon
-                        v-else-if="row.status === 'running'"
-                        name="pulse"
-                        :size="14"
-                        class="text-primary"
-                      />
-                      <BaseIcon
-                        v-else-if="row.status === 'pending'"
-                        name="clock"
-                        :size="14"
-                        class="text-warning"
-                      />
+                    <template #cell-type="{ row }">
                       <BaseBadge
-                        :variant="getStatusVariant(row.status)"
-                        :text="row.status"
-                        class="bg-opacity-20"
+                        :variant="getStructureTypeBadge(row.type)"
+                        :text="row.type.charAt(0).toUpperCase() + row.type.slice(1)"
+                        class="font-normal"
                       />
-                    </div>
-                    <span v-else class="text-gray-400">-</span>
-                  </template>
+                    </template>
 
-                  <template #cell-method="{ row }">
-                    <span class="text-sm text-gray-600">{{ row.method || '-' }}</span>
-                  </template>
+                    <template #cell-status="{ row }">
+                      <div v-if="row.status" class="flex items-center gap-1.5">
+                        <BaseIcon
+                          v-if="row.status === 'completed'"
+                          name="check"
+                          :size="14"
+                          class="text-success"
+                        />
+                        <BaseIcon
+                          v-else-if="row.status === 'running'"
+                          name="pulse"
+                          :size="14"
+                          class="text-primary"
+                        />
+                        <BaseIcon
+                          v-else-if="row.status === 'pending'"
+                          name="clock-dashed"
+                          :size="14"
+                          class="text-warning"
+                        />
+                        <BaseBadge
+                          :variant="getStatusVariant(row.status)"
+                          :text="row.status"
+                          class="bg-opacity-20"
+                        />
+                      </div>
+                      <span v-else class="text-gray-400">-</span>
+                    </template>
 
-                  <template #cell-nse="{ row }">
-                    <span
-                      :class="
-                        row.nse ? 'text-category-2 font-medium' : 'text-category-2 font-medium'
-                      "
-                    >
-                      {{ row.nse || '-' }}
-                    </span>
-                  </template>
+                    <template #cell-method="{ row }">
+                      <span class="text-sm text-gray-600">{{ row.method || '-' }}</span>
+                    </template>
 
-                  <template #cell-rmse="{ row }">
-                    <span class="text-sm text-gray-600">{{ row.rmse || '-' }}</span>
-                  </template>
+                    <template #cell-nse="{ row }">
+                      <span
+                        :class="
+                          row.nse ? 'text-category-2 font-medium' : 'text-category-2 font-medium'
+                        "
+                      >
+                        {{ row.nse || '-' }}
+                      </span>
+                    </template>
 
-                  <template #cell-date="{ row }">
-                    <span class="text-sm text-gray-500">{{ row.date || '-' }}</span>
-                  </template>
+                    <template #cell-rmse="{ row }">
+                      <span class="text-sm text-gray-600">{{ row.rmse || '-' }}</span>
+                    </template>
 
-                  <template #cell-action="{ row }">
-                    <div
-                      class="flex gap-1 items-center justify-center"
-                      v-if="row.type === 'simulation'"
-                    >
-                      <button class="text-gray-400 hover:text-gray-600 transition-colors">
-                        <BaseIcon name="eye" :size="16" />
-                      </button>
-                    </div>
-                  </template>
-                </DataTable>
-              </div>
-              <div v-else-if="activeTab === 'simulation-history'">
-                <!-- Content for Simulation History -->
-                <DataTable
-                  :headers="simulationHistoryTableHeaders"
-                  :data="simulationHistoryTableData"
-                  show-pagination
-                  :current-page="1"
-                  :total-pages="6"
-                  :items-per-page="10"
-                  :total-items="50"
-                >
-                  <template #cell-type="{ row }">
-                    <BaseBadge :variant="getTypeVariant(row.type)" :text="row.type" />
-                  </template>
+                    <template #cell-date="{ row }">
+                      <span class="text-sm text-gray-500">{{ row.date || '-' }}</span>
+                    </template>
 
-                  <template #cell-calibration="{ row }">
-                    <p>{{ row.calibration || '—' }}</p>
-                  </template>
-
-                  <template #cell-status="{ row }">
-                    <BaseBadge :variant="getStatusVariant(row.status)" :text="row.status" />
-                  </template>
-
-                  <template #cell-dataset="{ row }">
-                    <p class="text-xs">{{ row.dataset }}</p>
-                  </template>
-
-                  <template #cell-nse="{ row }">
-                    <p>{{ row.nse || '—' }}</p>
-                  </template>
-
-                  <template #cell-rmse="{ row }">
-                    <p>{{ row.rmse || '—' }}</p>
-                  </template>
-
-                  <template #cell-createdAt="{ row }">
-                    <p class="text-xs">{{ row.createdAt }}</p>
-                  </template>
-
-                  <template #cell-action="{ row }">
-                    <div class="flex gap-1 items-center justify-center">
-                      <BaseButton
-                        color="accent"
-                        icon="eye"
-                        :icon-size="{ width: 17, height: 20 }"
-                        class-name="rounded-full px-1.5 py-1 h-fit"
-                        title="View"
-                      />
-                    </div>
-                  </template>
-                </DataTable>
-              </div>
-              <div v-else-if="activeTab === 'scenario-projects'">
-                <!-- Content for Scenario Projects -->
-                <div class="flex justify-between items-center mb-3">
-                  <p class="text-sm font-light text-secondary">
-                    Scenario projects derived from this baseline
-                  </p>
-                  <BaseButton
-                    label="New Scenario"
-                    icon="plus"
-                    color="accent"
-                    size="sm"
-                    icon-position="start"
-                    class-name="gap-1"
-                    :asLink="true"
-                    :to="`/projects/${project.id}/scenarios/create`"
-                  />
+                    <template #cell-action="{ row }">
+                      <div
+                        class="flex gap-1 items-center justify-center"
+                        v-if="row.type === 'simulation'"
+                      >
+                        <button class="text-gray-400 hover:text-gray-600 transition-colors">
+                          <BaseIcon name="eye" :size="16" />
+                        </button>
+                      </div>
+                    </template>
+                  </DataTable>
                 </div>
-                <div class="grid grid-cols-4 gap-2">
-                  <div class="border-1 border-gray-300 rounded-xl p-4 hover:border-primary">
-                    <div class="flex justify-between mb-2">
-                      <div class="flex flex-col gap-1">
-                        <p>Project Scenario 1</p>
-                        <p class="font-light text-xs">From: {{ project.name }}</p>
+                <div v-else-if="activeTab === 'simulation-history'">
+                  <!-- Content for Simulation History -->
+                  <DataTable
+                    :headers="simulationHistoryTableHeaders"
+                    :data="simulationHistoryTableData"
+                    show-pagination
+                    :current-page="1"
+                    :total-pages="6"
+                    :items-per-page="10"
+                    :total-items="50"
+                  >
+                    <template #cell-type="{ row }">
+                      <BaseBadge :variant="getTypeVariant(row.type)" :text="row.type" />
+                    </template>
+
+                    <template #cell-calibration="{ row }">
+                      <p>{{ row.calibration || '—' }}</p>
+                    </template>
+
+                    <template #cell-status="{ row }">
+                      <BaseBadge :variant="getStatusVariant(row.status)" :text="row.status" />
+                    </template>
+
+                    <template #cell-dataset="{ row }">
+                      <p class="text-xs">{{ row.dataset }}</p>
+                    </template>
+
+                    <template #cell-nse="{ row }">
+                      <p>{{ row.nse || '—' }}</p>
+                    </template>
+
+                    <template #cell-rmse="{ row }">
+                      <p>{{ row.rmse || '—' }}</p>
+                    </template>
+
+                    <template #cell-createdAt="{ row }">
+                      <p class="text-xs">{{ row.createdAt }}</p>
+                    </template>
+
+                    <template #cell-action="{ row }">
+                      <div class="flex gap-1 items-center justify-center">
+                        <BaseButton
+                          color="accent"
+                          icon="eye"
+                          :icon-size="{ width: 17, height: 20 }"
+                          class-name="rounded-full px-1.5 py-1 h-fit"
+                          title="View"
+                        />
                       </div>
-                      <BaseBadge variant="warning" text="Running" class-name="h-fit" />
-                    </div>
-                    <div class="grid grid-cols-4 gap-2 mb-5">
-                      <div class="colspan-1">
-                        <p class="text-xs font-light text-secondary mb-1">Calibration</p>
-                        <p class="text-sm font-semibold">1</p>
+                    </template>
+                  </DataTable>
+                </div>
+                <div v-else-if="activeTab === 'scenario-projects'">
+                  <!-- Content for Scenario Projects -->
+                  <div class="flex justify-between items-center mb-3">
+                    <p class="text-sm font-light text-secondary">
+                      Scenario projects derived from this baseline
+                    </p>
+                    <BaseButton
+                      label="New Scenario"
+                      icon="plus"
+                      color="accent"
+                      size="sm"
+                      icon-position="start"
+                      class-name="gap-1"
+                      :asLink="true"
+                      :to="`/projects/${project.uid}/scenarios/create`"
+                    />
+                  </div>
+                  <div class="grid grid-cols-4 gap-2">
+                    <div class="border-1 border-gray-300 rounded-xl p-4 hover:border-primary">
+                      <div class="flex justify-between mb-2">
+                        <div class="flex flex-col gap-1">
+                          <p>Project Scenario 1</p>
+                          <p class="font-light text-xs">From: {{ project.name }}</p>
+                        </div>
+                        <BaseBadge variant="warning" text="Running" class-name="h-fit" />
                       </div>
-                      <div class="colspan-1">
-                        <p class="text-xs font-light text-secondary mb-1">Simulations</p>
-                        <p class="text-sm font-semibold">2</p>
+                      <div class="grid grid-cols-4 gap-2 mb-5">
+                        <div class="colspan-1">
+                          <p class="text-xs font-light text-secondary mb-1">Calibration</p>
+                          <p class="text-sm font-semibold">1</p>
+                        </div>
+                        <div class="colspan-1">
+                          <p class="text-xs font-light text-secondary mb-1">Simulations</p>
+                          <p class="text-sm font-semibold">2</p>
+                        </div>
+                        <div class="colspan-1">
+                          <p class="text-xs font-light text-secondary mb-1">Best Nse</p>
+                          <p class="text-sm font-semibold text-primary">0.52</p>
+                        </div>
                       </div>
-                      <div class="colspan-1">
-                        <p class="text-xs font-light text-secondary mb-1">Best Nse</p>
-                        <p class="text-sm font-semibold text-primary">0.52</p>
+                      <div class="flex justify-center items-center gap-2">
+                        <BaseButton
+                          label="Open"
+                          icon="eye"
+                          color="outline-secondary"
+                          size="sm"
+                          class-name="gap-1 w-full h-fit py-1 text-gray-400 border-gray-400 hover:text-white"
+                          :icon-size="{ width: 20, height: 20 }"
+                        />
+                        <BaseButton
+                          label="Compare"
+                          icon="compare"
+                          color="outline-secondary"
+                          size="sm"
+                          class-name="gap-1 w-full h-fit py-1 text-gray-400 border-gray-400 hover:text-white"
+                          :icon-size="{ width: 20, height: 20 }"
+                        />
                       </div>
-                    </div>
-                    <div class="flex justify-center items-center gap-2">
-                      <BaseButton
-                        label="Open"
-                        icon="eye"
-                        color="outline-secondary"
-                        size="sm"
-                        class-name="gap-1 w-full h-fit py-1 text-gray-400 border-gray-400 hover:text-white"
-                        :icon-size="{ width: 20, height: 20 }"
-                      />
-                      <BaseButton
-                        label="Compare"
-                        icon="compare"
-                        color="outline-secondary"
-                        size="sm"
-                        class-name="gap-1 w-full h-fit py-1 text-gray-400 border-gray-400 hover:text-white"
-                        :icon-size="{ width: 20, height: 20 }"
-                      />
                     </div>
                   </div>
                 </div>
-              </div>
-              <div v-else-if="activeTab === 'recent-activity'">
-                <!-- Content for Recent Activity -->
-                <div
-                  v-if="recentActivity.length === 0"
-                  class="text-gray-400 text-sm py-6 text-center"
-                >
-                  No activity yet.
-                </div>
-                <ul v-else class="relative">
-                  <li
-                    v-for="(item, idx) in recentActivity"
-                    :key="item.id"
-                    class="flex items-start gap-4 py-3.5"
-                    :class="idx < recentActivity.length - 1 ? 'border-b border-gray-100' : ''"
+                <div v-else-if="activeTab === 'recent-activity'">
+                  <!-- Content for Recent Activity -->
+                  <div
+                    v-if="recentActivity.length === 0"
+                    class="text-gray-400 text-sm py-6 text-center"
                   >
-                    <!-- Icon bubble -->
-                    <div
-                      :class="[
-                        'flex-shrink-0 w-8 h-8 rounded-full border flex items-center justify-center mt-0.5',
-                        getActivityIconDef(item).bg,
-                      ]"
+                    No activity yet.
+                  </div>
+                  <ul v-else class="relative">
+                    <li
+                      v-for="(item, idx) in recentActivity"
+                      :key="item.id"
+                      class="flex items-start gap-4 py-3.5"
+                      :class="idx < recentActivity.length - 1 ? 'border-b border-gray-100' : ''"
                     >
-                      <BaseIcon
-                        :name="getActivityIconDef(item).name"
-                        :size="15"
-                        :class="getActivityIconDef(item).icon"
-                      />
-                    </div>
+                      <!-- Icon bubble -->
+                      <div
+                        :class="[
+                          'flex-shrink-0 w-8 h-8 rounded-full border flex items-center justify-center mt-0.5',
+                          getActivityIconDef(item).bg,
+                        ]"
+                      >
+                        <BaseIcon
+                          :name="getActivityIconDef(item).name"
+                          :size="15"
+                          :class="getActivityIconDef(item).icon"
+                        />
+                      </div>
 
-                    <!-- Text -->
-                    <div class="flex-1 min-w-0">
-                      <p class="text-sm text-gray-800">
-                        {{ getActivityLabel(item) }}
-                      </p>
-                    </div>
+                      <!-- Text -->
+                      <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-800">
+                          {{ getActivityLabel(item) }}
+                        </p>
+                      </div>
 
-                    <!-- Date -->
-                    <span class="flex-shrink-0 text-xs text-gray-400 mt-0.5">
-                      {{ item.date || '—' }}
-                    </span>
-                  </li>
-                </ul>
+                      <!-- Date -->
+                      <span class="flex-shrink-0 text-xs text-gray-400 mt-0.5">
+                        {{ item.date || '—' }}
+                      </span>
+                    </li>
+                  </ul>
+                </div>
               </div>
             </div>
-          </div>
-        </template>
-      </Card>
-    </section>
+          </template>
+        </Card>
+      </section>
+    </template>
+    <div v-else-if="isLoading" class="p-8 text-center text-gray-500">Loading project...</div>
   </div>
 </template>

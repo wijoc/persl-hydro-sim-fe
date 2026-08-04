@@ -2,7 +2,26 @@
 import { computed } from 'vue'
 
 interface Props {
-  variant?: 'success' | 'warning' | 'danger' | 'info' | 'primary' | 'secondary' | 'accent'
+  variant?:
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | 'primary'
+    | 'secondary'
+    | 'accent'
+    | 'queue'
+    | 'validation'
+    | 'review'
+    | 'draft'
+    | 'archived'
+    | 'category-1'
+    | 'category-2'
+    | 'category-3'
+    | 'category-4'
+    | 'category-5'
+    | 'category-6'
+    | 'category-7'
   text?: string
   className?: string
 }

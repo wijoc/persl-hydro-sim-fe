@@ -4,7 +4,7 @@ import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 
 interface Props {
   label?: string
-  type: 'button' | 'reset' | 'submit'
+  type?: 'button' | 'reset' | 'submit'
   attributes?: object
   size?: 'sm' | 'md' | 'lg' | null
   className?: string

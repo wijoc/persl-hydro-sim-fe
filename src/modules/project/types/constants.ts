@@ -46,3 +46,50 @@ export const PROJECT_TABLE_HEADERS: TableHeader[] = [
   { text: 'Last Run', key: 'lastRun' },
   { text: 'Action', key: 'action' },
 ]
+
+export const SIMULATION_TABLE_HEADERS: TableHeader[] = [
+  { text: 'Simulation Name', key: 'name', headerClass: 'font-normal' },
+  { text: 'Type', key: 'type', headerClass: 'font-normal', class: '', width: '7rem' },
+  {
+    text: 'Calibration',
+    key: 'calibration',
+    headerClass: 'font-normal',
+    class: '',
+    width: '8rem',
+  },
+  { text: 'Method', key: 'method', headerClass: 'font-normal' },
+  {
+    text: 'Status',
+    key: 'status',
+    headerClass: 'font-normal',
+    class: 'text-center',
+    width: '8rem',
+  },
+  { text: 'Dataset', key: 'dataset', headerClass: 'font-normal' },
+  { text: 'NSE', key: 'nse', headerClass: 'font-normal', class: '', width: '5rem' },
+  { text: 'RMSE', key: 'rmse', headerClass: 'font-normal', class: '', width: '5rem' },
+  { text: 'Created At', key: 'createdAt', headerClass: 'font-normal', width: '10rem' },
+  {
+    text: 'Action',
+    key: 'action',
+    headerClass: 'font-normal',
+    class: 'text-center',
+    width: '5rem',
+  },
+]
+
+export const STRUCTURE_TABLE_HEADERS = [
+  { text: 'NAME', key: 'name', headerClass: 'font-normal text-xs text-gray-500' },
+  { text: 'TYPE', key: 'type', headerClass: 'font-normal text-xs text-gray-500', width: '8rem' },
+  {
+    text: 'STATUS',
+    key: 'status',
+    headerClass: 'font-normal text-xs text-gray-500',
+    width: '10rem',
+  },
+  { text: 'METHOD', key: 'method', headerClass: 'font-normal text-xs text-gray-500' },
+  { text: 'NSE', key: 'nse', headerClass: 'font-normal text-xs text-gray-500', width: '6rem' },
+  { text: 'RMSE', key: 'rmse', headerClass: 'font-normal text-xs text-gray-500', width: '6rem' },
+  { text: 'DATE', key: 'date', headerClass: 'font-normal text-xs text-gray-500', width: '10rem' },
+  { text: '', key: 'action', headerClass: 'font-normal', width: '4rem' },
+]

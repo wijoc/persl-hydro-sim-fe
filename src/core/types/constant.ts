@@ -1,12 +1,50 @@
+export type color =
+  | 'primary'
+  | 'secondary'
+  | 'danger'
+  | 'warning'
+  | 'info'
+  | 'success'
+  | 'accent'
+  | 'muted'
+  | 'outline-primary'
+  | 'outline-secondary'
+  | 'outline-danger'
+  | 'outline-warning'
+  | 'outline-info'
+  | 'outline-success'
+
+export type variant =
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'primary'
+  | 'secondary'
+  | 'accent'
+  | 'queue'
+  | 'validation'
+  | 'review'
+  | 'draft'
+  | 'archived'
+  | 'category-1'
+  | 'category-2'
+  | 'category-3'
+  | 'category-4'
+  | 'category-5'
+  | 'category-6'
+  | 'category-7'
+
 export interface ButtonGroupItem {
   label: string
-  color: string
-  size: string
+  color: color | null
+  size: 'sm' | 'md' | 'lg' | null
   icon: string
-  iconPosition: string
-  type: string
+  iconPosition: 'start' | 'end' | null
+  type: 'button' | 'reset' | 'submit'
   asLink: boolean
   to: string
+  className?: string
 }
 
 export interface TableHeader {

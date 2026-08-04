@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
+import type { IconName } from '@/core/icons'
 
 type ColorKey =
   | 'primary'
@@ -25,16 +26,7 @@ type Variant =
 
 interface Props {
   title: string
-  icon?:
-    | 'plus'
-    | 'show'
-    | 'search'
-    | 'edit'
-    | 'delete'
-    | 'location'
-    | 'project'
-    | 'horizontal-distribute-center'
-    | 'water'
+  icon?: IconName
   variant?: Variant
   /** Background color for the icon section. Ignored if icon is not provided. */
   iconColor?: ColorKey

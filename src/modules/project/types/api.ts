@@ -1,4 +1,8 @@
-import type { ProjectStatus, ProjectOverview, ProjectParameters } from '@/modules/project/types/project'
+import type {
+  ProjectStatus,
+  ProjectOverview,
+  ProjectParameters,
+} from '@/modules/project/types/project'
 import type { MetaResponse, SuccessResponse, SelectOption } from '@/core/types/api_common'
 import { PROJECT_ENDPOINTS } from '@/api/endpoints'
 import { api as apiConfig } from '@/api/config'
@@ -47,6 +51,12 @@ export interface ProjectDetailResponse {
   resolution: OutputResolution
   methods: Methods[]
   status: ProjectStatus
+  dataset?: {
+    uid: string
+    name: string
+    startDate: string
+    endDate: string
+  }
   lastSimulationRun: string
   parameters: ProjectParameters
 }
@@ -77,7 +87,7 @@ export interface ProjectCreateRequest {
   dataset?: string
 }
 
-export interface ProjectCreateResponse  {
+export interface ProjectCreateResponse {
   uid: string
   name: string
 }
@@ -87,7 +97,7 @@ export const fetchProjects = async (
     page: 1,
     limit: 10,
   },
-): Promise<[any[], MetaResponse | undefined]> {
+): Promise<[any[], MetaResponse | undefined]> => {
   const rawParams: Record<string, any> = {
     page: request.page,
     limit: request.limit,
@@ -133,14 +143,19 @@ export const fetchProjects = async (
 
 export const fetchProject = async (id: string): Promise<ProjectDetailResponse> => {
   const response = await apiConfig.get<SuccessResponse<ProjectDetailResponse>>(
-    PROJECT_ENDPOINTS.DETAIL(id)
+    PROJECT_ENDPOINTS.DETAIL(id),
   )
 
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
 }
 
-export const fetchCreateProject = async (request: ProjectCreateRequest): Promise<ProjectCreateResponse> => {
-  const response = await apiConfig.post<SuccessResponse<ProjectCreateResponse>>(PROJECT_ENDPOINTS.CREATE, request)
+export const fetchCreateProject = async (
+  request: ProjectCreateRequest,
+): Promise<ProjectCreateResponse> => {
+  const response = await apiConfig.post<SuccessResponse<ProjectCreateResponse>>(
+    PROJECT_ENDPOINTS.CREATE,
+    request,
+  )
 
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
 }

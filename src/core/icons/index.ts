@@ -45,6 +45,8 @@ import EyeClosedIcon from './EyeClosedIcon.vue'
 import JoystickButtonAltIcon from './JoystickButtonAltIcon.vue'
 import ChevronsLeftIcon from './ChevronsLeftIcon.vue'
 import ChevronsRightIcon from './ChevronsRightIcon.vue'
+import ChartBarBigColumnIcon from './ChartBarBigColumnIcon.vue'
+import ClockDashedIcon from './ClockDashedIcon.vue'
 
 export const icons = {
   analyze: AnalyzeIcon,
@@ -97,6 +99,8 @@ export const icons = {
   'eye-big': EyeBigIcon,
   'eye-closed': EyeClosedIcon,
   'joystick-button-alt': JoystickButtonAltIcon,
+  'chart-bar-big-col': ChartBarBigColumnIcon,
+  'clock-dashed': ClockDashedIcon,
 } as const
 
 export type IconName = keyof typeof icons
