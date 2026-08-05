@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ButtonGroupItem, variant } from '@/core/types/type_common'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { fetchProject } from '@/modules/project/types/api'
@@ -16,7 +17,6 @@ import {
   SIMULATION_TABLE_HEADERS,
   STRUCTURE_TABLE_HEADERS,
 } from '@/modules/project/types/constants'
-import type { ButtonGroupItem, variant } from '@/core/types/constant'
 
 interface props {
   title: string

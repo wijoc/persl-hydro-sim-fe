@@ -1,5 +1,6 @@
+import type { TableHeader } from '@/core/types/type_common'
 import type { SelectOption } from '@/core/types/api_common'
-import type { TableHeader } from '@/core/types/constant'
+
 import type { ProjectStatus } from './project'
 
 export type { TableHeader }

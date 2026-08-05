@@ -4,7 +4,7 @@ import BaseInput from '@/core/components/atoms/BaseInput.vue'
 
 interface Props {
   modelValue: string | number
-  type?: 'text' | 'password' | 'email' | 'number' | 'search' | 'tel' | 'url'
+  type?: 'text' | 'password' | 'email' | 'number' | 'search' | 'tel' | 'url' | 'month' | 'year'
   attributes?: object
   size?: 'sm' | 'md' | 'lg' | 'fit'
   inputClass?: string

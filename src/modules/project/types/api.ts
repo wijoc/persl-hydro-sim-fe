@@ -1,3 +1,4 @@
+import type { OutputResolution, Methods } from '@/core/types/constant'
 import type {
   ProjectStatus,
   ProjectOverview,
@@ -6,7 +7,7 @@ import type {
 import type { MetaResponse, SuccessResponse, SelectOption } from '@/core/types/api_common'
 import { PROJECT_ENDPOINTS } from '@/api/endpoints'
 import { api as apiConfig } from '@/api/config'
-import type { OutputResolution, Methods } from '@/core/types/type_common'
+
 import { mapToProjectOverview } from '@/modules/project/types/mapper'
 
 export interface ProjectOverviewRequest {

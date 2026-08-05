@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ButtonGroupItem } from '@/core/types/type_common'
 import { ref, computed, onMounted, watch } from 'vue'
 
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
@@ -9,8 +10,6 @@ import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidget
 import TableToolbar from '@/core/components/molecules/table/TableToolbar.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
-
-import type { ButtonGroupItem } from '@/core/types/constant'
 
 import {
   PROJECT_STATUS_OPTIONS,

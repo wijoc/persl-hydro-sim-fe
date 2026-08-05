@@ -3,7 +3,7 @@ import { computed } from 'vue'
 
 interface Props {
   modelValue: string
-  type?: 'text' | 'password' | 'email' | 'number' | 'search' | 'tel' | 'url'
+  type?: 'text' | 'password' | 'email' | 'number' | 'search' | 'tel' | 'url' | 'month' | 'year'
   attributes?: object
   size?: 'sm' | 'md' | 'lg' | 'fit'
   className?: string

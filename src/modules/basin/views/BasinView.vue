@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ButtonGroupItem, TableHeader, SummaryWidgetCardItem } from '@/core/types/type_common'
 import { ref, onMounted, watch } from 'vue'
 
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
@@ -13,7 +14,7 @@ import Swal from 'sweetalert2'
 
 import { fetchBasins, fetchDeleteBasin, type BasinOverviewRequest } from '@/modules/basin/types/api'
 import { BASIN_STATUS_OPTIONS, type BasinViewProps } from '@/modules/basin/types/constants'
-import type { ButtonGroupItem, TableHeader, SummaryWidgetCardItem } from '@/core/types/constant'
+
 import type { BasinStatus, BasinOverview } from '@/modules/basin/types/basin'
 import type { SelectOption } from '@/core/types/api_common'
 

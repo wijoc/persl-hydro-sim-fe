@@ -24,3 +24,11 @@ export const SOIL_TYPE_ENDPOINTS = {
 export const LAND_USAGE_ENDPOINTS = {
   LIST: `${API_VERSION}/land-usages`,
 }
+
+export const DATASET_ENDPOINTS = {
+  LIST: `${API_VERSION}/datasets`,
+  DETAIL: (id: string | number) => `${API_VERSION}/datasets/${id}`,
+  CREATE: `${API_VERSION}/datasets`,
+  UPDATE: (id: string | number) => `${API_VERSION}/datasets/${id}`,
+  DELETE: (id: string | number) => `${API_VERSION}/datasets/${id}`,
+}

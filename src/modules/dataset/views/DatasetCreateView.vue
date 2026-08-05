@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import type { EtSource } from '@/core/types/constant'
+import { ET_SOURCE, NORMALIZATION_MODE } from '@/core/types/constant'
+import { ref, computed, onMounted } from 'vue'
+import { useBasinStore } from '@/modules/basin/stores/BasinStore'
+import type { SelectOption } from '@/core/types/api_common'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
 import StepperIcon from '@/modules/basin/components/molecules/StepperIcon.vue'
@@ -9,26 +13,8 @@ import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import DatasetNavigation from '../componenets/organism/DatasetNavigation.vue'
 
-interface DatasetStep {
-  id: string | number
-  icon: string
-  text: string
-  size?: number
-  active?: boolean
-  completed?: boolean
-}
-
-interface DatasetForm {
-  name: string
-  basin: number | null
-  startDate: string
-  endDate: string
-  resolution: string
-  normalizationMode: string
-  etSource: string
-  file: File | null
-  fileName: string
-}
+import { DATASET_RESOLUTION_OPTIONS } from '@/modules/dataset/types/constants'
+import type { DatasetStep, DatasetForm } from '@/modules/dataset/types/dataset'
 
 const stepperList = ref<DatasetStep[]>([
   {
@@ -66,8 +52,7 @@ const formData = ref<DatasetForm>({
   resolution: 'daily',
   normalizationMode: 'manual',
   etSource: 'manual',
-  file: null as File | null,
-  fileName: '',
+  file: undefined,
 })
 
 const isDragging = ref(false)
@@ -90,7 +75,7 @@ const processFile = (file: File) => {
     return
   }
 
-  formData.value.csvFile = file
+  formData.value.file = file
 }
 
 const handleFileSelect = (event: Event) => {
@@ -130,20 +115,24 @@ const handleDrop = (event: DragEvent) => {
 }
 
 const removeFile = () => {
-  formData.value.csvFile = null
+  formData.value.file = undefined
 }
 
-const basinOptions = [
-  { value: 1, label: 'Citarum' },
-  { value: 2, label: 'Brantas' },
-  { value: 3, label: 'Bengawan Solo' },
-]
+const basinStore = useBasinStore()
+const basinOptions = computed<SelectOption<string>[]>(() => [
+  { label: 'Select Basin', value: null as any },
+  ...basinStore.options,
+])
 
-const resolutionOptions = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'biweekly', label: 'Biweekly' },
-  { value: 'monthly', label: 'Monthly' },
-]
+onMounted(async () => {
+  try {
+    await basinStore.getBasinOptions()
+  } catch (error) {
+    console.error('Failed to fetch basin options:', error)
+  }
+})
+
+const resolutionOptions = DATASET_RESOLUTION_OPTIONS
 
 const updateStepperState = () => {
   stepperList.value.forEach((step) => {
@@ -272,11 +261,11 @@ const submitForm = () => {
                 <div
                   class="border rounded-md p-4 cursor-pointer transition-colors"
                   :class="
-                    formData.etSource === 'manual'
+                    formData.etSource === ET_SOURCE.MANUAL
                       ? 'border-primary bg-primary/5'
                       : 'border-gray-200 hover:border-primary/50'
                   "
-                  @click="formData.etSource = 'manual'"
+                  @click="formData.etSource = ET_SOURCE.MANUAL"
                 >
                   <div class="font-semibold text-base mb-1">Manual</div>
                   <div class="text-sm text-gray-600">
@@ -287,15 +276,29 @@ const submitForm = () => {
                 <div
                   class="border rounded-md p-4 cursor-pointer transition-colors"
                   :class="
-                    formData.etSource === 'penman_mod'
+                    formData.etSource === ET_SOURCE.PENMAN_MOD
                       ? 'border-primary bg-primary/5'
                       : 'border-gray-200 hover:border-primary/50'
                   "
-                  @click="formData.etSource = 'penman_mod'"
+                  @click="formData.etSource = ET_SOURCE.PENMAN_MOD"
                 >
                   <div class="font-semibold text-base mb-1">Penman Mod</div>
                   <div class="text-sm text-gray-600">
                     Calculate Evapotranspiration automatically using the Penman Mod method.
+                  </div>
+                </div>
+                <div
+                  class="border rounded-md p-4 cursor-pointer transition-colors"
+                  :class="
+                    formData.etSource === ET_SOURCE.PENMAN_MONTITH
+                      ? 'border-primary bg-primary/5'
+                      : 'border-gray-200 hover:border-primary/50'
+                  "
+                  @click="formData.etSource = ET_SOURCE.PENMAN_MONTITH"
+                >
+                  <div class="font-semibold text-base mb-1">Penman Montith</div>
+                  <div class="text-sm text-gray-600">
+                    Calculate Evapotranspiration automatically using the Penman Montith method.
                   </div>
                 </div>
               </div>
@@ -307,11 +310,11 @@ const submitForm = () => {
                 <div
                   class="border rounded-md p-4 cursor-pointer transition-colors"
                   :class="
-                    formData.normalizationMode === 'manual'
+                    formData.normalizationMode === NORMALIZATION_MODE.MANUAL
                       ? 'border-primary bg-primary/5'
                       : 'border-gray-200 hover:border-primary/50'
                   "
-                  @click="formData.normalizationMode = 'manual'"
+                  @click="formData.normalizationMode = NORMALIZATION_MODE.MANUAL"
                 >
                   <div class="font-semibold text-base mb-1">Manual</div>
                   <div class="text-sm text-gray-600">
@@ -322,11 +325,11 @@ const submitForm = () => {
                 <div
                   class="border rounded-md p-4 cursor-pointer transition-colors"
                   :class="
-                    formData.normalizationMode === 'automatic'
+                    formData.normalizationMode === NORMALIZATION_MODE.AUTOMATIC
                       ? 'border-primary bg-primary/5'
                       : 'border-gray-200 hover:border-primary/50'
                   "
-                  @click="formData.normalizationMode = 'automatic'"
+                  @click="formData.normalizationMode = NORMALIZATION_MODE.AUTOMATIC"
                 >
                   <div class="font-semibold text-base mb-1">Automatic</div>
                   <div class="text-sm text-gray-600">
@@ -360,7 +363,7 @@ const submitForm = () => {
                   : 'border-gray-300 bg-white hover:bg-gray-50',
               ]"
             >
-              <BaseIcon name="upload" class="text-gray-400 mb-4" :size="48" />
+              <BaseIcon name="arrow-to-top" class="text-gray-400 mb-4" :size="48" />
 
               <div class="font-medium text-gray-900 text-lg mb-1">Upload CSV File</div>
 
@@ -400,7 +403,7 @@ const submitForm = () => {
 
             <!-- Resolution Check Info -->
             <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
-              <BaseIcon name="info" class="text-blue-500 mt-0.5" :size="20" />
+              <BaseIcon name="info-circle" class="text-blue-500 mt-0.5" :size="20" />
               <div>
                 <h4 class="font-semibold text-blue-800 text-sm mb-1">Resolution Check</h4>
                 <div class="text-sm text-blue-700">

@@ -47,6 +47,8 @@ import ChevronsLeftIcon from './ChevronsLeftIcon.vue'
 import ChevronsRightIcon from './ChevronsRightIcon.vue'
 import ChartBarBigColumnIcon from './ChartBarBigColumnIcon.vue'
 import ClockDashedIcon from './ClockDashedIcon.vue'
+import InfoCircleIcon from './InfoCircleIcon.vue'
+import ArrowToTopIcon from './ArrowToTopIcon.vue'
 
 export const icons = {
   analyze: AnalyzeIcon,
@@ -101,6 +103,8 @@ export const icons = {
   'joystick-button-alt': JoystickButtonAltIcon,
   'chart-bar-big-col': ChartBarBigColumnIcon,
   'clock-dashed': ClockDashedIcon,
+  'info-circle': InfoCircleIcon,
+  'arrow-to-top': ArrowToTopIcon,
 } as const
 
 export type IconName = keyof typeof icons
