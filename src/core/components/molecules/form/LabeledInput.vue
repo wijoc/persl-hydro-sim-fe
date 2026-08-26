@@ -34,9 +34,9 @@ const props = withDefaults(defineProps<Props>(), {
 
 const wrapperClasses = computed(() => {
   if (props.labelLayout === 'stacked') {
-    return `flex flex-col gap-2 ${props.wrapperClass}`
+    return `relative flex flex-col gap-2 ${props.wrapperClass}`
   }
-  return `flex gap-1 justify-between items-center ${props.wrapperClass}`
+  return `relative flex gap-1 justify-between items-center ${props.wrapperClass}`
 })
 const inputClasses = computed(
   () => `${props.inputClass} ${props.error || props.invalid ? 'invalid' : ''}`,
@@ -73,7 +73,7 @@ const handleInput = (value: string) => {
       v-bind="inputAttributes"
       @update:model-value="handleInput"
     />
-    <span v-if="error" class="text-xs text-destructive">{{ error }}</span>
-    <span v-else-if="hint" class="text-xs text-gray-400">{{ hint }}</span>
+    <span v-if="error" class="absolute -bottom-[18px] left-0 text-[11px] text-destructive leading-tight">{{ error }}</span>
+    <span v-else-if="hint" class="absolute -bottom-[18px] left-0 text-[11px] text-gray-400 leading-tight">{{ hint }}</span>
   </div>
 </template>
