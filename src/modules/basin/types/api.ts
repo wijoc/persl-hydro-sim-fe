@@ -88,8 +88,8 @@ export interface BasinCreateRequest {
   avgElevation: number
   slopePercentage: number
   polygons: [Coordinate]
-  soilTypes: [SoilType]
-  landUsages: [LandUsage]
+  soilTypes: [SoilTypeOption]
+  landUsages: [LandUsageOption]
   baseParameters: BasinParameters
   status?: BasinStatus
 }
