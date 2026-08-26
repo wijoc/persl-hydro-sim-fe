@@ -27,6 +27,10 @@ export interface DatasetOverviewResponse {
   }
   resolution: InputResolution
   status: DatasetStatus
+  basin: {
+    uid: string
+    name: string
+  } | null
 }
 
 export interface DatasetCreateRequest {
@@ -101,6 +105,8 @@ export const fetchCreateDataset = async (
       },
     },
   )
-  
-  return response.data?.data || (Array.isArray(response.data) ? (response.data as any) : ({} as any))
+
+  return (
+    response.data?.data || (Array.isArray(response.data) ? (response.data as any) : ({} as any))
+  )
 }

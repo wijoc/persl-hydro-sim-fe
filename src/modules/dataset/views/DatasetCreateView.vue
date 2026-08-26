@@ -2,6 +2,7 @@
 import type { EtSource } from '@/core/types/constant'
 import { ET_SOURCE, NORMALIZATION_MODE } from '@/core/types/constant'
 import { ref, computed, onMounted } from 'vue'
+import { useToast } from '@/core/composables/useToast'
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import type { SelectOption } from '@/core/types/api_common'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
@@ -15,6 +16,8 @@ import DatasetNavigation from '../componenets/organism/DatasetNavigation.vue'
 
 import { DATASET_RESOLUTION_OPTIONS } from '@/modules/dataset/types/constants'
 import type { DatasetStep, DatasetForm } from '@/modules/dataset/types/dataset'
+import { validators, validateForm } from '@/core/utils/validators'
+import type { ValidationRule } from '@/core/utils/validators'
 
 const stepperList = ref<DatasetStep[]>([
   {
@@ -134,6 +137,47 @@ onMounted(async () => {
 
 const resolutionOptions = DATASET_RESOLUTION_OPTIONS
 
+const errors = ref<Partial<Record<keyof DatasetForm, string>>>({})
+
+const validateStep = (step: number) => {
+  let schema: Partial<Record<keyof DatasetForm, ValidationRule[]>> = {}
+
+  if (step === 1) {
+    schema = {
+      name: [validators.required('Name is required')],
+      basin: [validators.required('Basin is required')],
+      resolution: [validators.required('Resolution is required')],
+      startDate: [validators.required('Start date is required')],
+      endDate: [validators.required('End date is required')],
+    }
+  } else if (step === 2) {
+    schema = {
+      etSource: [validators.required('ET Source is required')],
+      normalizationMode: [validators.required('Normalization Mode is required')],
+    }
+  }
+  // else if (step === 3) {
+  //   schema = {
+  //     file: [validators.required('File is required')],
+  //   }
+  // }
+
+  const { isValid, errors: formErrors } = validateForm(formData.value, schema)
+  errors.value = formErrors
+
+  let customValid = true
+  if (step === 1 && isValid) {
+    if (formData.value.startDate && formData.value.endDate) {
+      if (new Date(formData.value.startDate) > new Date(formData.value.endDate)) {
+        errors.value.endDate = 'End date must be after start date'
+        customValid = false
+      }
+    }
+  }
+
+  return isValid && customValid
+}
+
 const updateStepperState = () => {
   stepperList.value.forEach((step) => {
     step.active = step.id === currentStep.value
@@ -141,10 +185,20 @@ const updateStepperState = () => {
   })
 }
 
+const { addToast } = useToast()
+
+const showErrorToast = (message: string = 'Please fill in all required fields correctly') => {
+  addToast(message, 'danger')
+}
+
 const nextStep = () => {
-  if (currentStep.value < 3) {
-    currentStep.value++
-    updateStepperState()
+  if (validateStep(currentStep.value)) {
+    if (currentStep.value < 3) {
+      currentStep.value++
+      updateStepperState()
+    }
+  } else {
+    showErrorToast()
   }
 }
 
@@ -156,8 +210,12 @@ const prevStep = () => {
 }
 
 const submitForm = () => {
-  console.log('Submitting Form Data:', formData.value)
-  // TODO: Add actual API call here
+  if (validateStep(currentStep.value)) {
+    console.log('Submitting Form Data:', formData.value)
+    // TODO: Add actual API call here
+  } else {
+    showErrorToast()
+  }
 }
 </script>
 
@@ -210,6 +268,7 @@ const submitForm = () => {
               wrapper-class="w-full"
               input-class="w-full"
               v-model="formData.name"
+              :error="errors.name"
               required
             />
 
@@ -222,6 +281,7 @@ const submitForm = () => {
                 labelLayout="stacked"
                 wrapper-class="w-full"
                 input-class="w-full"
+                :error="errors.basin"
               />
 
               <LabeledSelect
@@ -232,6 +292,7 @@ const submitForm = () => {
                 labelLayout="stacked"
                 wrapper-class="w-full"
                 input-class="w-full"
+                :error="errors.resolution"
               />
             </div>
 
@@ -242,6 +303,7 @@ const submitForm = () => {
                 wrapper-class="w-full"
                 input-class="w-full"
                 v-model="formData.startDate"
+                :error="errors.startDate"
               />
               <LabeledInput
                 type="month"
@@ -249,13 +311,14 @@ const submitForm = () => {
                 wrapper-class="w-full"
                 input-class="w-full"
                 v-model="formData.endDate"
+                :error="errors.endDate"
               />
             </div>
           </div>
 
           <!-- Step 2: Configuration -->
           <div v-if="currentStep === 2" class="flex flex-col gap-5">
-            <div>
+            <div class="relative">
               <label class="text-sm font-medium text-gray-700 block mb-3">Select ET Source</label>
               <div class="flex flex-col gap-3">
                 <div
@@ -302,9 +365,15 @@ const submitForm = () => {
                   </div>
                 </div>
               </div>
+              <span
+                v-if="errors.etSource"
+                class="absolute -bottom-6 left-0 text-[11px] text-red-500 leading-tight"
+              >
+                {{ errors.etSource }}
+              </span>
             </div>
 
-            <div>
+            <div class="relative">
               <label class="text-sm font-medium text-gray-700 block mb-3">Normalization Mode</label>
               <div class="flex flex-col gap-3">
                 <div
@@ -337,6 +406,12 @@ const submitForm = () => {
                   </div>
                 </div>
               </div>
+              <span
+                v-if="errors.normalizationMode"
+                class="absolute -bottom-6 left-0 text-[11px] text-red-500 leading-tight"
+              >
+                {{ errors.normalizationMode }}
+              </span>
             </div>
           </div>
 
@@ -351,32 +426,39 @@ const submitForm = () => {
               @change="handleFileSelect"
             />
 
-            <div
-              @click="openFileDialog"
-              @dragover.prevent="handleDragOver"
-              @dragleave="handleDragLeave"
-              @drop.prevent="handleDrop"
-              :class="[
-                'border-2 border-dashed rounded-lg py-12 px-6 flex flex-col items-center justify-center transition-colors cursor-pointer',
-                isDragging
-                  ? 'border-blue-500 bg-blue-50'
-                  : 'border-gray-300 bg-white hover:bg-gray-50',
-              ]"
-            >
-              <BaseIcon name="arrow-to-top" class="text-gray-400 mb-4" :size="48" />
+            <div class="relative">
+              <div
+                @click="openFileDialog"
+                @dragover.prevent="handleDragOver"
+                @dragleave="handleDragLeave"
+                @drop.prevent="handleDrop"
+                :class="[
+                  'border-2 border-dashed rounded-lg py-12 px-6 flex flex-col items-center justify-center transition-colors cursor-pointer',
+                  isDragging
+                    ? 'border-blue-500 bg-blue-50'
+                    : 'border-gray-300 bg-white hover:bg-gray-50',
+                ]"
+              >
+                <BaseIcon name="arrow-to-top" class="text-gray-400 mb-4" :size="48" />
 
-              <div class="font-medium text-gray-900 text-lg mb-1">Upload CSV File</div>
+                <div class="font-medium text-gray-900 text-lg mb-1">Upload CSV File</div>
 
-              <div class="text-sm text-gray-500 mb-6">
-                Required columns: Date, Rainfall, ET, Temperature
+                <div class="text-sm text-gray-500 mb-6">
+                  Required columns: Date, Rainfall, ET, Temperature
+                </div>
+
+                <BaseButton
+                  type="button"
+                  color="primary"
+                  label="Select File"
+                  @click.stop="openFileDialog"
+                />
               </div>
-
-              <BaseButton
-                type="button"
-                color="primary"
-                label="Select File"
-                @click.stop="openFileDialog"
-              />
+              <span
+                v-if="errors.file"
+                class="absolute -bottom-6 left-0 text-[11px] text-red-500 leading-tight"
+                >{{ errors.file }}</span
+              >
             </div>
 
             <!-- CSV Format Requirements -->

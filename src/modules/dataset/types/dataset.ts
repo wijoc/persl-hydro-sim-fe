@@ -22,6 +22,10 @@ export interface DatasetOverview {
   }
   resolution: InputResolution
   status: DatasetStatus
+  basin: {
+    uid: string
+    name: string
+  } | null
 }
 
 export interface DatasetStep {

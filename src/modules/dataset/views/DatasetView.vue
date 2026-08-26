@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import type { ButtonGroupItem, SummaryWidgetCardItem, TableHeader, variant } from '@/core/types/type_common'
+import type {
+  ButtonGroupItem,
+  SummaryWidgetCardItem,
+  TableHeader,
+  variant,
+} from '@/core/types/type_common'
 import { ref, computed, onMounted, watch } from 'vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
@@ -171,6 +176,8 @@ const getStatusVariant = (status: string) => {
     normalizing: 'warning',
     'on-queue-validation': 'secondary',
     'on-queue-normalization': 'secondary',
+    'validation-error': 'danger',
+    'normalization-error': 'danger',
   }
   return statusMap[status.toLowerCase()] || 'secondary'
 }
@@ -266,6 +273,10 @@ const getEtSourceVariant = (etSource: string) => {
         </template>
         <template #cell-status="{ row }">
           <BaseBadge :variant="getStatusVariant(row.status)" :text="row.status" />
+        </template>
+        <template #cell-basin="{ row }">
+          <span v-if="row.basin">{{ row.basin?.name }}</span>
+          <span v-else>-</span>
         </template>
         <template #cell-action="{ row }">
           <div class="flex gap-1 items-center">
