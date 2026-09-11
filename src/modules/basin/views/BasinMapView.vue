@@ -21,13 +21,13 @@ const props = withDefaults(defineProps<props>(), {
   description: 'Spatial analysis and map visualization',
 })
 
-let basinData = [
+const basinData = [
   { id: 1, name: 'Ciliwung River', area: '127 km²' },
   { id: 2, name: 'Jakarta River', area: '127 km²' },
   { id: 3, name: 'Bandung River', area: '127 km²' },
 ]
 
-let selectedBasin = ref('')
+const selectedBasin = ref('')
 
 const checkSelected = (id: string) => {
   return selectedBasin.value === id

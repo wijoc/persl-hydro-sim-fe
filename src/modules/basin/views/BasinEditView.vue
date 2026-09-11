@@ -4,12 +4,12 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { fetchBasin, fetchUpdateBasin, type BasinCreateRequest } from '@/modules/basin/types/api'
 
-import BasinNavigation from '@/modules/basin/components/organism/BasinNavigation.vue'
-import BasinFormGeneral from '@/modules/basin/components/organism/BasinFormGeneral.vue'
-import BasinFormParameters from '@/modules/basin/components/organism/BasinFormParameters.vue'
-import BasinFormPolygons from '@/modules/basin/components/organism/BasinFormPolygons.vue'
-import BasinFormSoilTypes from '@/modules/basin/components/organism/BasinFormSoilTypes.vue'
-import BasinFormLandUsages from '@/modules/basin/components/organism/BasinFormLandUsages.vue'
+import BasinNavigation from '@/modules/basin/components/organisms/BasinNavigation.vue'
+import BasinFormGeneral from '@/modules/basin/components/organisms/BasinFormGeneral.vue'
+import BasinFormParameters from '@/modules/basin/components/organisms/BasinFormParameters.vue'
+import BasinFormPolygons from '@/modules/basin/components/organisms/BasinFormPolygons.vue'
+import BasinFormSoilTypes from '@/modules/basin/components/organisms/BasinFormSoilTypes.vue'
+import BasinFormLandUsages from '@/modules/basin/components/organisms/BasinFormLandUsages.vue'
 
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'

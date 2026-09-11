@@ -11,7 +11,7 @@ import { mapToBasinDetail } from '@/modules/basin/types/mapper'
 import { fetchProjects } from '@/modules/project/types/api'
 import type { ProjectOverview } from '@/modules/project/types/project'
 
-import BasinNavigation from '@/modules/basin/components/organism/BasinNavigation.vue'
+import BasinNavigation from '@/modules/basin/components/organisms/BasinNavigation.vue'
 
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
@@ -454,7 +454,9 @@ onMounted(() => {
                     <p class="font-light">
                       <b>{{ project.name }}</b>
                     </p>
-                    <p class="text-sm font-light">{{ project.methods?.join(', ') || project.resolution }}</p>
+                    <p class="text-sm font-light">
+                      {{ project.methods?.join(', ') || project.resolution }}
+                    </p>
                   </div>
                   <div class="flex gap-3 items-center pr-3">
                     <BaseBadge variant="primary" :text="project.status" class-name="h-fit" />
