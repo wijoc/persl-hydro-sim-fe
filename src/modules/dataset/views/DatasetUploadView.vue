@@ -5,7 +5,7 @@ import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
-import DatasetNavigation from '../componenets/organism/DatasetNavigation.vue'
+import DatasetNavigation from '../components/organisms/DatasetNavigation.vue'
 
 interface UploadedFile {
   file: File

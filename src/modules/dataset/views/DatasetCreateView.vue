@@ -12,7 +12,7 @@ import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
-import DatasetNavigation from '../componenets/organism/DatasetNavigation.vue'
+import DatasetNavigation from '../components/organisms/DatasetNavigation.vue'
 
 import { DATASET_RESOLUTION_OPTIONS } from '@/modules/dataset/types/constants'
 import type { DatasetStep, DatasetForm } from '@/modules/dataset/types/dataset'

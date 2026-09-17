@@ -14,7 +14,7 @@ export interface DatasetOverviewRequest {
   basin?: string
   etSource?: string
   resolution?: InputResolution
-  status?: DatasetStatus | null
+  status?: string | string[] | null
 }
 
 export interface DatasetOverviewResponse {
@@ -49,6 +49,56 @@ export interface DatasetCreateResponse {
   name: string
 }
 
+export interface NormalizedDataRecordResponse {
+  date: string
+  periodeIndex: number
+  resolution: string
+  rainyDays: number
+  rainfallInMm: number | null
+  evapotranspirationInMm: number | null
+  sunShineHours: number | null
+  sunlightFraction: number | null
+  solarRadiation: number | null
+  observedDischargeQ: number | null
+  totalDays: number
+}
+
+export interface DatasetTimeseriesResponse {
+  uid: string
+  date: string
+  rainyDays: number
+  rainfallInMm: number | null
+  evapotranspirationInMm: number | null
+  sunShineHours: number | null
+  sunlightFraction: number | null
+  solarRadiation: number | null
+  observedDischargeQ: number | null
+  status: string
+}
+
+export interface NormalizedDataResponse {
+  monthly: NormalizedDataRecordResponse[]
+  biweekly?: NormalizedDataRecordResponse[]
+}
+
+export interface DatasetDetailResponse {
+  uid: string
+  name: string
+  etSource: EtSource
+  dateRange: {
+    start: string
+    end: string
+  }
+  resolution: InputResolution
+  status: DatasetStatus
+  basin: {
+    uid: string
+    name: string
+  }
+  timeseries: DatasetTimeseriesResponse[]
+  normalized: NormalizedDataResponse | null
+}
+
 export const fetchDatasets = async (
   request: DatasetOverviewRequest = {
     page: 1,
@@ -59,7 +109,7 @@ export const fetchDatasets = async (
     page: request.page,
     limit: request.limit,
     search: request.search,
-    status: request.status,
+    status: Array.isArray(request.status) ? request.status.join(',') : request.status,
     basin: request.basin,
     // etSource: request.etSource,
     resolution: request.resolution,

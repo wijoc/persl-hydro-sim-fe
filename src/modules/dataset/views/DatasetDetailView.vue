@@ -8,6 +8,9 @@ import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 import DateRangePicker from '@/core/components/molecules/form/DateRangePicker.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
+import TabsPill from '@/core/components/molecules/navigation/TabsPill.vue'
+import DatasetDetailRaw from '@/modules/dataset/components/organisms/DatasetDetailRaw.vue'
+import DatasetDetailNormalized from '@/modules/dataset/components/organisms/DatasetDetailNormalized.vue'
 
 interface props {
   title: string
@@ -18,6 +21,12 @@ const props = withDefaults(defineProps<props>(), {
   title: 'Dataset Time-Series',
   description: "Manage Dataset's Time-Series Data",
 })
+
+const activeTab = ref('raw')
+const datasetTabs = [
+  { id: 'raw', label: 'Raw Data' },
+  { id: 'normalized', label: 'Normalized' },
+]
 
 const id = 'dataset-uuid-1'
 const dataset = {
@@ -209,106 +218,28 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
       </SummaryWidgetCard>
     </section>
 
-    <!-- Search Section -->
-    <section class="">
-      <Card>
-        <template #body>
-          <div class="flex gap-1 justify-between items-center px-4 py-3 py-2">
-            <div class="flex gap-4">
-              <LabeledSelect
-                :options="statusOptions"
-                :label="'Status'"
-                :label-layout="'stacked'"
-                :option-default="'All Status'"
-                :readonly="true"
-              />
-              <LabeledSelect
-                :options="basinOptions"
-                :label="'Basin'"
-                :label-layout="'stacked'"
-                :option-default="'All Basin'"
-                :readonly="true"
-              />
-              <DateRangePicker
-                v-model="dateRange"
-                label="Time Range"
-                :label-layout="'stacked'"
-                label-class=""
-                :attributes="{
-                  readonly: true,
-                }"
-              />
-              <!-- <div class="flex flex-col gap-2">
-                <label class="text-sm font-bold">Status</label>
-                <BaseSelect :attributes="{ placeholder: 'All' }" :option-default="'All Status'" />
-              </div>
-              <div class="flex flex-col gap-2">
-                <label class="text-sm font-bold">Basin</label>
-                <BaseSelect :attributes="{ placeholder: 'All' }" :option-default="'All Basin'" />
-              </div>
-              <div class="flex flex-col gap-2">
-                <label class="text-sm font-bold">Time Range</label>
-                <DateRangePicker v-model="dateRange" />
-              </div> -->
-            </div>
-            <div class="flex gap-4">
-              <BaseButton
-                label="Add Row"
-                color="outline-secondary"
-                icon="plus"
-                icon-position="start"
-                size="md"
-                :as-link="true"
-                :to="`/datasets/${props.id}/input`"
-              />
-              <BaseButton
-                label="Save Changes"
-                color="primary"
-                icon="save"
-                icon-position="start"
-                size="md"
-              />
-            </div>
-          </div>
-        </template>
-      </Card>
+    <!-- Data Navigation -->
+    <section class="mb-4">
+      <TabsPill :tabs="datasetTabs" v-model="activeTab" full-width />
     </section>
 
-    <!-- Table -->
-    <section>
-      <DataTable
-        :headers="tableHeaders"
-        :data="tableData"
-        show-pagination
-        :current-page="1"
-        :total-pages="6"
-        :items-per-page="10"
-        :total-items="50"
-      >
-        <template #cell-status="{ row }">
-          <BaseBadge :variant="getStatusVariant(row.status)" :text="row.status" />
-        </template>
+    <template v-if="activeTab === 'raw'">
+      <DatasetDetailRaw
+        :dataset-id="props.id"
+        :status-options="statusOptions"
+        :basin-options="basinOptions"
+        :table-headers="tableHeaders"
+        :table-data="tableData"
+        v-model:date-range="dateRange"
+      />
+    </template>
 
-        <template #cell-action="{ row }">
-          <div class="flex gap-1 items-center">
-            <BaseButton
-              color="outline-warning"
-              icon="pencil"
-              :icon-size="{ width: 17, height: 20 }"
-              class-name="rounded-full px-1.5 py-1 h-fit"
-              title="Edit"
-            />
-            <BaseButton
-              color="outline-danger"
-              icon="trash"
-              :icon-size="{ width: 17, height: 20 }"
-              class-name="rounded-full px-1.5 py-1 h-fit"
-              title="Delete"
-            />
-          </div>
-        </template>
-      </DataTable>
-    </section>
+    <template v-if="activeTab === 'normalized'">
+      <DatasetDetailNormalized
+        :table-headers="tableHeaders"
+        :table-data="tableData"
+      />
+    </template>
 
     <!-- Monthly Aggregation -->
     <Card>
