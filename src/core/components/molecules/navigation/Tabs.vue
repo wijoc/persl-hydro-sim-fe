@@ -29,12 +29,7 @@ const activeTab = computed({
         v-for="tab in tabs"
         :key="tab.id"
         @click="activeTab = tab.id"
-        :class="[
-          activeTab === tab.id
-            ? 'border-primary text-primary'
-            : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700',
-          'whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium transition-colors'
-        ]"
+        class="tab"
         :aria-current="activeTab === tab.id ? 'page' : undefined"
       >
         {{ tab.label }}

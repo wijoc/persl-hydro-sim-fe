@@ -17,6 +17,11 @@ const navigations = [
     icon: 'layer',
   },
   {
+    label: 'Datasets',
+    path: '/datasets',
+    icon: 'database',
+  },
+  {
     label: 'Projects',
     path: '/projects',
     icon: 'folder',
@@ -26,11 +31,6 @@ const navigations = [
   //   path: '/projects/time-series',
   //   icon: 'database',
   // },
-  {
-    label: 'Datasets',
-    path: '/datasets',
-    icon: 'database',
-  },
   {
     label: 'Comparison',
     path: '/comparison',
