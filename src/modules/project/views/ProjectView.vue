@@ -8,6 +8,7 @@ import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
 import TableToolbar from '@/core/components/molecules/table/TableToolbar.vue'
+import TableRowActions from '@/core/components/molecules/table/TableRowActions.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
 
@@ -20,6 +21,7 @@ import { fetchProjects, type ProjectOverviewRequest } from '@/modules/project/ty
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import type { ProjectStatus, ProjectOverview } from '@/modules/project/types/project'
 import type { SelectOption } from '@/core/types/api_common'
+import type { Methods } from '@/core/types/constant'
 
 interface props {
   title: string
@@ -182,6 +184,32 @@ const getStatusVariant = (status: string) => {
   }
   return statusMap[status] || 'secondary'
 }
+
+const METHOD_LABELS: Record<Methods, string> = {
+  'fj-mock': 'FJ Mock',
+  nreca: 'NRECA',
+}
+
+const getMethodLabel = (method: Methods | string): string => {
+  return METHOD_LABELS[method as Methods] || method
+}
+
+const METHOD_VARIANTS: Record<Methods, 'primary' | 'info'> = {
+  'fj-mock': 'primary',
+  nreca: 'info',
+}
+
+const getMethodVariant = (method: Methods | string): 'primary' | 'info' | 'secondary' => {
+  return METHOD_VARIANTS[method as Methods] || 'secondary'
+}
+
+const getMethodList = (row: ProjectOverview): (Methods | string)[] => {
+  if (Array.isArray(row.methods) && row.methods.length > 0) return row.methods
+  const rawMethod = (row as Record<string, any>).method
+  if (Array.isArray(rawMethod)) return rawMethod
+  if (typeof rawMethod === 'string' && rawMethod) return [rawMethod]
+  return []
+}
 </script>
 
 <template>
@@ -263,32 +291,38 @@ const getStatusVariant = (status: string) => {
           <BaseBadge :variant="getStatusVariant(row.status)" :text="row.status" />
         </template>
 
-        <template #cell-action="{ row }">
-          <div class="flex gap-1 items-center">
-            <BaseButton
-              color="accent"
-              icon="eye"
-              :icon-size="{ width: 17, height: 20 }"
-              class-name="rounded-full px-1.5 py-1 h-fit"
-              title="View"
-              as-link
-              :to="`/projects/${row.uid}`"
-            />
-            <BaseButton
-              color="outline-warning"
-              icon="pencil"
-              :icon-size="{ width: 17, height: 20 }"
-              class-name="rounded-full px-1.5 py-1 h-fit"
-              title="Edit"
-            />
-            <BaseButton
-              color="outline-danger"
-              icon="trash"
-              :icon-size="{ width: 17, height: 20 }"
-              class-name="rounded-full px-1.5 py-1 h-fit"
-              title="Delete"
+        <template #cell-basin="{ row }">
+          <a :href="`basins/${row.basin?.uid}`" class="hover:text-primary transition-colors">{{
+            row.basin?.name
+          }}</a>
+        </template>
+
+        <template #cell-dataset="{ row }">
+          <router-link
+            v-if="row.dataset?.uid"
+            :to="`/datasets/${row.dataset.uid}`"
+            class="hover:text-primary transition-colors"
+          >
+            {{ row.dataset.name }}
+          </router-link>
+          <span v-else-if="row.dataset?.name">{{ row.dataset.name }}</span>
+          <span v-else class="text-gray-400">-</span>
+        </template>
+
+        <template #cell-method="{ row }">
+          <div v-if="getMethodList(row).length" class="flex flex-wrap gap-1">
+            <BaseBadge
+              v-for="method in getMethodList(row)"
+              :key="method"
+              :variant="getMethodVariant(method)"
+              :text="getMethodLabel(method)"
             />
           </div>
+          <span v-else class="text-gray-400">-</span>
+        </template>
+
+        <template #cell-action="{ row }">
+          <TableRowActions :view-to="`/projects/${row.uid}`" />
         </template>
       </DataTable>
     </section>

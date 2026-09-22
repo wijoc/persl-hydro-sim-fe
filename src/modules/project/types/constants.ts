@@ -39,12 +39,12 @@ export const PROJECT_STATUS_OPTIONS: SelectOption<ProjectStatus>[] = [
 export const PROJECT_TABLE_HEADERS: TableHeader[] = [
   { text: 'Project Name', key: 'name' },
   { text: 'Basin', key: 'basin' },
-  { text: 'Method', key: 'method' },
-  { text: 'Resolution', key: 'resolution' },
+  { text: 'Dataset', key: 'dataset' },
+  { text: 'Simulation Method', key: 'method' },
+  { text: 'Output Resolution', key: 'resolution' },
   { text: 'Status', key: 'status' },
-  { text: 'Accuracy', key: 'accuracy' },
-  { text: 'Peak Discharge', key: 'peakDischarge' },
-  { text: 'Last Run', key: 'lastRun' },
+  { text: 'Last Run', key: 'lastSimulationRun' },
+  { text: 'Next Scheduled Run', key: 'nextSimulationSchedule' },
   { text: 'Action', key: 'action' },
 ]
 

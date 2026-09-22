@@ -72,7 +72,7 @@ const formData = ref<ProjectCreateRequest>({
   parentProject: undefined,
   basin: '',
   resolution: 'biweekly',
-  methods: ['fj_mock'],
+  methods: ['fj-mock'],
   infiltrationCoefficient: 0,
   runoffCoefficient: 0,
   soilMoistureCapacity: 0,
@@ -299,11 +299,11 @@ const submitForm = async () => {
               <div
                 class="border rounded-md p-4 cursor-pointer transition-colors"
                 :class="
-                  formData.methods.length === 1 && formData.methods.includes('fj_mock')
+                  formData.methods.length === 1 && formData.methods.includes('fj-mock')
                     ? 'border-primary bg-primary/5'
                     : 'border-gray-200 hover:border-primary/50'
                 "
-                @click="formData.methods = ['fj_mock']"
+                @click="formData.methods = ['fj-mock']"
               >
                 <div class="font-semibold text-base mb-1">FJ Mock</div>
                 <div class="text-sm text-gray-600">
@@ -344,7 +344,7 @@ const submitForm = async () => {
                     ? 'border-primary bg-primary/5'
                     : 'border-gray-200 hover:border-primary/50'
                 "
-                @click="formData.methods = ['fj_mock', 'nreca']"
+                @click="formData.methods = ['fj-mock', 'nreca']"
               >
                 <div class="font-semibold text-base mb-1">Both Methods (Comparison)</div>
                 <div class="text-sm text-gray-600">
@@ -496,7 +496,7 @@ const submitForm = async () => {
             </div>
 
             <!-- Parameter for FJ Mock 1st month calculation -->
-            <div v-if="formData.methods.includes('fj_mock')">
+            <div v-if="formData.methods.includes('fj-mock')">
               <h4 class="font-semibold mb-3">FJ Mock Extra Parameters :</h4>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <LabeledInput

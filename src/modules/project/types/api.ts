@@ -1,4 +1,4 @@
-import type { OutputResolution, Methods } from '@/core/types/constant'
+import type { Methods, InputResolution, OutputResolution } from '@/core/types/constant'
 import type {
   ProjectStatus,
   ProjectOverview,
@@ -28,6 +28,13 @@ export interface ProjectOverviewResponse {
   basin: {
     uid: string
     name: string
+  }
+  dataset?: {
+    uid: string
+    name: string
+    input_resolution: InputResolution
+    startDate: string
+    endDate: string
   }
   methods: Methods[]
   resolution: OutputResolution

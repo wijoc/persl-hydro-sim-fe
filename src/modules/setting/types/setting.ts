@@ -14,7 +14,7 @@ export interface SettingFormData {
   projectDefaultValues: {
     isScenarioProject: 'true' | 'false'
     projectResolution: 'biweekly' | 'monthly'
-    projectMethod: 'fj_mock' | 'nreca' | 'all'
+    projectMethod: 'fj-mock' | 'nreca' | 'all'
     initialSoilMoisture: number
     initialGroundwaterStorage: number
   }
@@ -41,7 +41,7 @@ export interface settingPayload {
   projectDefaultValues?: {
     isScenarioProject: 'true' | 'false'
     projectResolution: 'biweekly' | 'monthly'
-    projectMethod: 'fj_mock' | 'nreca' | 'all'
+    projectMethod: 'fj-mock' | 'nreca' | 'all'
     initialSoilMoisture: number
     initialGroundwaterStorage: number
   }

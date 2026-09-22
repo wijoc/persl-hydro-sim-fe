@@ -11,6 +11,15 @@ export const mapToProjectOverview = (data: ProjectOverviewResponse[] = []): Proj
       uid: item.basin?.uid || '',
       name: item.basin?.name || '',
     },
+    dataset: item.dataset
+      ? {
+          uid: item.dataset.uid || '',
+          name: item.dataset.name || '',
+          input_resolution: item.dataset.input_resolution,
+          startDate: item.dataset.startDate,
+          endDate: item.dataset.endDate,
+        }
+      : undefined,
     methods: Array.isArray(item.methods) ? item.methods : [],
     resolution: item.resolution || '',
     status: item.status || '',

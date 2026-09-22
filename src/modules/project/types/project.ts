@@ -1,3 +1,5 @@
+import type { InputResolution } from '@/core/types/constant'
+
 export type ProjectStatus =
   | 'draft'
   | 'waiting_dataset'
@@ -31,6 +33,13 @@ export interface ProjectOverview {
   basin: {
     uid: string
     name: string
+  }
+  dataset?: {
+    uid: string
+    name: string
+    input_resolution: InputResolution
+    startDate: string
+    endDate: string
   }
   methods: string[]
   resolution: string

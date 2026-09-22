@@ -2,7 +2,7 @@ export type OutputResolution = 'biweekly' | 'monthly'
 
 export type InputResolution = 'daily' | 'biweekly' | 'monthly'
 
-export type Methods = 'fj_mock' | 'nreca'
+export type Methods = 'fj-mock' | 'nreca'
 
 export type EtSource = 'penman-mod' | 'penman-montith' | 'manual'
 

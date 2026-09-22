@@ -24,7 +24,7 @@ const formData = ref<SettingFormData>({
   projectDefaultValues: {
     isScenarioProject: 'true',
     projectResolution: 'biweekly',
-    projectMethod: 'fj_mock',
+    projectMethod: 'fj-mock',
     initialSoilMoisture: 0,
     initialGroundwaterStorage: 0,
   },
@@ -48,7 +48,7 @@ const originalData: SettingFormData = {
   projectDefaultValues: {
     isScenarioProject: 'true',
     projectResolution: 'biweekly',
-    projectMethod: 'fj_mock',
+    projectMethod: 'fj-mock',
     initialSoilMoisture: 0,
     initialGroundwaterStorage: 0,
   },
@@ -285,7 +285,7 @@ const handleSubmit = async () => {
                 label="Project's Method"
                 :options="[
                   {
-                    value: 'fj_mock',
+                    value: 'fj-mock',
                     label: 'FJ Mock',
                   },
                   {
