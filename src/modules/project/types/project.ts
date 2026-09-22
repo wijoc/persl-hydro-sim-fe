@@ -46,3 +46,17 @@ export interface ProjectOverview {
   status: string
   lastSimulationRun: string
 }
+
+export interface ProjectDetailStructured {
+  id: string
+  name: string
+  type: string
+  status: string | null
+  method: string | null
+  nse: string | number | null
+  rmse: string | number | null
+  date: string | null
+  hasChild: boolean
+  _expanded?: boolean
+  children: ProjectDetailStructured[]
+}

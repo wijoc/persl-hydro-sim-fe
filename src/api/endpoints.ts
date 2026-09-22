@@ -15,6 +15,7 @@ export const PROJECT_ENDPOINTS = {
   CREATE: `${API_VERSION}/projects`,
   UPDATE: (id: string | number) => `${API_VERSION}/projects/${id}`,
   DELETE: (id: string | number) => `${API_VERSION}/projects/${id}`,
+  DETAIL_STRUCTURED: (id: string | number) => `${API_VERSION}/projects/${id}/structured`,
 }
 
 export const SOIL_TYPE_ENDPOINTS = {

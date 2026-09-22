@@ -69,6 +69,19 @@ export interface ProjectDetailResponse {
   parameters: ProjectParameters
 }
 
+export interface ProjectDetailStructuredResponse {
+  uid: string
+  name: string
+  type: string
+  status: ProjectStatus | string | null
+  methods: Methods[]
+  nse: number | string | null
+  rmse: number | string | null
+  date: string | null
+  hasChild: boolean
+  child?: ProjectDetailStructuredResponse[]
+}
+
 export interface ProjectCreateRequest {
   name: string
   isScenario: boolean
@@ -155,6 +168,19 @@ export const fetchProject = async (id: string): Promise<ProjectDetailResponse> =
   )
 
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
+}
+
+export const fetchProjectDetailStructured = async (
+  id: string,
+): Promise<ProjectDetailStructuredResponse[]> => {
+  const response = await apiConfig.get<
+    SuccessResponse<ProjectDetailStructuredResponse | ProjectDetailStructuredResponse[]>
+  >(PROJECT_ENDPOINTS.DETAIL_STRUCTURED(id))
+
+  const resData = response.data?.data
+  if (Array.isArray(resData)) return resData
+  if (resData) return [resData]
+  return []
 }
 
 export const fetchCreateProject = async (

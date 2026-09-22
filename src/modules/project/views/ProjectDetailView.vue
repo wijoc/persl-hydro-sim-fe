@@ -2,8 +2,10 @@
 import type { ButtonGroupItem, variant } from '@/core/types/type_common'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { fetchProject } from '@/modules/project/types/api'
+import { fetchProject, fetchProjectDetailStructured } from '@/modules/project/types/api'
 import type { ProjectDetailResponse } from '@/modules/project/types/api'
+import { mapToProjectDetailStructuredList } from '@/modules/project/types/mapper'
+import type { ProjectDetailStructured } from '@/modules/project/types/project'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
@@ -34,7 +36,12 @@ const isLoading = ref(true)
 onMounted(async () => {
   try {
     const projectId = route.params.id as string
-    project.value = await fetchProject(projectId)
+    const [projectData, structuredData] = await Promise.all([
+      fetchProject(projectId),
+      fetchProjectDetailStructured(projectId),
+    ])
+    project.value = projectData
+    projectStructureData.value = mapToProjectDetailStructuredList(structuredData)
   } catch (error) {
     console.error('Failed to fetch project:', error)
   } finally {
@@ -191,127 +198,11 @@ const getTypeVariant = (status: string) => {
 
 const structureTableHeaders = STRUCTURE_TABLE_HEADERS
 
-const projectStructureData = ref([
-  {
-    id: '1',
-    name: 'Upper Basin Analysis',
-    type: 'project',
-    status: null,
-    method: null,
-    nse: null,
-    rmse: null,
-    date: null,
-    _expanded: true,
-    children: [
-      {
-        id: '1-1',
-        name: 'Baseline Simulation',
-        type: 'simulation',
-        status: 'completed',
-        method: 'FJ Mock',
-        nse: '0.876',
-        rmse: '12.4',
-        date: '10 Jun 2024',
-      },
-      {
-        id: '1-2',
-        name: 'Calibration Run A',
-        type: 'calibration',
-        status: null,
-        method: null,
-        nse: null,
-        rmse: null,
-        date: null,
-        _expanded: true,
-        children: [
-          {
-            id: '1-2-1',
-            name: 'Cal-A Simulation',
-            type: 'simulation',
-            status: 'completed',
-            method: 'FJ Mock',
-            nse: '0.912',
-            rmse: '9.8',
-            date: '12 Jun 2024',
-          },
-        ],
-      },
-      {
-        id: '1-3',
-        name: 'Calibration Run B',
-        type: 'calibration',
-        status: null,
-        method: null,
-        nse: null,
-        rmse: null,
-        date: null,
-        _expanded: true,
-        children: [
-          {
-            id: '1-3-1',
-            name: 'Cal-B Simulation',
-            type: 'simulation',
-            status: 'completed',
-            method: 'NRECA',
-            nse: '0.924',
-            rmse: '8.2',
-            date: '15 Jun 2024',
-          },
-        ],
-      },
-      {
-        id: '1-4',
-        name: 'Climate Change 2050',
-        type: 'scenario',
-        status: null,
-        method: null,
-        nse: null,
-        rmse: null,
-        date: null,
-        _expanded: true,
-        children: [
-          {
-            id: '1-4-1',
-            name: 'CC Simulation',
-            type: 'simulation',
-            status: 'running',
-            method: 'FJ Mock & NRECA',
-            nse: null,
-            rmse: null,
-            date: '11 Jun 2024',
-          },
-          {
-            id: '1-4-2',
-            name: 'CC Calibration',
-            type: 'calibration',
-            status: null,
-            method: null,
-            nse: null,
-            rmse: null,
-            date: null,
-            _expanded: true,
-            children: [
-              {
-                id: '1-4-2-1',
-                name: 'CC Cal Simulation',
-                type: 'simulation',
-                status: 'pending',
-                method: 'FJ Mock',
-                nse: null,
-                rmse: null,
-                date: null,
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-])
+const projectStructureData = ref<ProjectDetailStructured[]>([])
 
 const flattenedStructure = computed(() => {
-  const result: any[] = []
-  const flatten = (nodes: any[], level: number) => {
+  const result: (ProjectDetailStructured & { _level: number })[] = []
+  const flatten = (nodes: ProjectDetailStructured[], level: number) => {
     for (const node of nodes) {
       result.push({ ...node, _level: level })
       if (node._expanded && node.children) {
@@ -324,7 +215,7 @@ const flattenedStructure = computed(() => {
 })
 
 const toggleNode = (nodeId: string) => {
-  const toggle = (nodes: any[]) => {
+  const toggle = (nodes: ProjectDetailStructured[]): boolean => {
     for (const node of nodes) {
       if (node.id === nodeId) {
         node._expanded = !node._expanded
@@ -361,18 +252,18 @@ const getStructureTypeIcon = (type: string) => {
 
 // Derive recent activity from project structure data — no extra API call needed.
 // Merges all nodes (simulations, calibrations, scenarios) into a flat event list
-// sorted by createdAt descending. Swap `projectStructureData` for a real API payload later.
+// sorted by date descending.
 const recentActivity = computed(() => {
   const events: {
     id: string
     type: string
     name: string
     status: string | null
-    nse: string | null
+    nse: string | number | null
     date: string | null
   }[] = []
 
-  const collect = (nodes: any[]) => {
+  const collect = (nodes: ProjectDetailStructured[]) => {
     for (const node of nodes) {
       events.push({
         id: node.id,
@@ -400,7 +291,7 @@ const getActivityLabel = (item: {
   type: string
   name: string
   status: string | null
-  nse: string | null
+  nse: string | number | null
 }) => {
   if (item.status === 'completed') {
     return `${item.name} completed${item.nse ? ` (NSE ${item.nse})` : ''}`
