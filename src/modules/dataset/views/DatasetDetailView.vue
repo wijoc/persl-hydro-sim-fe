@@ -95,37 +95,6 @@ const loadBasinOptions = async () => {
   }
 }
 
-const summaryWidgetCardGroup = [
-  {
-    title: 'Total Records',
-    variant: 'accent',
-    // icon: 'location',
-    class: 'w-3/12',
-    value: 50,
-  },
-  {
-    title: 'Complete Records',
-    variant: 'info',
-    // icon: 'project',
-    class: 'w-3/12',
-    value: 51,
-  },
-  {
-    title: 'Missing Values',
-    variant: 'accent',
-    // icon: 'water',
-    class: 'w-3/12',
-    value: 52,
-  },
-  {
-    title: 'Invalid Data',
-    variant: 'warning',
-    // icon: 'horizontal-distribute-center',
-    class: 'w-3/12',
-    value: 53,
-  },
-]
-
 const tableHeaders = [
   { text: 'Date', key: 'date' },
   { text: 'Rainfall', key: 'rainfall' },
@@ -175,22 +144,6 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
         <BaseButton v-for="(button, index) in buttonGroup" :key="index" v-bind="button" />
       </template>
     </PageHeader>
-
-    <!-- Summary Widget Card -->
-    <section class="flex gap-2">
-      <SummaryWidgetCard
-        v-for="(card, index) in summaryWidgetCardGroup"
-        :key="index"
-        :title="card.title"
-        :variant="card.variant"
-        :icon="card.icon"
-        :class="card.class"
-      >
-        <template #value>
-          <div>{{ card.value }}</div>
-        </template>
-      </SummaryWidgetCard>
-    </section>
 
     <!-- Raw Data Section -->
     <section>

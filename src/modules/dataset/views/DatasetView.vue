@@ -1,22 +1,11 @@
 <script setup lang="ts">
-import type {
-  ButtonGroupItem,
-  SummaryWidgetCardItem,
-  TableHeader,
-} from '@/core/types/type_common'
 import { ref, computed, onMounted, watch } from 'vue'
 
-import BaseButton from '@/core/components/atoms/BaseButton.vue'
-import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
-import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
-import TableToolbar from '@/core/components/molecules/table/TableToolbar.vue'
-import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
-import DataTable from '@/core/components/organisms/DataTable.vue'
-import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
-import TableRowActions from '@/core/components/molecules/table/TableRowActions.vue'
-
+import type { ButtonGroupItem, SummaryWidgetCardItem, TableHeader } from '@/core/types/type_common'
 import type { SelectOption } from '@/core/types/api_common'
+
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
+
 import {
   DATASET_STATUS_OPTIONS,
   DATASET_TABLE_HEADERS,
@@ -25,6 +14,16 @@ import {
 } from '@/modules/dataset/types/constants'
 import { fetchDatasets, type DatasetOverviewRequest } from '@/modules/dataset/types/api'
 import type { DatasetOverview, DatasetStatus } from '@/modules/dataset/types/dataset'
+
+import BaseButton from '@/core/components/atoms/BaseButton.vue'
+import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
+import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
+import TableToolbar from '@/core/components/molecules/table/TableToolbar.vue'
+import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
+import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
+import TableRowActions from '@/core/components/molecules/table/TableRowActions.vue'
+
+import DataTable from '@/core/components/organisms/DataTable.vue'
 
 import Swal from 'sweetalert2'
 
@@ -180,25 +179,41 @@ const handlePageChange = (page: number) => {
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
+const applyFilter = () => {
+  if (request.value.page === 1) {
+    loadDatasets()
+  } else {
+    request.value.page = 1
+  }
+}
+
+/** Watch search input with debounce and cleanup */
 watch(
   () => request.value.search,
-  () => {
+  (_, __, onCleanup) => {
     if (debounceTimer) clearTimeout(debounceTimer)
     debounceTimer = setTimeout(() => {
-      request.value.page = 1
-      loadDatasets()
+      applyFilter()
     }, 500)
+
+    /** Removing "ghost" request and memory leak
+     * says AI, me personally never use this, lol
+     */
+    onCleanup(() => {
+      if (debounceTimer) clearTimeout(debounceTimer)
+    })
   },
 )
 
+/** Watch status and basin filter */
 watch(
   () => [request.value.status, request.value.basin],
   () => {
-    request.value.page = 1
-    loadDatasets()
+    applyFilter()
   },
 )
 
+/** Watch pagination and limit */
 watch(
   () => [request.value.page, request.value.limit],
   () => {
@@ -210,8 +225,6 @@ onMounted(() => {
   loadBasinOptions()
   loadDatasets()
 })
-
-
 </script>
 
 <template>
