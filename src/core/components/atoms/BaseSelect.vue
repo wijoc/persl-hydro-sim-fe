@@ -44,16 +44,22 @@ const tagClasses = computed(() => `form-control ${sizeClasses[props.size]} ${pro
 const emit = defineEmits(['update:modelValue'])
 
 const handleChange = (event: Event) => {
-  emit('update:modelValue', (event.target as HTMLSelectElement).value)
+  const target = event.target as HTMLSelectElement
+  if (target.multiple) {
+    const values = Array.from(target.selectedOptions).map((opt) => opt.value)
+    emit('update:modelValue', values)
+  } else {
+    emit('update:modelValue', target.value)
+  }
 }
 </script>
 
 <template>
   <select :class="`${tagClasses}`" v-bind="attributes" :value="modelValue" @change="handleChange">
-    <option value="" style="color: rgba(0, 0, 0, 0.2)" disabled selected data-default>
+    <option value="" style="color: rgba(0, 0, 0, 0.2)" disabled :selected="!modelValue || (Array.isArray(modelValue) && modelValue.length === 0)" data-default>
       {{ optionDefault }}
     </option>
-    <option v-for="(option, index) in props.options" :key="index" :value="option.value">
+    <option v-for="(option, index) in props.options" :key="index" :value="option.value" :selected="Array.isArray(modelValue) ? modelValue.includes(option.value as never) : modelValue === option.value">
       {{ option.label }}
     </option>
   </select>

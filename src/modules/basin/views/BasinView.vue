@@ -9,6 +9,7 @@ import TableToolbar from '@/core/components/molecules/table/TableToolbar.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
+import TableRowActions from '@/core/components/molecules/table/TableRowActions.vue'
 
 import Swal from 'sweetalert2'
 
@@ -287,34 +288,11 @@ onMounted(() => {
         </template>
 
         <template #cell-action="{ row }">
-          <div class="flex gap-1 items-center">
-            <BaseButton
-              color="accent"
-              icon="eye"
-              :icon-size="{ width: 17, height: 20 }"
-              class-name="rounded-full px-1.5 py-1 h-fit"
-              title="View"
-              :as-link="true"
-              :to="`/basins/${row.uid}`"
-            />
-            <BaseButton
-              color="outline-warning"
-              icon="pencil"
-              :icon-size="{ width: 17, height: 20 }"
-              class-name="rounded-full px-1.5 py-1 h-fit"
-              title="Edit"
-              :as-link="true"
-              :to="`/basins/${row.uid}/edit`"
-            />
-            <BaseButton
-              color="outline-danger"
-              icon="trash"
-              :icon-size="{ width: 17, height: 20 }"
-              class-name="rounded-full px-1.5 py-1 h-fit"
-              title="Delete"
-              @click="handleDelete(row)"
-            />
-          </div>
+          <TableRowActions
+            :view-to="`/basins/${row.uid}`"
+            :edit-to="`/basins/${row.uid}/edit`"
+            @delete="handleDelete(row)"
+          />
         </template>
       </DataTable>
     </section>

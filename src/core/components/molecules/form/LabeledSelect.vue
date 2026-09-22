@@ -3,7 +3,7 @@ import { computed, readonly } from 'vue'
 import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
 
 interface Props {
-  modelValue: string
+  modelValue: string | number | null
   attributes?: object
   size?: 'sm' | 'md' | 'lg' | 'fit'
   inputClass?: string
@@ -48,7 +48,7 @@ const labelClasses = computed(() => `text-sm font-medium text-gray-700 ${props.l
 /* Handle input */
 const emit = defineEmits(['update:modelValue'])
 
-const handleInput = (value: string) => {
+const handleInput = (value: string | number) => {
   emit('update:modelValue', value)
 }
 </script>
@@ -69,7 +69,7 @@ const handleInput = (value: string) => {
       <span :class="labelClasses"> : </span>
     </template>
     <BaseSelect
-      :model-value="props.modelValue"
+      :model-value="props.modelValue ?? ''"
       :options="options"
       :option-default="props.optionDefault"
       :class-name="inputClasses"
