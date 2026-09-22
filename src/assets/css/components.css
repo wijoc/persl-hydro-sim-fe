@@ -286,12 +286,35 @@
     @apply bg-gray-200 border-t border-gray-300 px-2 py-1 rounded-b;
   }
 
-  .basin-form {
-    @apply flex flex-col gap-5;
-  }
-
   .form-actions {
     @apply flex justify-end gap-3 pt-2;
+  }
+
+  /** Component Style : Navigation */
+  .tab {
+    @apply whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium transition-colors border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700;
+  }
+
+  .tab[aria-current='page'] {
+    @apply border-primary text-primary hover:border-primary hover:text-primary;
+  }
+
+  .tab-pill {
+    @apply rounded-full px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 bg-gray-200 border-1 border-accent text-gray-500 hover:bg-gray-200 hover:text-primary;
+  }
+
+  .tab-pill[aria-current='page'] {
+    @apply bg-primary text-white hover:bg-primary hover:text-white border-primary;
+  }
+
+  /** Component Style : Table */
+  .table-ribbon {
+    @apply bg-gray-50 border border-b-0 border-gray-300 rounded-t-lg px-4 py-2.5 flex justify-between items-center text-xs text-gray-600;
+  }
+
+  /** Page Specific Style : Basin */
+  .basin-form {
+    @apply flex flex-col gap-5;
   }
 
   .basin-form-general {
@@ -340,6 +363,12 @@
     @apply bg-slate-50;
   }
 
+  /** Page Specific Style : Dataset */
+  .timeseries-month-navigation.disable {
+    @apply opacity-50 pointer-events-none cursor-not-allowed;
+  }
+
+  /** Breakpoint */
   @media (max-width: 640px) {
     .polygon-add-row > * {
       @apply basis-full;

@@ -3,22 +3,30 @@ import type {
   ButtonGroupItem,
   SummaryWidgetCardItem,
   TableHeader,
-  variant,
 } from '@/core/types/type_common'
 import { ref, computed, onMounted, watch } from 'vue'
+
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
+import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
-import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
 import TableToolbar from '@/core/components/molecules/table/TableToolbar.vue'
+import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
-import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
+import TableRowActions from '@/core/components/molecules/table/TableRowActions.vue'
 
-import { DATASET_STATUS_OPTIONS, DATASET_TABLE_HEADERS } from '@/modules/dataset/types/constants'
-import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import type { SelectOption } from '@/core/types/api_common'
+import { useBasinStore } from '@/modules/basin/stores/BasinStore'
+import {
+  DATASET_STATUS_OPTIONS,
+  DATASET_TABLE_HEADERS,
+  getStatusVariant,
+  getEtSourceVariant,
+} from '@/modules/dataset/types/constants'
 import { fetchDatasets, type DatasetOverviewRequest } from '@/modules/dataset/types/api'
 import type { DatasetOverview, DatasetStatus } from '@/modules/dataset/types/dataset'
+
+import Swal from 'sweetalert2'
 
 interface props {
   title: string
@@ -129,6 +137,43 @@ const loadDatasets = async () => {
   }
 }
 
+const handleDelete = async (row: DatasetOverview) => {
+  const result = await Swal.fire({
+    title: 'Are you sure?',
+    text: `Do you really want to delete dataset "${row.name}"?`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes, delete it!',
+    cancelButtonText: 'Cancel',
+    customClass: {
+      confirmButton: 'btn btn-primary mx-1',
+      cancelButton: 'btn btn-secondary mx-1',
+    },
+    buttonsStyling: false,
+  })
+
+  // if (result.isConfirmed) {
+  //   try {
+  //     await fetchDeleteDataset(row.uid)
+  //     await Swal.fire({
+  //       title: 'Deleted!',
+  //       text: 'Dataset has been deleted successfully.',
+  //       icon: 'success',
+  //       timer: 1500,
+  //       showConfirmButton: false,
+  //     })
+  //     loadDatasets()
+  //   } catch (error) {
+  //     console.error('Failed to delete dataset:', error)
+  //     Swal.fire({
+  //       title: 'Error!',
+  //       text: 'Failed to delete dataset.',
+  //       icon: 'error',
+  //     })
+  //   }
+  // }
+}
+
 const handlePageChange = (page: number) => {
   request.value.page = page
 }
@@ -166,29 +211,7 @@ onMounted(() => {
   loadDatasets()
 })
 
-const getStatusVariant = (status: string) => {
-  const statusMap: Record<string, variant> = {
-    normalized: 'success',
-    validating: 'secondary',
-    pending: 'secondary',
-    valid: 'accent',
-    invalid: 'danger',
-    normalizing: 'warning',
-    'on-queue-validation': 'secondary',
-    'on-queue-normalization': 'secondary',
-    'validation-error': 'danger',
-    'normalization-error': 'danger',
-  }
-  return statusMap[status.toLowerCase()] || 'secondary'
-}
 
-const getEtSourceVariant = (etSource: string) => {
-  const etSourceMap: Record<string, variant> = {
-    manual: 'warning',
-    penman: 'accent',
-  }
-  return etSourceMap[etSource] || 'secondary'
-}
 </script>
 
 <template>
@@ -278,32 +301,13 @@ const getEtSourceVariant = (etSource: string) => {
           <span v-if="row.basin">{{ row.basin?.name }}</span>
           <span v-else>-</span>
         </template>
+
         <template #cell-action="{ row }">
-          <div class="flex gap-1 items-center">
-            <BaseButton
-              color="accent"
-              icon="eye"
-              :icon-size="{ width: 17, height: 20 }"
-              class-name="rounded-full px-1.5 py-1 h-fit"
-              title="View"
-              :as-link="true"
-              :to="'/datasets/detail'"
-            />
-            <BaseButton
-              color="outline-warning"
-              icon="pencil"
-              :icon-size="{ width: 17, height: 20 }"
-              class-name="rounded-full px-1.5 py-1 h-fit"
-              title="Edit"
-            />
-            <BaseButton
-              color="outline-danger"
-              icon="trash"
-              :icon-size="{ width: 17, height: 20 }"
-              class-name="rounded-full px-1.5 py-1 h-fit"
-              title="Delete"
-            />
-          </div>
+          <TableRowActions
+            :view-to="`/datasets/${row.uid}`"
+            :edit-to="`/datasets/${row.uid}/edit`"
+            @delete="handleDelete(row)"
+          />
         </template>
       </DataTable>
     </section>

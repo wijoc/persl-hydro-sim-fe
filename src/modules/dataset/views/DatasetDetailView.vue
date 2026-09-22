@@ -1,42 +1,62 @@
 <script setup lang="ts">
-import { readonly, ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+
+import { useBasinStore } from '@/modules/basin/stores/BasinStore'
+
+import type { SelectOption } from '@/core/types/api_common'
+import type { DatasetDetail } from '@/modules/dataset/types/dataset'
+import {
+  getStatusVariant,
+  getEtSourceVariant,
+  DATASET_TIMESERIES_STATUS_OPTIONS,
+} from '@/modules/dataset/types/constants'
+import { fetchDataset } from '@/modules/dataset/types/api'
+import { mapToDatasetDetail } from '@/modules/dataset/types/mapper'
+
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
+import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
+
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
-import DataTable from '@/core/components/organisms/DataTable.vue'
-import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
-import DateRangePicker from '@/core/components/molecules/form/DateRangePicker.vue'
-import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
-import Card from '@/core/components/molecules/display/Card.vue'
-import TabsPill from '@/core/components/molecules/navigation/TabsPill.vue'
+
 import DatasetDetailRaw from '@/modules/dataset/components/organisms/DatasetDetailRaw.vue'
 import DatasetDetailNormalized from '@/modules/dataset/components/organisms/DatasetDetailNormalized.vue'
 
-interface props {
-  title: string
+const route = useRoute()
+const id = (route.params.id as string) || '1'
+
+const dataset = ref<DatasetDetail | null>(null)
+
+const loadDataset = async () => {
+  try {
+    const data = await fetchDataset(id)
+    if (data) {
+      dataset.value = mapToDatasetDetail(data)
+      // console.log(dataset)
+      // console.log(dataset.value)
+    }
+  } catch (error) {
+    console.error('Failed to load dataset detail:', error)
+  }
+}
+
+onMounted(() => {
+  loadBasinOptions()
+  loadDataset()
+})
+
+interface Props {
+  title?: string
   description?: string
 }
 
-const props = withDefaults(defineProps<props>(), {
+const props = withDefaults(defineProps<Props>(), {
   title: 'Dataset Time-Series',
   description: "Manage Dataset's Time-Series Data",
 })
 
-const activeTab = ref('raw')
-const datasetTabs = [
-  { id: 'raw', label: 'Raw Data' },
-  { id: 'normalized', label: 'Normalized' },
-]
-
-const id = 'dataset-uuid-1'
-const dataset = {
-  id: 'dataset-uuid-1',
-  name: 'Citarum 1990-2020',
-  startDate: '1990-01-01',
-  endDate: '2020-12-31',
-  inputResolution: 'daily', // 'daily', 'biweekly', 'monthly'
-  etSource: 'penman_mod', // 'manual', 'penman_mod'
-}
+const pageTitle = computed(() => dataset.value?.name || props.title)
 
 const buttonGroup = [
   {
@@ -55,25 +75,25 @@ const buttonGroup = [
     iconPosition: 'start',
     type: 'button',
     asLink: true,
-    to: `/datasets/${dataset.id}/upload`,
+    to: `/datasets/${id}/upload`,
   },
 ]
 
-const statusOptions = [
-  { label: 'Valid', value: 'valid' },
-  { label: 'Invalid', value: 'invalid' },
-  { label: 'Missing', value: 'missing' },
-  { label: 'Pending', value: 'pending' },
-]
+const timeseriesStatusOptions = DATASET_TIMESERIES_STATUS_OPTIONS
 
-const basinOptions = [
-  { label: 'Ciliwung River', value: 'ciliwung' },
-  { label: 'Jakarta River', value: 'jakarta' },
-  { label: 'Bandung River', value: 'bandung' },
-  { label: 'Solo River', value: 'solo' },
-  { label: 'Brantas River', value: 'brantas' },
-  { label: 'Bengawan River', value: 'bengawan' },
-]
+const basinStore = useBasinStore()
+const basinOptions = computed<SelectOption<string>[]>(() => [
+  { label: 'All Basin', value: '' },
+  ...basinStore.options,
+])
+
+const loadBasinOptions = async () => {
+  try {
+    await basinStore.getBasinOptions()
+  } catch (error) {
+    console.error('Failed to fetch basin options:', error)
+  }
+}
 
 const summaryWidgetCardGroup = [
   {
@@ -116,87 +136,41 @@ const tableHeaders = [
   { text: 'Action', key: 'action' },
 ]
 
-const tableData = [
-  {
-    date: '2026-05-25',
-    rainfall: 125.5,
-    et: 4.2,
-    temperature: 26.5,
-    observedDischarge: 85.3,
-    status: 'valid',
-  },
-  {
-    date: '2026-05-26',
-    rainfall: 125.5,
-    et: 4.2,
-    temperature: 26.5,
-    observedDischarge: 85.3,
-    status: 'valid',
-  },
-  {
-    date: '2026-05-27',
-    rainfall: 125.5,
-    et: 4.2,
-    temperature: 26.5,
-    observedDischarge: 85.3,
-    status: 'invalid',
-  },
-  {
-    date: '2026-05-28',
-    rainfall: 125.5,
-    et: 4.2,
-    temperature: 26.5,
-    observedDischarge: 85.3,
-    status: 'pending',
-  },
-]
-
-const monthlyAggregation = [
-  {
-    title: 'January 2026',
-    variant: 'secondary',
-    class: 'w-3/12',
-    data: {
-      totalRainfall: 983,
-      avgRainfall: 50,
-      avgET: 4.2,
-      avgTemperature: 26.5,
-      avgObservedDischarge: 85.3,
-    },
-  },
-  {
-    title: 'February 2026',
-    variant: 'secondary',
-    class: 'w-3/12',
-    data: {
-      totalRainfall: 983,
-      avgRainfall: 50,
-      avgET: 4.2,
-      avgTemperature: 26.5,
-      avgObservedDischarge: 85.3,
-    },
-  },
-]
-
-const getStatusVariant = (status: string) => {
-  const statusMap: Record<
-    string,
-    'success' | 'warning' | 'danger' | 'info' | 'primary' | 'secondary' | 'accent'
-  > = {
-    valid: 'success',
-    invalid: 'danger',
-    missing: 'warning',
-    pending: 'secondary',
+const timeseriesTableData = computed(() => {
+  if (!dataset.value?.timeseries?.length) {
+    return []
   }
-  return statusMap[status] || 'secondary'
-}
+
+  return dataset.value.timeseries.map((item) => ({
+    uid: item.uid,
+    date: item.date,
+    rainfall: item.rainfallInMm ?? '-',
+    et: item.evapotranspirationInMm ?? '-',
+    temperature: '-',
+    observedDischarge: item.observedDischargeQ ?? '-',
+    status: item.status,
+    rainfallInMm: item.rainfallInMm,
+    evapotranspirationInMm: item.evapotranspirationInMm,
+    observedDischargeQ: item.observedDischargeQ,
+  }))
+})
 
 const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
 </script>
 
 <template>
   <div class="dashboard-content">
-    <PageHeader :title="props.title" :description="props.description">
+    <PageHeader :title="pageTitle" :description="dataset ? undefined : props.description">
+      <template v-if="dataset" #meta>
+        <div class="flex items-center gap-2 mt-1">
+          <BaseBadge :variant="getStatusVariant(dataset.status)" :text="dataset.status" />
+          <BaseBadge :variant="getEtSourceVariant(dataset.etSource)" :text="dataset.etSource" />
+          <span class="text-sm text-gray-600"
+            >{{ dataset.basin?.name }} — Tahun
+            <span class="font-bold italic">{{ dataset.dateRange?.year }}</span></span
+          >
+        </div>
+      </template>
       <template #actions>
         <BaseButton v-for="(button, index) in buttonGroup" :key="index" v-bind="button" />
       </template>
@@ -218,67 +192,21 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
       </SummaryWidgetCard>
     </section>
 
-    <!-- Data Navigation -->
-    <section class="mb-4">
-      <TabsPill :tabs="datasetTabs" v-model="activeTab" full-width />
-    </section>
-
-    <template v-if="activeTab === 'raw'">
+    <!-- Raw Data Section -->
+    <section>
       <DatasetDetailRaw
-        :dataset-id="props.id"
-        :status-options="statusOptions"
+        :dataset-id="id"
+        :status-options="timeseriesStatusOptions"
         :basin-options="basinOptions"
         :table-headers="tableHeaders"
-        :table-data="tableData"
+        :table-data="timeseriesTableData"
         v-model:date-range="dateRange"
       />
-    </template>
+    </section>
 
-    <template v-if="activeTab === 'normalized'">
-      <DatasetDetailNormalized
-        :table-headers="tableHeaders"
-        :table-data="tableData"
-      />
-    </template>
-
-    <!-- Monthly Aggregation -->
-    <Card>
-      <template #body>
-        <h3>Monthly Aggregation</h3>
-        <span class="text-sm font-normal">Monthly Aggregation based on selected range data</span>
-        <div class="flex gap-2 mt-2">
-          <!-- Card -->
-          <Card v-for="(item, index) in monthlyAggregation" :key="index" :class-name="item.class">
-            <template #body>
-              <div class="flex flex-col divide-y-2 divide-gray-200">
-                <h5 class="pb-3">{{ item.title }}</h5>
-                <div class="flex flex-col pt-3 font-light text-sm text-gray-500 w-full">
-                  <div class="flex justify-between">
-                    <span>Total Rainfall: </span>
-                    <span class="font-medium">{{ item.data.totalRainfall }} mm</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span>Avg. Rainfall: </span>
-                    <span class="font-medium">{{ item.data.avgRainfall }} mm</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span>Avg. ET: </span>
-                    <span class="font-medium">{{ item.data.avgET }} mm</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span>Avg. Temperature: </span>
-                    <span class="font-medium">{{ item.data.avgTemperature }} C</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span>Avg. Observed Discharge: </span>
-                    <span class="font-medium">{{ item.data.avgObservedDischarge }} m3/s</span>
-                  </div>
-                </div>
-              </div>
-            </template>
-          </Card>
-        </div>
-      </template>
-    </Card>
+    <!-- Normalized Data Section -->
+    <section>
+      <DatasetDetailNormalized :normalized="dataset?.normalized" />
+    </section>
   </div>
 </template>

@@ -2,7 +2,7 @@ import type { EtSource, InputResolution, NormalizationMode } from '@/core/types/
 import { DATASET_ENDPOINTS } from '@/api/endpoints'
 import type { MetaResponse, SuccessResponse } from '@/core/types/api_common'
 
-import type { DatasetStatus } from '@/modules/dataset/types/dataset'
+import type { DatasetStatus, MetricStats } from '@/modules/dataset/types/dataset'
 
 import { api as apiConfig } from '@/api/config'
 import { mapToDatasetOverview } from '@/modules/dataset/types/mapper'
@@ -51,14 +51,14 @@ export interface DatasetCreateResponse {
 
 export interface NormalizedDataRecordResponse {
   date: string
-  periodeIndex: number
+  periodIndex: number
   resolution: string
   rainyDays: number
   rainfallInMm: number | null
   evapotranspirationInMm: number | null
-  sunShineHours: number | null
-  sunlightFraction: number | null
   solarRadiation: number | null
+  sunlightFraction: number | null
+  sunShineHours: number | null
   observedDischargeQ: number | null
   totalDays: number
 }
@@ -66,17 +66,19 @@ export interface NormalizedDataRecordResponse {
 export interface DatasetTimeseriesResponse {
   uid: string
   date: string
-  rainyDays: number
   rainfallInMm: number | null
   evapotranspirationInMm: number | null
-  sunShineHours: number | null
-  sunlightFraction: number | null
-  solarRadiation: number | null
+  humidity: MetricStats | null
+  windspeed: MetricStats | null
+  pressure: MetricStats | null
+  solarRadiation: MetricStats | null
+  sunlightFraction: MetricStats | null
+  sunshineHours: MetricStats | null
   observedDischargeQ: number | null
   status: string
 }
 
-export interface NormalizedDataResponse {
+export interface NormalizedTimeseriesResponse {
   monthly: NormalizedDataRecordResponse[]
   biweekly?: NormalizedDataRecordResponse[]
 }
@@ -88,6 +90,7 @@ export interface DatasetDetailResponse {
   dateRange: {
     start: string
     end: string
+    year?: string
   }
   resolution: InputResolution
   status: DatasetStatus
@@ -96,7 +99,7 @@ export interface DatasetDetailResponse {
     name: string
   }
   timeseries: DatasetTimeseriesResponse[]
-  normalized: NormalizedDataResponse | null
+  normalized: NormalizedTimeseriesResponse | null
 }
 
 export const fetchDatasets = async (
@@ -154,6 +157,16 @@ export const fetchCreateDataset = async (
         'Content-Type': 'multipart/form-data',
       },
     },
+  )
+
+  return (
+    response.data?.data || (Array.isArray(response.data) ? (response.data as any) : ({} as any))
+  )
+}
+
+export const fetchDataset = async (id: string): Promise<DatasetDetailResponse> => {
+  const response = await apiConfig.get<SuccessResponse<DatasetDetailResponse>>(
+    DATASET_ENDPOINTS.DETAIL(id),
   )
 
   return (

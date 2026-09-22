@@ -1,5 +1,5 @@
-import type { DatasetOverview } from '@/modules/dataset/types/dataset'
-import type { DatasetOverviewResponse } from '@/modules/dataset/types/api'
+import type { DatasetDetail, DatasetOverview } from '@/modules/dataset/types/dataset'
+import type { DatasetDetailResponse, DatasetOverviewResponse } from '@/modules/dataset/types/api'
 
 export const mapToDatasetOverview = (data: DatasetOverviewResponse[] = []): DatasetOverview[] => {
   if (!Array.isArray(data)) return []
@@ -15,4 +15,22 @@ export const mapToDatasetOverview = (data: DatasetOverviewResponse[] = []): Data
     status: item.status,
     basin: item.basin,
   }))
+}
+
+export const mapToDatasetDetail = (data: DatasetDetailResponse): DatasetDetail => {
+  return {
+    uid: data.uid,
+    name: data.name,
+    etSource: data.etSource,
+    dateRange: {
+      start: data.dateRange?.start || '-',
+      end: data.dateRange?.end || '-',
+      year: data.dateRange?.start && data.dateRange?.end ? `${new Date(data.dateRange.start).getFullYear()} - ${new Date(data.dateRange.end).getFullYear()}` : data.dateRange?.year || '-',
+    },
+    resolution: data.resolution,
+    status: data.status,
+    basin: data.basin,
+    timeseries: data.timeseries,
+    normalized: data.normalized,
+  }
 }

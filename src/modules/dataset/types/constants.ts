@@ -1,7 +1,7 @@
-import type { TableHeader } from '@/core/types/type_common'
+import type { TableHeader, variant } from '@/core/types/type_common'
 import type { SelectOption } from '@/core/types/api_common'
 
-import type { DatasetStatus } from './dataset'
+import type { DatasetStatus, DatasetTimeseriesStatus } from './dataset'
 import type { InputResolution } from '@/core/types/constant'
 
 export const DATASET_STATUS_OPTIONS: SelectOption<DatasetStatus>[] = [
@@ -43,6 +43,25 @@ export const DATASET_STATUS_OPTIONS: SelectOption<DatasetStatus>[] = [
   },
 ]
 
+export const DATASET_TIMESERIES_STATUS_OPTIONS: SelectOption<DatasetTimeseriesStatus>[] = [
+  {
+    value: 'missing',
+    label: 'Missing',
+  },
+  {
+    value: 'valid',
+    label: 'Valid',
+  },
+  {
+    value: 'invalid',
+    label: 'Invalid',
+  },
+  {
+    value: 'pending',
+    label: 'Pending',
+  },
+]
+
 export const DATASET_TABLE_HEADERS: TableHeader[] = [
   { text: 'Dataset Name', key: 'name' },
   { text: 'Basin', key: 'basin' },
@@ -58,3 +77,29 @@ export const DATASET_RESOLUTION_OPTIONS: SelectOption<InputResolution>[] = [
   { value: 'biweekly', label: 'Biweekly' },
   { value: 'monthly', label: 'Monthly' },
 ]
+
+export const DATASET_STATUS_VARIANT_MAP: Record<string, variant> = {
+  normalized: 'success',
+  validating: 'secondary',
+  pending: 'secondary',
+  valid: 'accent',
+  invalid: 'danger',
+  normalizing: 'warning',
+  'on-queue-validation': 'secondary',
+  'on-queue-normalization': 'secondary',
+  'validation-error': 'danger',
+  'normalization-error': 'danger',
+}
+
+export const DATASET_ET_SOURCE_VARIANT_MAP: Record<string, variant> = {
+  manual: 'warning',
+  penman: 'accent',
+}
+
+export const getStatusVariant = (status: string): variant => {
+  return DATASET_STATUS_VARIANT_MAP[status.toLowerCase()] || 'secondary'
+}
+
+export const getEtSourceVariant = (etSource: string): variant => {
+  return DATASET_ET_SOURCE_VARIANT_MAP[etSource.toLowerCase()] || 'secondary'
+}
