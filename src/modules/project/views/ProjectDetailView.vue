@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import type { ButtonGroupItem, variant } from '@/core/types/type_common'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
-import { fetchProject, fetchProjectDetailStructured } from '@/modules/project/types/api'
-import type { ProjectDetailResponse } from '@/modules/project/types/api'
+import {
+  fetchProject,
+  fetchProjectDetailMetric,
+  fetchProjectDetailStructured,
+} from '@/modules/project/types/api'
+import type {
+  ProjectDetailResponse,
+  ProjectDetailMetricsResponse,
+} from '@/modules/project/types/api'
 import { mapToProjectDetailStructuredList } from '@/modules/project/types/mapper'
 import type { ProjectDetailStructured } from '@/modules/project/types/project'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
@@ -13,8 +20,10 @@ import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
 import Tabs from '@/core/components/molecules/navigation/Tabs.vue'
+import TabsPill from '@/core/components/molecules/navigation/TabsPill.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
+import Chart from 'chart.js/auto'
 import {
   SIMULATION_TABLE_HEADERS,
   STRUCTURE_TABLE_HEADERS,
@@ -31,17 +40,279 @@ const props = withDefaults(defineProps<props>(), {
 
 const route = useRoute()
 const project = ref<ProjectDetailResponse | null>(null)
+const projectMetrics = ref<ProjectDetailMetricsResponse | null>(null)
 const isLoading = ref(true)
+
+type MetricKey = 'nse' | 'rmse' | 'mae' | 'coefficientOfDetermination'
+
+const activeMetricTab = ref<string>('nse')
+const metricCanvas = ref<HTMLCanvasElement | null>(null)
+let metricChartInstance: Chart | null = null
+
+const metricTabs = [
+  { id: 'nse', label: 'NSE' },
+  { id: 'rmse', label: 'RMSE' },
+  { id: 'mae', label: 'MAE' },
+  { id: 'coefficientOfDetermination', label: 'Coefficient of Determination' },
+]
+
+interface MetricMeta {
+  title: string
+  shortLabel: string
+  borderColor: string
+  backgroundGradientStart: string
+  backgroundGradientEnd: string
+  description: string
+  yAxisLabel: string
+}
+
+const metricConfigs: Record<MetricKey, MetricMeta> = {
+  nse: {
+    title: 'Nash-Sutcliffe Efficiency (NSE)',
+    shortLabel: 'NSE',
+    borderColor: '#009689',
+    backgroundGradientStart: 'rgba(0, 150, 137, 0.20)',
+    backgroundGradientEnd: 'rgba(0, 150, 137, 0.01)',
+    description: 'Measures predictive accuracy against observed mean (ideal is 1.0).',
+    yAxisLabel: 'NSE Score',
+  },
+  rmse: {
+    title: 'Root Mean Square Error (RMSE)',
+    shortLabel: 'RMSE',
+    borderColor: '#6366f1',
+    backgroundGradientStart: 'rgba(99, 102, 241, 0.20)',
+    backgroundGradientEnd: 'rgba(99, 102, 241, 0.01)',
+    description: 'Root mean squared differences between simulated and observed (lower is better).',
+    yAxisLabel: 'RMSE Value',
+  },
+  mae: {
+    title: 'Mean Absolute Error (MAE)',
+    shortLabel: 'MAE',
+    borderColor: '#f59e0b',
+    backgroundGradientStart: 'rgba(245, 158, 11, 0.20)',
+    backgroundGradientEnd: 'rgba(245, 158, 11, 0.01)',
+    description: 'Mean of absolute model prediction discrepancies (lower is better).',
+    yAxisLabel: 'MAE Value',
+  },
+  coefficientOfDetermination: {
+    title: 'Coefficient of Determination (R²)',
+    shortLabel: 'R²',
+    borderColor: '#0ea5e9',
+    backgroundGradientStart: 'rgba(14, 165, 233, 0.20)',
+    backgroundGradientEnd: 'rgba(14, 165, 233, 0.01)',
+    description: 'Proportion of variance explained by model simulation (ranges from 0.0 to 1.0).',
+    yAxisLabel: 'R² Score',
+  },
+}
+
+const activeMetricConfig = computed(() => {
+  return metricConfigs[activeMetricTab.value as MetricKey] || metricConfigs.nse
+})
+
+const currentMetricDataList = computed(() => {
+  if (!projectMetrics.value) return []
+
+  const data = projectMetrics.value[activeMetricTab.value as MetricKey]
+  if (!Array.isArray(data)) return []
+
+  const valid = data.filter(
+    (item) => item && item.value !== null && item.value !== undefined && item.value !== '',
+  )
+
+  /** Sort by date desc */
+  return [...valid].sort((a, b) => {
+    if (a.date && b.date) {
+      return new Date(b.date).getTime() - new Date(a.date).getTime()
+    }
+    return 0
+  })
+})
+
+const hasMetricData = computed(() => currentMetricDataList.value.length > 0)
+
+const metricStats = computed(() => {
+  const items = currentMetricDataList.value
+  if (!items.length) return null
+
+  const numbers = items.map((i) => Number(i.value)).filter((n) => !isNaN(n))
+  if (!numbers.length) return null
+
+  const latest = numbers[numbers.length - 1]
+  if (latest === undefined) return null
+
+  const min = Math.min(...numbers)
+  const max = Math.max(...numbers)
+  const avg = numbers.reduce((acc, curr) => acc + curr, 0) / numbers.length
+
+  return {
+    latest: Number(latest.toFixed(4)),
+    min: Number(min.toFixed(4)),
+    max: Number(max.toFixed(4)),
+    avg: Number(avg.toFixed(4)),
+    totalRuns: numbers.length,
+  }
+})
+
+const renderMetricChart = () => {
+  if (!metricCanvas.value) return
+
+  if (metricChartInstance) {
+    metricChartInstance.destroy()
+    metricChartInstance = null
+  }
+
+  const items = currentMetricDataList.value
+  if (!items.length) return
+
+  const config = activeMetricConfig.value
+  const labels = items.map((item, idx) => item.date || `Run #${idx + 1}`)
+  const values = items.map((item) => Number(item.value))
+
+  const ctx = metricCanvas.value.getContext('2d')
+  let bgFill: string | CanvasGradient = config.backgroundGradientStart
+  if (ctx) {
+    const gradient = ctx.createLinearGradient(0, 0, 0, 240)
+    gradient.addColorStop(0, config.backgroundGradientStart)
+    gradient.addColorStop(1, config.backgroundGradientEnd)
+    bgFill = gradient
+  }
+
+  metricChartInstance = new Chart(metricCanvas.value, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: config.shortLabel,
+          data: values,
+          borderColor: config.borderColor,
+          backgroundColor: bgFill,
+          borderWidth: 2.5,
+          tension: 0.35,
+          fill: true,
+          pointBackgroundColor: '#ffffff',
+          pointBorderColor: config.borderColor,
+          pointBorderWidth: 2,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {
+        mode: 'index',
+        intersect: false,
+      },
+      plugins: {
+        legend: {
+          display: false,
+        },
+        tooltip: {
+          backgroundColor: 'rgba(15, 23, 42, 0.9)',
+          padding: 10,
+          cornerRadius: 6,
+          titleFont: {
+            family: 'Inter, sans-serif',
+            size: 12,
+            weight: 'bold',
+          },
+          bodyFont: {
+            family: 'Inter, sans-serif',
+            size: 12,
+          },
+          callbacks: {
+            label: (context) => {
+              const val = context.parsed.y
+              return ` ${config.shortLabel}: ${val !== null ? val : 'N/A'}`
+            },
+            afterLabel: (context) => {
+              const item = items[context.dataIndex]
+              if (item?.simulationUid) {
+                return `Simulation ID: ${item.simulationUid}`
+              }
+              return ''
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: {
+            display: false,
+          },
+          ticks: {
+            font: {
+              family: 'Inter, sans-serif',
+              size: 11,
+            },
+            color: '#64748b',
+          },
+        },
+        y: {
+          grid: {
+            color: '#f1f5f9',
+          },
+          ticks: {
+            font: {
+              family: 'Inter, sans-serif',
+              size: 11,
+            },
+            color: '#64748b',
+          },
+          title: {
+            display: true,
+            text: config.yAxisLabel,
+            color: '#94a3b8',
+            font: {
+              family: 'Inter, sans-serif',
+              size: 11,
+            },
+          },
+        },
+      },
+    },
+  })
+}
+
+watch(activeMetricTab, () => {
+  nextTick(() => {
+    renderMetricChart()
+  })
+})
+
+watch(
+  () => projectMetrics.value,
+  () => {
+    nextTick(() => {
+      renderMetricChart()
+    })
+  },
+  { deep: true },
+)
+
+onBeforeUnmount(() => {
+  if (metricChartInstance) {
+    metricChartInstance.destroy()
+    metricChartInstance = null
+  }
+})
 
 onMounted(async () => {
   try {
     const projectId = route.params.id as string
-    const [projectData, structuredData] = await Promise.all([
+    const [projectData, structuredData, metricData] = await Promise.all([
       fetchProject(projectId),
       fetchProjectDetailStructured(projectId),
+      fetchProjectDetailMetric(projectId).catch((error) => {
+        console.error('Failed to fetch project metrics:', error)
+        return null
+      }),
     ])
     project.value = projectData
     projectStructureData.value = mapToProjectDetailStructuredList(structuredData)
+    projectMetrics.value = metricData
   } catch (error) {
     console.error('Failed to fetch project:', error)
   } finally {
@@ -418,11 +689,63 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
         </SummaryWidgetCard>
       </section>
 
-      <!-- Section : NSE & RSR Trend -->
-      <section class="card p-4">
-        <div class="flex items-center gap-2 mb-2">
-          <BaseIcon name="trending-up" :size="16" class="text-primary" />
-          <p class="text-sm font-semibold text-gray-700">NSE Score Trends</p>
+      <!-- Section : Metrics Trend Chart -->
+      <section class="card p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="p-2 rounded-lg bg-teal-50 text-primary">
+              <BaseIcon name="trending-up" :size="20" />
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <p class="text-sm font-semibold text-gray-800">{{ activeMetricConfig.title }}</p>
+                <BaseBadge variant="primary">Trend</BaseBadge>
+              </div>
+              <p class="text-xs text-gray-500 mt-0.5">{{ activeMetricConfig.description }}</p>
+            </div>
+          </div>
+          <TabsPill :tabs="metricTabs" v-model="activeMetricTab" />
+        </div>
+
+        <!-- Metric Stat Cards when data exists -->
+        <div v-if="metricStats" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+          <div class="bg-gray-50 rounded-lg p-3 border border-gray-100">
+            <span class="text-xs text-gray-500 font-medium">Latest Score</span>
+            <p class="text-lg font-bold text-gray-800 mt-0.5">{{ metricStats.latest }}</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 border border-gray-100">
+            <span class="text-xs text-gray-500 font-medium">Max Value</span>
+            <p class="text-lg font-bold text-gray-800 mt-0.5">{{ metricStats.max }}</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 border border-gray-100">
+            <span class="text-xs text-gray-500 font-medium">Min Value</span>
+            <p class="text-lg font-bold text-gray-800 mt-0.5">{{ metricStats.min }}</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 border border-gray-100">
+            <span class="text-xs text-gray-500 font-medium"
+              >Average ({{ metricStats.totalRuns }} runs)</span
+            >
+            <p class="text-lg font-bold text-gray-800 mt-0.5">{{ metricStats.avg }}</p>
+          </div>
+        </div>
+
+        <!-- Chart Canvas -->
+        <div v-show="hasMetricData" class="relative h-64 sm:h-72 w-full mt-2">
+          <canvas ref="metricCanvas"></canvas>
+        </div>
+
+        <!-- Empty State -->
+        <div
+          v-if="!hasMetricData"
+          class="flex flex-col items-center justify-center py-12 text-center text-gray-400 bg-gray-50/50 rounded-lg border border-dashed border-gray-200 mt-2"
+        >
+          <BaseIcon name="pulse" :size="32" class="mb-2 text-gray-300" />
+          <p class="text-sm font-medium text-gray-600">
+            No {{ activeMetricConfig.shortLabel }} data available
+          </p>
+          <p class="text-xs text-gray-400 mt-0.5">
+            Simulation runs will record metric data to visualize trends here.
+          </p>
         </div>
       </section>
 

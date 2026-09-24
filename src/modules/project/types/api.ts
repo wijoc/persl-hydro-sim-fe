@@ -1,14 +1,16 @@
 import type { Methods, InputResolution, OutputResolution } from '@/core/types/constant'
-import type {
-  ProjectStatus,
-  ProjectOverview,
-  ProjectParameters,
-} from '@/modules/project/types/project'
+import type { ProjectStatus, ProjectParameters } from '@/modules/project/types/project'
 import type { MetaResponse, SuccessResponse, SelectOption } from '@/core/types/api_common'
 import { PROJECT_ENDPOINTS } from '@/api/endpoints'
 import { api as apiConfig } from '@/api/config'
 
 import { mapToProjectOverview } from '@/modules/project/types/mapper'
+
+export type MetricResponse = {
+  simulationUid?: string
+  value: number | string | null
+  date: string | null
+}
 
 export interface ProjectOverviewRequest {
   page?: number
@@ -84,6 +86,18 @@ export interface ProjectDetailStructuredResponse {
   date: string | null
   hasChild: boolean
   child?: ProjectDetailStructuredResponse[]
+}
+
+export interface ProjectDetailMetricsResponse {
+  uid?: string
+  name?: string
+  type?: string
+  status?: ProjectStatus | string | null
+  methods?: Methods[]
+  nse?: MetricResponse[]
+  rmse?: MetricResponse[]
+  mae?: MetricResponse[]
+  coefficientOfDetermination?: MetricResponse[]
 }
 
 export interface ProjectCreateRequest {
@@ -185,6 +199,16 @@ export const fetchProjectDetailStructured = async (
   if (Array.isArray(resData)) return resData
   if (resData) return [resData]
   return []
+}
+
+export const fetchProjectDetailMetric = async (
+  id: string,
+): Promise<ProjectDetailMetricsResponse> => {
+  const response = await apiConfig.get<SuccessResponse<ProjectDetailMetricsResponse>>(
+    PROJECT_ENDPOINTS.DETAIL_METRICS(id),
+  )
+
+  return response.data?.data || ({} as ProjectDetailMetricsResponse)
 }
 
 export const fetchCreateProject = async (

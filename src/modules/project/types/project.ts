@@ -1,5 +1,11 @@
 import type { InputResolution } from '@/core/types/constant'
 
+type MetricResponse = {
+  simulationUid: string
+  value: string | number | null
+  date: string | null
+}
+
 export type ProjectStatus =
   | 'draft'
   | 'waiting_dataset'
@@ -63,4 +69,16 @@ export interface ProjectDetailStructured {
   hasChild: boolean
   _expanded?: boolean
   children: ProjectDetailStructured[]
+}
+
+export interface ProjectDetailMetrics {
+  uid: string
+  name: string
+  type: string
+  status: string | null
+  methods: string[]
+  nse: MetricResponse[]
+  rmse: MetricResponse[]
+  mae: MetricResponse[]
+  coefficientOfDetermination: MetricResponse[]
 }
