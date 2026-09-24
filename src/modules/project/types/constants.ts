@@ -38,6 +38,7 @@ export const PROJECT_STATUS_OPTIONS: SelectOption<ProjectStatus>[] = [
 
 export const PROJECT_TABLE_HEADERS: TableHeader[] = [
   { text: 'Project Name', key: 'name' },
+  { text: 'Parent Project', key: 'parent' },
   { text: 'Basin', key: 'basin' },
   { text: 'Dataset', key: 'dataset' },
   { text: 'Simulation Method', key: 'method' },

@@ -4,6 +4,11 @@ export type InputResolution = 'daily' | 'biweekly' | 'monthly'
 
 export type Methods = 'fj-mock' | 'nreca'
 
+export const METHOD_LABELS: Record<Methods, string> = {
+  'fj-mock': 'FJ Mock',
+  nreca: 'NRECA',
+}
+
 export type EtSource = 'penman-mod' | 'penman-montith' | 'manual'
 
 export type NormalizationMode = 'manual' | 'automatic'

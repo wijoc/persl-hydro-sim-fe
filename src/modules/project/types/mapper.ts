@@ -3,6 +3,7 @@ import type {
   ProjectOverviewResponse,
 } from '@/modules/project/types/api'
 import type { ProjectOverview, ProjectDetailStructured } from '@/modules/project/types/project'
+import { METHOD_LABELS } from '@/core/types/constant'
 
 export const mapToProjectOverview = (data: ProjectOverviewResponse[] = []): ProjectOverview[] => {
   if (!Array.isArray(data)) return []
@@ -10,6 +11,12 @@ export const mapToProjectOverview = (data: ProjectOverviewResponse[] = []): Proj
   return data.map((item) => ({
     uid: item.uid || '',
     name: item.name || '',
+    parent: item.parent
+      ? {
+          uid: item.parent?.uid || '',
+          name: item.parent?.name || '',
+        }
+      : undefined,
     basin: {
       uid: item.basin?.uid || '',
       name: item.basin?.name || '',
@@ -30,10 +37,7 @@ export const mapToProjectOverview = (data: ProjectOverviewResponse[] = []): Proj
   }))
 }
 
-const METHOD_LABELS: Record<string, string> = {
-  'fj-mock': 'FJ Mock',
-  nreca: 'NRECA',
-}
+
 
 const formatMethods = (methods?: string[]): string | null => {
   if (!methods || !Array.isArray(methods) || methods.length === 0) return null

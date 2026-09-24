@@ -6,7 +6,6 @@ import BasinView from '@/modules/basin/views/BasinView.vue'
 import BasinCreateView from '@/modules/basin/views/BasinCreateView.vue'
 import BasinEditView from '@/modules/basin/views/BasinEditView.vue'
 import ProjectView from '@/modules/project/views/ProjectView.vue'
-import ProjectTimeSeriesView from '@/modules/project/views/ProjectTimeSeriesView.vue'
 import ProjectCalibrationView from '@/modules/project/views/ProjectCalibrationView.vue'
 import ProjectCreateView from '@/modules/project/views/ProjectCreateView.vue'
 import ComponentTestView from '@/modules/component-test/ComponentTestView.vue'
@@ -83,12 +82,12 @@ const router = createRouter({
       component: ProjectCalibrationView,
       meta: { layout: DashboardLayout },
     },
-    // {
-    //   path: '/projects/time-series',
-    //   name: 'project-time-series',
-    //   component: ProjectTimeSeriesView,
-    //   meta: { layout: DashboardLayout },
-    // },
+    {
+      path: '/projects/:id/scenarios/create',
+      name: 'project-scenario-create',
+      component: ProjectCreateView,
+      meta: { layout: DashboardLayout },
+    },
     {
       path: '/datasets',
       name: 'datasets',

@@ -25,6 +25,10 @@ export interface ProjectOverviewRequest {
 export interface ProjectOverviewResponse {
   uid: string
   name: string
+  parent?: {
+    uid: string
+    name: string
+  }
   basin: {
     uid: string
     name: string

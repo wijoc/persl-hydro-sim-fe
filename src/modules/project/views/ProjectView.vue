@@ -21,7 +21,7 @@ import { fetchProjects, type ProjectOverviewRequest } from '@/modules/project/ty
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import type { ProjectStatus, ProjectOverview } from '@/modules/project/types/project'
 import type { SelectOption } from '@/core/types/api_common'
-import type { Methods } from '@/core/types/constant'
+import { METHOD_LABELS, type Methods } from '@/core/types/constant'
 
 interface props {
   title: string
@@ -185,11 +185,6 @@ const getStatusVariant = (status: string) => {
   return statusMap[status] || 'secondary'
 }
 
-const METHOD_LABELS: Record<Methods, string> = {
-  'fj-mock': 'FJ Mock',
-  nreca: 'NRECA',
-}
-
 const getMethodLabel = (method: Methods | string): string => {
   return METHOD_LABELS[method as Methods] || method
 }
@@ -291,10 +286,28 @@ const getMethodList = (row: ProjectOverview): (Methods | string)[] => {
           <BaseBadge :variant="getStatusVariant(row.status)" :text="row.status" />
         </template>
 
+        <template #cell-parent="{ row }">
+          <router-link
+            v-if="row.parent?.uid"
+            :to="`/projects/${row.parent.uid}`"
+            class="hover:text-primary transition-colors"
+          >
+            {{ row.parent.name }}
+          </router-link>
+          <span v-else-if="row.parent?.name">{{ row.parent.name }}</span>
+          <span v-else class="text-gray-400">-</span>
+        </template>
+
         <template #cell-basin="{ row }">
-          <a :href="`basins/${row.basin?.uid}`" class="hover:text-primary transition-colors">{{
-            row.basin?.name
-          }}</a>
+          <router-link
+            v-if="row.basin?.uid"
+            :to="`/basins/${row.basin.uid}`"
+            class="hover:text-primary transition-colors"
+          >
+            {{ row.basin.name }}
+          </router-link>
+          <span v-else-if="row.basin?.name">{{ row.basin.name }}</span>
+          <span v-else class="text-gray-400">-</span>
         </template>
 
         <template #cell-dataset="{ row }">

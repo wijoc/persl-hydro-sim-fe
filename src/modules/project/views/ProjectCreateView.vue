@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import { useProjectStore } from '@/modules/project/stores/ProjectStore'
 import type { SelectOption } from '@/core/types/api_common'
-import { fetchCreateProject, type ProjectCreateRequest } from '@/modules/project/types/api'
+import { fetchCreateProject, fetchProject, type ProjectCreateRequest } from '@/modules/project/types/api'
 import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
@@ -65,11 +65,18 @@ const stepperList = ref<ProjectStep[]>([
 ])
 
 const currentStep = ref(1)
+const router = useRouter()
+const route = useRoute()
+const basinStore = useBasinStore()
+const projectStore = useProjectStore()
+
+const routeParentId = computed(() => (route.params.id ? String(route.params.id) : undefined))
+const isParentLocked = computed(() => Boolean(routeParentId.value))
 
 const formData = ref<ProjectCreateRequest>({
   name: '',
-  isScenario: false,
-  parentProject: undefined,
+  isScenario: Boolean(routeParentId.value),
+  parentProject: routeParentId.value,
   basin: '',
   resolution: 'biweekly',
   methods: ['fj-mock'],
@@ -92,16 +99,56 @@ const formData = ref<ProjectCreateRequest>({
   dataset: undefined,
 })
 
-const router = useRouter()
-const basinStore = useBasinStore()
-const projectStore = useProjectStore()
 const basinOptions = ref<SelectOption<string>[]>([])
 const projectOptions = ref<SelectOption<string | number>[]>([])
 
 onMounted(async () => {
   basinOptions.value = await basinStore.getBasinOptions()
   projectOptions.value = await projectStore.getProjectOptions()
+
+  if (routeParentId.value) {
+    const parentId = routeParentId.value
+    formData.value.isScenario = true
+    formData.value.parentProject = parentId
+
+    const parentExists = projectOptions.value.some((p) => String(p.value) === parentId)
+    if (!parentExists) {
+      try {
+        const parentData = await fetchProject(parentId)
+        if (parentData) {
+          projectOptions.value.push({
+            value: parentData.uid,
+            label: parentData.name,
+          })
+          if (parentData.basin?.uid && !formData.value.basin) {
+            formData.value.basin = parentData.basin.uid
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch parent project details:', error)
+      }
+    } else {
+      try {
+        const parentData = await fetchProject(parentId)
+        if (parentData?.basin?.uid && !formData.value.basin) {
+          formData.value.basin = parentData.basin.uid
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
 })
+
+watch(
+  () => route.params.id,
+  (newId) => {
+    if (newId) {
+      formData.value.isScenario = true
+      formData.value.parentProject = String(newId)
+    }
+  },
+)
 
 const datasetOptions = [
   { value: 1, label: 'Historical Data 1990-2020' },
@@ -139,7 +186,11 @@ const isNextDisabled = computed(() => {
 const submitForm = async () => {
   try {
     await fetchCreateProject(formData.value)
-    router.push('/project')
+    if (formData.value.isScenario && formData.value.parentProject) {
+      router.push(`/projects/${formData.value.parentProject}`)
+    } else {
+      router.push('/projects')
+    }
   } catch (error) {
     console.error('Failed to create project:', error)
   }
@@ -211,6 +262,7 @@ const submitForm = async () => {
               label="Is Scenario Project"
               description="Check this if the project is a scenario based on an existing master project."
               v-model="formData.isScenario"
+              :disabled="isParentLocked"
             />
 
             <div v-if="formData.isScenario" class="flex flex-col gap-2">
@@ -219,6 +271,7 @@ const submitForm = async () => {
                 v-model="formData.parentProject"
                 :options="projectOptions"
                 placeholder="Select Parent Project"
+                :disabled="isParentLocked"
                 :class-name="`w-full ${projectOptions.length === 0 ? 'invalid' : ''}`"
               />
               <span v-if="projectOptions.length === 0" class="text-xs text-destructive"

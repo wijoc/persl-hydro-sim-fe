@@ -62,6 +62,7 @@ const selectOption = (option: { value: string | number; label: string }) => {
 }
 
 const clearSelection = (e: Event) => {
+  if (props.disabled) return
   e.stopPropagation()
   emit('update:modelValue', '')
   searchQuery.value = ''
@@ -93,13 +94,14 @@ onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside))
         ref="inputRef"
         v-model="searchQuery"
         type="text"
+        :disabled="disabled"
         class="search-select-input"
         :placeholder="selectedLabel || placeholder"
         @click.stop
       />
       <div class="search-select-actions">
         <span
-          v-if="selectedLabel"
+          v-if="selectedLabel && !disabled"
           class="search-select-clear"
           @click="clearSelection"
           title="Clear"

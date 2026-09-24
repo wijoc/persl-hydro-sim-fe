@@ -34,6 +34,10 @@ export interface ProjectOverview {
     uid: string
     name: string
   }
+  parent?: {
+    uid: string
+    name: string
+  }
   dataset?: {
     uid: string
     name: string
