@@ -10,6 +10,7 @@ import {
 import type {
   ProjectDetailResponse,
   ProjectDetailMetricsResponse,
+  MetricResponse,
 } from '@/modules/project/types/api'
 import { mapToProjectDetailStructuredList } from '@/modules/project/types/mapper'
 import type { ProjectDetailStructured } from '@/modules/project/types/project'
@@ -46,8 +47,10 @@ const isLoading = ref(true)
 type MetricKey = 'nse' | 'rmse' | 'mae' | 'coefficientOfDetermination'
 
 const activeMetricTab = ref<string>('nse')
-const metricCanvas = ref<HTMLCanvasElement | null>(null)
-let metricChartInstance: Chart | null = null
+const fjMockCanvas = ref<HTMLCanvasElement | null>(null)
+const nrecaCanvas = ref<HTMLCanvasElement | null>(null)
+let fjMockChartInstance: Chart | null = null
+let nrecaChartInstance: Chart | null = null
 
 const metricTabs = [
   { id: 'nse', label: 'NSE' },
@@ -109,29 +112,34 @@ const activeMetricConfig = computed(() => {
   return metricConfigs[activeMetricTab.value as MetricKey] || metricConfigs.nse
 })
 
-const currentMetricDataList = computed(() => {
-  if (!projectMetrics.value) return []
+const hasFjMock = computed(() => !!projectMetrics.value?.metrics?.fjMock)
+const hasNreca = computed(() => !!projectMetrics.value?.metrics?.nreca)
+const hasAnyMethodMetrics = computed(() => hasFjMock.value || hasNreca.value)
 
-  const data = projectMetrics.value[activeMetricTab.value as MetricKey]
-  if (!Array.isArray(data)) return []
-
-  const valid = data.filter(
+const extractMetricData = (metricList?: MetricResponse[]): MetricResponse[] => {
+  if (!metricList || !Array.isArray(metricList)) return []
+  const valid = metricList.filter(
     (item) => item && item.value !== null && item.value !== undefined && item.value !== '',
   )
 
-  /** Sort by date desc */
+  /** Sort chronologically ascending for line charts */
   return [...valid].sort((a, b) => {
     if (a.date && b.date) {
-      return new Date(b.date).getTime() - new Date(a.date).getTime()
+      return new Date(a.date).getTime() - new Date(b.date).getTime()
     }
     return 0
   })
-})
+}
 
-const hasMetricData = computed(() => currentMetricDataList.value.length > 0)
+interface MethodMetricSummary {
+  latest: number
+  min: number
+  max: number
+  avg: number
+  totalRuns: number
+}
 
-const metricStats = computed(() => {
-  const items = currentMetricDataList.value
+const calculateMetricStats = (items: MetricResponse[]): MethodMetricSummary | null => {
   if (!items.length) return null
 
   const numbers = items.map((i) => Number(i.value)).filter((n) => !isNaN(n))
@@ -151,39 +159,56 @@ const metricStats = computed(() => {
     avg: Number(avg.toFixed(4)),
     totalRuns: numbers.length,
   }
+}
+
+const fjMockMetricDataList = computed(() => {
+  if (!projectMetrics.value?.metrics?.fjMock) return []
+  return extractMetricData(projectMetrics.value.metrics.fjMock[activeMetricTab.value as MetricKey])
 })
+const hasFjMockData = computed(() => fjMockMetricDataList.value.length > 0)
+const fjMockStats = computed(() => calculateMetricStats(fjMockMetricDataList.value))
 
-const renderMetricChart = () => {
-  if (!metricCanvas.value) return
+const nrecaMetricDataList = computed(() => {
+  if (!projectMetrics.value?.metrics?.nreca) return []
+  return extractMetricData(projectMetrics.value.metrics.nreca[activeMetricTab.value as MetricKey])
+})
+const hasNrecaData = computed(() => nrecaMetricDataList.value.length > 0)
+const nrecaStats = computed(() => calculateMetricStats(nrecaMetricDataList.value))
 
-  if (metricChartInstance) {
-    metricChartInstance.destroy()
-    metricChartInstance = null
+const renderMethodChart = (
+  canvas: HTMLCanvasElement | null,
+  currentInstance: Chart | null,
+  items: MetricResponse[],
+  methodLabel: string,
+): Chart | null => {
+  if (!canvas) return null
+
+  if (currentInstance) {
+    currentInstance.destroy()
   }
 
-  const items = currentMetricDataList.value
-  if (!items.length) return
+  if (!items.length) return null
 
   const config = activeMetricConfig.value
   const labels = items.map((item, idx) => item.date || `Run #${idx + 1}`)
   const values = items.map((item) => Number(item.value))
 
-  const ctx = metricCanvas.value.getContext('2d')
+  const ctx = canvas.getContext('2d')
   let bgFill: string | CanvasGradient = config.backgroundGradientStart
   if (ctx) {
-    const gradient = ctx.createLinearGradient(0, 0, 0, 240)
+    const gradient = ctx.createLinearGradient(0, 0, 0, 220)
     gradient.addColorStop(0, config.backgroundGradientStart)
     gradient.addColorStop(1, config.backgroundGradientEnd)
     bgFill = gradient
   }
 
-  metricChartInstance = new Chart(metricCanvas.value, {
+  return new Chart(canvas, {
     type: 'line',
     data: {
       labels,
       datasets: [
         {
-          label: config.shortLabel,
+          label: `${methodLabel} - ${config.shortLabel}`,
           data: values,
           borderColor: config.borderColor,
           backgroundColor: bgFill,
@@ -225,7 +250,7 @@ const renderMetricChart = () => {
           callbacks: {
             label: (context) => {
               const val = context.parsed.y
-              return ` ${config.shortLabel}: ${val !== null ? val : 'N/A'}`
+              return ` ${methodLabel} (${config.shortLabel}): ${val !== null ? val : 'N/A'}`
             },
             afterLabel: (context) => {
               const item = items[context.dataIndex]
@@ -276,9 +301,28 @@ const renderMetricChart = () => {
   })
 }
 
+const renderAllCharts = () => {
+  if (hasFjMock.value) {
+    fjMockChartInstance = renderMethodChart(
+      fjMockCanvas.value,
+      fjMockChartInstance,
+      fjMockMetricDataList.value,
+      'FJ Mock',
+    )
+  }
+  if (hasNreca.value) {
+    nrecaChartInstance = renderMethodChart(
+      nrecaCanvas.value,
+      nrecaChartInstance,
+      nrecaMetricDataList.value,
+      'NRECA',
+    )
+  }
+}
+
 watch(activeMetricTab, () => {
   nextTick(() => {
-    renderMetricChart()
+    renderAllCharts()
   })
 })
 
@@ -286,16 +330,20 @@ watch(
   () => projectMetrics.value,
   () => {
     nextTick(() => {
-      renderMetricChart()
+      renderAllCharts()
     })
   },
   { deep: true },
 )
 
 onBeforeUnmount(() => {
-  if (metricChartInstance) {
-    metricChartInstance.destroy()
-    metricChartInstance = null
+  if (fjMockChartInstance) {
+    fjMockChartInstance.destroy()
+    fjMockChartInstance = null
+  }
+  if (nrecaChartInstance) {
+    nrecaChartInstance.destroy()
+    nrecaChartInstance = null
   }
 })
 
@@ -690,8 +738,8 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
       </section>
 
       <!-- Section : Metrics Trend Chart -->
-      <section class="card p-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+      <section v-if="hasAnyMethodMetrics" class="card p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
           <div class="flex items-center gap-2.5">
             <div class="p-2 rounded-lg bg-teal-50 text-primary">
               <BaseIcon name="trending-up" :size="20" />
@@ -707,45 +755,120 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
           <TabsPill :tabs="metricTabs" v-model="activeMetricTab" />
         </div>
 
-        <!-- Metric Stat Cards when data exists -->
-        <div v-if="metricStats" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-          <div class="bg-gray-50 rounded-lg p-3 border border-gray-100">
-            <span class="text-xs text-gray-500 font-medium">Latest Score</span>
-            <p class="text-lg font-bold text-gray-800 mt-0.5">{{ metricStats.latest }}</p>
-          </div>
-          <div class="bg-gray-50 rounded-lg p-3 border border-gray-100">
-            <span class="text-xs text-gray-500 font-medium">Max Value</span>
-            <p class="text-lg font-bold text-gray-800 mt-0.5">{{ metricStats.max }}</p>
-          </div>
-          <div class="bg-gray-50 rounded-lg p-3 border border-gray-100">
-            <span class="text-xs text-gray-500 font-medium">Min Value</span>
-            <p class="text-lg font-bold text-gray-800 mt-0.5">{{ metricStats.min }}</p>
-          </div>
-          <div class="bg-gray-50 rounded-lg p-3 border border-gray-100">
-            <span class="text-xs text-gray-500 font-medium"
-              >Average ({{ metricStats.totalRuns }} runs)</span
-            >
-            <p class="text-lg font-bold text-gray-800 mt-0.5">{{ metricStats.avg }}</p>
-          </div>
-        </div>
-
-        <!-- Chart Canvas -->
-        <div v-show="hasMetricData" class="relative h-64 sm:h-72 w-full mt-2">
-          <canvas ref="metricCanvas"></canvas>
-        </div>
-
-        <!-- Empty State -->
+        <!-- 1 or 2 Chart Grid Panels -->
         <div
-          v-if="!hasMetricData"
-          class="flex flex-col items-center justify-center py-12 text-center text-gray-400 bg-gray-50/50 rounded-lg border border-dashed border-gray-200 mt-2"
+          class="grid gap-6"
+          :class="hasFjMock && hasNreca ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'"
         >
-          <BaseIcon name="pulse" :size="32" class="mb-2 text-gray-300" />
-          <p class="text-sm font-medium text-gray-600">
-            No {{ activeMetricConfig.shortLabel }} data available
-          </p>
-          <p class="text-xs text-gray-400 mt-0.5">
-            Simulation runs will record metric data to visualize trends here.
-          </p>
+          <!-- FJ Mock Chart Panel -->
+          <div
+            v-if="hasFjMock"
+            class="flex flex-col bg-gray-50/60 rounded-xl p-4 border border-gray-100"
+          >
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <div class="w-2.5 h-2.5 rounded-full bg-teal-500"></div>
+                <h4 class="text-sm font-bold text-gray-800">FJ Mock</h4>
+              </div>
+              <BaseBadge variant="primary">Simulation Model</BaseBadge>
+            </div>
+
+            <!-- Metric Stat Cards -->
+            <div v-if="fjMockStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+              <div class="bg-white rounded-lg p-2.5 border border-gray-100 shadow-xs">
+                <span class="text-[11px] text-gray-500 font-medium">Latest Score</span>
+                <p class="text-base font-bold text-gray-800 mt-0.5">{{ fjMockStats.latest }}</p>
+              </div>
+              <div class="bg-white rounded-lg p-2.5 border border-gray-100 shadow-xs">
+                <span class="text-[11px] text-gray-500 font-medium">Max Value</span>
+                <p class="text-base font-bold text-gray-800 mt-0.5">{{ fjMockStats.max }}</p>
+              </div>
+              <div class="bg-white rounded-lg p-2.5 border border-gray-100 shadow-xs">
+                <span class="text-[11px] text-gray-500 font-medium">Min Value</span>
+                <p class="text-base font-bold text-gray-800 mt-0.5">{{ fjMockStats.min }}</p>
+              </div>
+              <div class="bg-white rounded-lg p-2.5 border border-gray-100 shadow-xs">
+                <span class="text-[11px] text-gray-500 font-medium"
+                  >Average ({{ fjMockStats.totalRuns }} runs)</span
+                >
+                <p class="text-base font-bold text-gray-800 mt-0.5">{{ fjMockStats.avg }}</p>
+              </div>
+            </div>
+
+            <!-- Chart Canvas -->
+            <div v-show="hasFjMockData" class="relative h-60 sm:h-64 w-full mt-1">
+              <canvas ref="fjMockCanvas"></canvas>
+            </div>
+
+            <!-- Empty State -->
+            <div
+              v-if="!hasFjMockData"
+              class="flex flex-col items-center justify-center py-10 text-center text-gray-400 bg-white/70 rounded-lg border border-dashed border-gray-200 mt-1"
+            >
+              <BaseIcon name="pulse" :size="28" class="mb-1.5 text-gray-300" />
+              <p class="text-xs font-medium text-gray-600">
+                No {{ activeMetricConfig.shortLabel }} data available for FJ Mock
+              </p>
+              <p class="text-[11px] text-gray-400 mt-0.5">
+                Simulation runs will record metric data to visualize trends here.
+              </p>
+            </div>
+          </div>
+
+          <!-- NRECA Chart Panel -->
+          <div
+            v-if="hasNreca"
+            class="flex flex-col bg-gray-50/60 rounded-xl p-4 border border-gray-100"
+          >
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <div class="w-2.5 h-2.5 rounded-full bg-indigo-500"></div>
+                <h4 class="text-sm font-bold text-gray-800">NRECA</h4>
+              </div>
+              <BaseBadge variant="secondary">Simulation Model</BaseBadge>
+            </div>
+
+            <!-- Metric Stat Cards -->
+            <div v-if="nrecaStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+              <div class="bg-white rounded-lg p-2.5 border border-gray-100 shadow-xs">
+                <span class="text-[11px] text-gray-500 font-medium">Latest Score</span>
+                <p class="text-base font-bold text-gray-800 mt-0.5">{{ nrecaStats.latest }}</p>
+              </div>
+              <div class="bg-white rounded-lg p-2.5 border border-gray-100 shadow-xs">
+                <span class="text-[11px] text-gray-500 font-medium">Max Value</span>
+                <p class="text-base font-bold text-gray-800 mt-0.5">{{ nrecaStats.max }}</p>
+              </div>
+              <div class="bg-white rounded-lg p-2.5 border border-gray-100 shadow-xs">
+                <span class="text-[11px] text-gray-500 font-medium">Min Value</span>
+                <p class="text-base font-bold text-gray-800 mt-0.5">{{ nrecaStats.min }}</p>
+              </div>
+              <div class="bg-white rounded-lg p-2.5 border border-gray-100 shadow-xs">
+                <span class="text-[11px] text-gray-500 font-medium"
+                  >Average ({{ nrecaStats.totalRuns }} runs)</span
+                >
+                <p class="text-base font-bold text-gray-800 mt-0.5">{{ nrecaStats.avg }}</p>
+              </div>
+            </div>
+
+            <!-- Chart Canvas -->
+            <div v-show="hasNrecaData" class="relative h-60 sm:h-64 w-full mt-1">
+              <canvas ref="nrecaCanvas"></canvas>
+            </div>
+
+            <!-- Empty State -->
+            <div
+              v-if="!hasNrecaData"
+              class="flex flex-col items-center justify-center py-10 text-center text-gray-400 bg-white/70 rounded-lg border border-dashed border-gray-200 mt-1"
+            >
+              <BaseIcon name="pulse" :size="28" class="mb-1.5 text-gray-300" />
+              <p class="text-xs font-medium text-gray-600">
+                No {{ activeMetricConfig.shortLabel }} data available for NRECA
+              </p>
+              <p class="text-[11px] text-gray-400 mt-0.5">
+                Simulation runs will record metric data to visualize trends here.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 

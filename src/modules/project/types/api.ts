@@ -88,16 +88,29 @@ export interface ProjectDetailStructuredResponse {
   child?: ProjectDetailStructuredResponse[]
 }
 
+export type SimulationMetricKey = 'nse' | 'rmse' | 'mae' | 'coefficientOfDetermination'
+
+export interface SimulationMethodMetrics {
+  nse?: MetricResponse[]
+  rmse?: MetricResponse[]
+  mae?: MetricResponse[]
+  coefficientOfDetermination?: MetricResponse[]
+}
+
+export type KnownSimulationMethod = 'fjMock' | 'nreca'
+export type SimulationMethodKey = KnownSimulationMethod | (string & {})
+
 export interface ProjectDetailMetricsResponse {
   uid?: string
   name?: string
   type?: string
   status?: ProjectStatus | string | null
   methods?: Methods[]
-  nse?: MetricResponse[]
-  rmse?: MetricResponse[]
-  mae?: MetricResponse[]
-  coefficientOfDetermination?: MetricResponse[]
+  metrics?: {
+    fjMock?: SimulationMethodMetrics
+    nreca?: SimulationMethodMetrics
+    [key: string]: SimulationMethodMetrics | undefined
+  }
 }
 
 export interface ProjectCreateRequest {
