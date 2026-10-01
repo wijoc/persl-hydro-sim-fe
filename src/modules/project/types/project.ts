@@ -79,6 +79,6 @@ export interface ProjectDetailMetrics {
   methods: string[]
   nse: MetricResponse[]
   rmse: MetricResponse[]
-  mae: MetricResponse[]
+  pbias: MetricResponse[]
   coefficientOfDetermination: MetricResponse[]
 }

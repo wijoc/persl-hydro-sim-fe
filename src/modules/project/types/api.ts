@@ -4,7 +4,7 @@ import type { MetaResponse, SuccessResponse, SelectOption } from '@/core/types/a
 import { PROJECT_ENDPOINTS } from '@/api/endpoints'
 import { api as apiConfig } from '@/api/config'
 
-import { mapToProjectOverview } from '@/modules/project/types/mapper'
+import { mapToProjectOverview, mapToProjectDetailMetrics } from '@/modules/project/types/mapper'
 
 export type MetricResponse = {
   simulationUid?: string
@@ -88,12 +88,12 @@ export interface ProjectDetailStructuredResponse {
   child?: ProjectDetailStructuredResponse[]
 }
 
-export type SimulationMetricKey = 'nse' | 'rmse' | 'mae' | 'coefficientOfDetermination'
+export type SimulationMetricKey = 'nse' | 'rmse' | 'pbias' | 'coefficientOfDetermination'
 
 export interface SimulationMethodMetrics {
   nse?: MetricResponse[]
   rmse?: MetricResponse[]
-  mae?: MetricResponse[]
+  pbias?: MetricResponse[]
   coefficientOfDetermination?: MetricResponse[]
 }
 
@@ -221,7 +221,8 @@ export const fetchProjectDetailMetric = async (
     PROJECT_ENDPOINTS.DETAIL_METRICS(id),
   )
 
-  return response.data?.data || ({} as ProjectDetailMetricsResponse)
+  const responseData = response.data?.data
+  return responseData ? mapToProjectDetailMetrics(responseData) : ({} as ProjectDetailMetricsResponse)
 }
 
 export const fetchCreateProject = async (

@@ -44,7 +44,7 @@ const project = ref<ProjectDetailResponse | null>(null)
 const projectMetrics = ref<ProjectDetailMetricsResponse | null>(null)
 const isLoading = ref(true)
 
-type MetricKey = 'nse' | 'rmse' | 'mae' | 'coefficientOfDetermination'
+type MetricKey = 'nse' | 'rmse' | 'pbias' | 'coefficientOfDetermination'
 
 const activeMetricTab = ref<string>('nse')
 const fjMockCanvas = ref<HTMLCanvasElement | null>(null)
@@ -55,7 +55,7 @@ let nrecaChartInstance: Chart | null = null
 const metricTabs = [
   { id: 'nse', label: 'NSE' },
   { id: 'rmse', label: 'RMSE' },
-  { id: 'mae', label: 'MAE' },
+  { id: 'pbias', label: 'PBIAS' },
   { id: 'coefficientOfDetermination', label: 'Coefficient of Determination' },
 ]
 
@@ -88,14 +88,14 @@ const metricConfigs: Record<MetricKey, MetricMeta> = {
     description: 'Root mean squared differences between simulated and observed (lower is better).',
     yAxisLabel: 'RMSE Value',
   },
-  mae: {
-    title: 'Mean Absolute Error (MAE)',
-    shortLabel: 'MAE',
+  pbias: {
+    title: 'Percent Bias (PBIAS)',
+    shortLabel: 'PBIAS',
     borderColor: '#f59e0b',
     backgroundGradientStart: 'rgba(245, 158, 11, 0.20)',
     backgroundGradientEnd: 'rgba(245, 158, 11, 0.01)',
-    description: 'Mean of absolute model prediction discrepancies (lower is better).',
-    yAxisLabel: 'MAE Value',
+    description: 'Measures average tendency of simulated values to be larger or smaller than observed (ideal is 0.0%).',
+    yAxisLabel: 'PBIAS (%)',
   },
   coefficientOfDetermination: {
     title: 'Coefficient of Determination (R²)',

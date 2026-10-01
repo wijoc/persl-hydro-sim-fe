@@ -1,6 +1,8 @@
 import type {
+  ProjectDetailMetricsResponse,
   ProjectDetailStructuredResponse,
   ProjectOverviewResponse,
+  SimulationMethodMetrics,
 } from '@/modules/project/types/api'
 import type { ProjectOverview, ProjectDetailStructured } from '@/modules/project/types/project'
 import { METHOD_LABELS } from '@/core/types/constant'
@@ -70,3 +72,40 @@ export const mapToProjectDetailStructuredList = (
   if (!Array.isArray(data)) return []
   return data.map(mapToProjectDetailStructured)
 }
+
+const mapMethodMetrics = (metrics?: SimulationMethodMetrics): SimulationMethodMetrics | undefined => {
+  if (!metrics) return undefined
+  return {
+    nse: Array.isArray(metrics.nse) ? metrics.nse : [],
+    rmse: Array.isArray(metrics.rmse) ? metrics.rmse : [],
+    pbias: Array.isArray(metrics.pbias) ? metrics.pbias : [],
+    coefficientOfDetermination: Array.isArray(metrics.coefficientOfDetermination)
+      ? metrics.coefficientOfDetermination
+      : [],
+  }
+}
+
+export const mapToProjectDetailMetrics = (
+  data?: ProjectDetailMetricsResponse,
+): ProjectDetailMetricsResponse => {
+  if (!data) return {} as ProjectDetailMetricsResponse
+
+  const mappedMetrics: Record<string, SimulationMethodMetrics | undefined> = {}
+  if (data.metrics) {
+    for (const [key, value] of Object.entries(data.metrics)) {
+      if (value) {
+        mappedMetrics[key] = mapMethodMetrics(value)
+      }
+    }
+  }
+
+  return {
+    uid: data.uid || '',
+    name: data.name || '',
+    type: data.type || '',
+    status: data.status || null,
+    methods: Array.isArray(data.methods) ? data.methods : [],
+    metrics: mappedMetrics,
+  }
+}
+
