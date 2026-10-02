@@ -73,15 +73,23 @@ export const mapToProjectDetailStructuredList = (
   return data.map(mapToProjectDetailStructured)
 }
 
+const mapMetricList = (list?: MetricResponse[]): MetricResponse[] => {
+  if (!Array.isArray(list)) return []
+  return list.map((item: any) => ({
+    simulationUid: item.simulationUid ?? item.simulation_uid ?? '',
+    simulationName: item.simulationName ?? item.simulation_name ?? '',
+    value: item.value !== undefined ? item.value : null,
+    date: item.date ?? null,
+  }))
+}
+
 const mapMethodMetrics = (metrics?: SimulationMethodMetrics): SimulationMethodMetrics | undefined => {
   if (!metrics) return undefined
   return {
-    nse: Array.isArray(metrics.nse) ? metrics.nse : [],
-    rmse: Array.isArray(metrics.rmse) ? metrics.rmse : [],
-    pbias: Array.isArray(metrics.pbias) ? metrics.pbias : [],
-    coefficientOfDetermination: Array.isArray(metrics.coefficientOfDetermination)
-      ? metrics.coefficientOfDetermination
-      : [],
+    nse: mapMetricList(metrics.nse),
+    rmse: mapMetricList(metrics.rmse),
+    pbias: mapMetricList(metrics.pbias),
+    coefficientOfDetermination: mapMetricList(metrics.coefficientOfDetermination),
   }
 }
 

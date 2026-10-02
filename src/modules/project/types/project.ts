@@ -2,6 +2,7 @@ import type { InputResolution } from '@/core/types/constant'
 
 type MetricResponse = {
   simulationUid: string
+  simulationName: string
   value: string | number | null
   date: string | null
 }

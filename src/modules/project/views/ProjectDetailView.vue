@@ -190,7 +190,9 @@ const renderMethodChart = (
   if (!items.length) return null
 
   const config = activeMetricConfig.value
-  const labels = items.map((item, idx) => item.date || `Run #${idx + 1}`)
+  const labels = items.map(
+    (item, idx) => item.date || item.simulationName || `Run #${idx + 1}`,
+  )
   const values = items.map((item) => Number(item.value))
 
   const ctx = canvas.getContext('2d')
@@ -254,6 +256,10 @@ const renderMethodChart = (
             },
             afterLabel: (context) => {
               const item = items[context.dataIndex]
+              const simulationName = item?.simulationName || (item as any)?.simulation_name
+              if (simulationName) {
+                return `Simulation: ${simulationName}`
+              }
               if (item?.simulationUid) {
                 return `Simulation ID: ${item.simulationUid}`
               }

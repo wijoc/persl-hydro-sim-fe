@@ -8,6 +8,7 @@ import { mapToProjectOverview, mapToProjectDetailMetrics } from '@/modules/proje
 
 export type MetricResponse = {
   simulationUid?: string
+  simulationName?: string
   value: number | string | null
   date: string | null
 }
@@ -222,7 +223,9 @@ export const fetchProjectDetailMetric = async (
   )
 
   const responseData = response.data?.data
-  return responseData ? mapToProjectDetailMetrics(responseData) : ({} as ProjectDetailMetricsResponse)
+  return responseData
+    ? mapToProjectDetailMetrics(responseData)
+    : ({} as ProjectDetailMetricsResponse)
 }
 
 export const fetchCreateProject = async (
