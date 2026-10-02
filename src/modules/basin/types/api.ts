@@ -128,10 +128,13 @@ export const fetchBasins = async (
   const responseData = response.data?.data || (Array.isArray(response.data) ? response.data : [])
   const meta = response.data?.meta || undefined
 
-  if (request.view === 'option') {
+  if (request.view === 'option' || request.view === 'optionmap') {
     const options = responseData.map((item: any) => ({
       label: item.name ?? item.label ?? '',
       value: item.uid ?? item.value ?? '',
+      country: item.country ?? '',
+      region: item.region ?? '',
+      area: item.area ?? item.areaM2 ?? 0,
     }))
     return [options, meta]
   }
