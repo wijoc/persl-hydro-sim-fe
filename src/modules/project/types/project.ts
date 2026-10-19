@@ -110,3 +110,19 @@ export interface ProjectDetailSimulation {
   methods: Methods[]
   periods: SimulationPeriod[]
 }
+
+export interface CalibrationParameterChange {
+  key: string
+  label: string
+  unit: string
+  previous: string
+  calibrated: string
+}
+
+export interface CalibrationOverview {
+  uid: string
+  name: string
+  status: string | null
+  /** Only the parameters this calibration changed */
+  parameterChanges: CalibrationParameterChange[]
+}

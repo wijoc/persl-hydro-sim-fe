@@ -1,13 +1,37 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useRoute } from 'vue-router'
-import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
-import Card from '@/core/components/molecules/display/Card.vue'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
+import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
+import Card from '@/core/components/molecules/display/Card.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
-import ProjectNavigation from '../components/organism/ProjectNavigation.vue'
+
+import { formatMethods } from '@/core/types/constant'
+
+import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
+import { useProjectStore } from '@/modules/project/stores/ProjectStore'
+import {
+  fetchCalibrations,
+  fetchCreateCalibration,
+  type CalibrationCreateRequest,
+  type ProjectDetailResponse,
+} from '@/modules/project/types/api'
+import { useToast } from '@/core/composables/useToast'
+import { isAxiosError } from 'axios'
+import type { MetaResponse } from '@/core/types/api_common'
+import type { variant } from '@/core/types/type_common'
+import type { CalibrationOverview } from '@/modules/project/types/project'
+import { toNumber } from '@/core/utils/number'
+import {
+  CALIBRATION_HISTORY_TABLE_HEADERS,
+  CALIBRATION_PARAMETER_FIELDS,
+  CALIBRATION_PARAMETER_GROUPS,
+  type CalibrationParameters,
+  type CalibrationParameterField,
+} from '@/modules/project/types/constants'
 
 interface props {
   title: string
@@ -20,118 +44,222 @@ const props = withDefaults(defineProps<props>(), {
 })
 
 const route = useRoute()
+const router = useRouter()
 const projectId = route.params.id as string
+const projectStore = useProjectStore()
 
-// Mock project info — replace with API call using projectId
-// `parameters` here are the project's saved defaults, used as the original reference
-const project = ref({
-  name: 'Upper Basin Analysis',
-  basin: 'Citarum',
-  method: 'FJ Mock',
-  resolution: 'Monthly',
-  dataset: 'Ciliwung_Daily-2026',
-  period: '01-01-2024 – 31-12-2024',
-  parameters: {
-    infiltrationCoefficient: 0.5,
-    soilMoistureCapacity: 100,
-    exposedSurfaceFactor: 0.5,
-    runoffCoefficient: 0.5,
-    baseflowFactor: 0.5,
-    initialSoilMoisture: 100,
-    initialGroundwaterStorage: 100,
-  },
+/** Only the parameters that can be calibrated, as numbers. A missing (null) value becomes 0 */
+const pickCalibrationParameters = (
+  source: ProjectDetailResponse['parameters'],
+): CalibrationParameters => {
+  const result = {} as CalibrationParameters
+  for (const field of CALIBRATION_PARAMETER_FIELDS) {
+    result[field.key] = toNumber(source?.[field.key]) ?? 0
+  }
+  return result
+}
+
+/** Project opened in Project Detail (fetched again only when the page is opened directly) */
+const projectDetail = ref<ProjectDetailResponse | null>(null)
+const isLoading = ref(true)
+
+/** Display values for the Project Info card
+ * `parameters` are the project's saved defaults, used as the original reference */
+const project = computed(() => {
+  const detail = projectDetail.value
+  if (!detail) return null
+
+  const resolution = detail.resolution || ''
+
+  return {
+    name: detail.name,
+    basin: detail.basin?.name || '-',
+    method: formatMethods(detail.methods, ' & ') || '-',
+    resolution: resolution ? resolution.charAt(0).toUpperCase() + resolution.slice(1) : '-',
+    dataset: detail.dataset?.name || '-',
+    period: detail.dataset ? `${detail.dataset.startDate} – ${detail.dataset.endDate}` : '-',
+    parameters: pickCalibrationParameters(detail.parameters),
+  }
 })
 
-// Editable copy — pre-filled from project defaults, user can override for this calibration run
-const parameters = ref({ ...project.value.parameters })
+const parameters = ref<CalibrationParameters | null>(null)
 
-// TO DO : Change this to hardcode element instead using variable, considering performance
-const parameterFields = [
-  {
-    key: 'infiltrationCoefficient',
-    label: 'Infiltration Coefficient',
-    min: 0,
-    max: 1,
-    step: 0.01,
-    unit: '',
-  },
-  {
-    key: 'soilMoistureCapacity',
-    label: 'Soil Moisture Capacity',
-    min: 0,
-    max: 500,
-    step: 1,
-    unit: 'mm',
-  },
-  {
-    key: 'exposedSurfaceFactor',
-    label: 'Exposed Surface Factor',
-    min: 0,
-    max: 1,
-    step: 0.01,
-    unit: '',
-  },
-  { key: 'runoffCoefficient', label: 'Runoff Coefficient', min: 0, max: 1, step: 0.01, unit: '' },
-  { key: 'baseflowFactor', label: 'Baseflow Factor', min: 0, max: 1, step: 0.01, unit: '' },
-  {
-    key: 'initialSoilMoisture',
-    label: 'Initial Soil Moisture',
-    min: 0,
-    max: 500,
-    step: 1,
-    unit: 'mm',
-  },
-  {
-    key: 'initialGroundwaterStorage',
-    label: 'Initial Groundwater Storage',
-    min: 0,
-    max: 500,
-    step: 1,
-    unit: 'mm',
-  },
-] as const
+/** Form sections to show; method sections only when the project uses that method */
+const parameterGroups = computed(() => {
+  const methods = projectDetail.value?.methods || []
 
-const tableHeaders = [
-  { text: 'Date', key: 'date' },
-  { text: 'Parameter Change', key: 'parameterChanged' },
-  { text: 'NSE', key: 'nse' },
-  { text: 'RMSE', key: 'rmse' },
-  { text: 'Status', key: 'status' },
-]
+  return CALIBRATION_PARAMETER_GROUPS.filter(
+    (group) => group.method === null || methods.includes(group.method),
+  ).map((group) => ({
+    ...group,
+    fields: CALIBRATION_PARAMETER_FIELDS.filter((field) => field.group === group.key),
+  }))
+})
 
-const tableData = [
-  {
-    date: '2026-05-25',
-    parameterChanged: 'Initial Run',
-    nse: 0,
-    rmse: '0 m³/s',
-    status: 'current',
-  },
-  {
-    date: '2026-05-24',
-    parameterChanged: 'Initial Run',
-    nse: 0,
-    rmse: '0 m³/s',
-    status: 'previous',
-  },
-  {
-    date: '2026-05-23',
-    parameterChanged: 'Initial Run',
-    nse: 0,
-    rmse: '0 m³/s',
-    status: 'previous',
-  },
-]
+/** A field is changed when its value differs from the project's saved value */
+const isChanged = (key: CalibrationParameterField['key']) => {
+  if (!parameters.value || !project.value) return false
+  return parameters.value[key] !== project.value.parameters[key]
+}
 
-const getStatusVariant = (status: string) => {
-  const statusMap: Record<
-    string,
-    'success' | 'warning' | 'danger' | 'info' | 'primary' | 'secondary' | 'accent'
-  > = {
-    previous: 'secondary',
-    current: 'accent',
+const countChanged = (fields: CalibrationParameterField[]) => {
+  let total = 0
+  for (const field of fields) {
+    if (isChanged(field.key)) total++
+  }
+  return total
+}
+
+const totalChanged = computed(() => countChanged(CALIBRATION_PARAMETER_FIELDS))
+
+/** Put one field back to the project's saved value */
+const resetField = (key: CalibrationParameterField['key']) => {
+  if (!parameters.value || !project.value) return
+  parameters.value[key] = project.value.parameters[key]
+}
+
+const resetAll = () => {
+  if (!project.value) return
+  parameters.value = { ...project.value.parameters }
+}
+
+/** Errors returned by the API (422), keyed by parameter */
+const serverErrors = ref<Record<string, string>>({})
+
+const countDecimals = (value: number) => {
+  const decimals = String(value).split('.')[1]
+  return decimals ? decimals.length : 0
+}
+
+/** Same rules as the API validation, so most mistakes are caught before submitting */
+const getFieldError = (field: CalibrationParameterField): string => {
+  const value = parameters.value?.[field.key]
+
+  /** A cleared input holds '' instead of a number */
+  if (typeof value !== 'number' || Number.isNaN(value)) return 'Required'
+
+  if (field.min !== undefined) {
+    if (field.minExclusive && value <= field.min) return `Must be greater than ${field.min}`
+    if (!field.minExclusive && value < field.min) return `Must be at least ${field.min}`
+  }
+  if (field.max !== undefined && value > field.max) return `Must be at most ${field.max}`
+
+  const maxDecimals = field.decimals ?? 4
+  if (countDecimals(value) > maxDecimals) return `Max ${maxDecimals} decimal places`
+
+  return serverErrors.value[field.key] || ''
+}
+
+/** Clear the API error of a field once the user edits it */
+const clearServerError = (key: CalibrationParameterField['key']) => {
+  if (!serverErrors.value[key]) return
+  const errors = { ...serverErrors.value }
+  delete errors[key]
+  serverErrors.value = errors
+}
+
+const totalErrors = computed(() => {
+  let total = 0
+  for (const field of CALIBRATION_PARAMETER_FIELDS) {
+    if (getFieldError(field)) total++
+  }
+  return total
+})
+
+const canRunCalibration = computed(() => totalChanged.value > 0 && totalErrors.value === 0)
+
+const runCalibrationTitle = computed(() => {
+  if (totalErrors.value > 0) return 'Fix the highlighted parameters first'
+  if (totalChanged.value === 0) return 'Change at least one parameter to create a calibration'
+  return 'Create a calibration with the changed parameters'
+})
+
+/** Run Calibration */
+const { addToast } = useToast()
+const isSubmitting = ref(false)
+
+const runCalibration = async () => {
+  if (!parameters.value || !canRunCalibration.value || isSubmitting.value) return
+
+  isSubmitting.value = true
+  serverErrors.value = {}
+
+  try {
+    /** The form holds every parameter the calibration endpoint accepts */
+    const request: CalibrationCreateRequest = { ...parameters.value }
+    const calibration = await fetchCreateCalibration(projectId, request)
+
+    addToast(`${calibration?.name || 'Calibration'} created successfully`, 'success', 4000)
+
+    /** Back to Project Detail, which reloads its structure and shows the new calibration */
+    router.push(`/projects/${projectId}`)
+  } catch (error) {
+    console.error('Failed to create calibration:', error)
+
+    /** 422: { message, errors: { infiltrationCoefficient: ['Input should be ...'] } } */
+    const responseData = isAxiosError(error) ? error.response?.data : undefined
+    const errors: Record<string, string[]> = responseData?.errors || {}
+
+    const fieldErrors: Record<string, string> = {}
+    for (const [key, messages] of Object.entries(errors)) {
+      fieldErrors[key] = messages[0] || 'Invalid value'
+    }
+    serverErrors.value = fieldErrors
+
+    addToast(responseData?.message || 'Failed to create calibration. Please try again.', 'danger')
+  } finally {
+    isSubmitting.value = false
+  }
+}
+
+onMounted(async () => {
+  loadCalibrations(1)
+
+  try {
+    projectDetail.value = await projectStore.getProjectDetail(projectId)
+    parameters.value = pickCalibrationParameters(projectDetail.value.parameters)
+  } catch (error) {
+    console.error('Failed to fetch project:', error)
+  } finally {
+    isLoading.value = false
+  }
+})
+
+/** Calibration History */
+const CALIBRATION_HISTORY_PER_PAGE = 10
+
+const calibrations = ref<CalibrationOverview[]>([])
+const calibrationMeta = ref<MetaResponse | undefined>(undefined)
+const calibrationPage = ref(1)
+const isCalibrationsLoading = ref(false)
+
+const getStatusVariant = (status: string): variant => {
+  const statusMap: Record<string, variant> = {
+    completed: 'accent',
+    running: 'category-1',
+    pending: 'warning',
+    failed: 'danger',
+    draft: 'secondary',
   }
   return statusMap[status] || 'secondary'
+}
+
+const loadCalibrations = async (page: number) => {
+  isCalibrationsLoading.value = true
+  try {
+    const [data, meta] = await fetchCalibrations(projectId, {
+      page,
+      limit: CALIBRATION_HISTORY_PER_PAGE,
+    })
+    calibrations.value = data
+    calibrationMeta.value = meta
+    calibrationPage.value = page
+  } catch (error) {
+    console.error('Failed to fetch calibrations:', error)
+    calibrations.value = []
+  } finally {
+    isCalibrationsLoading.value = false
+  }
 }
 </script>
 
@@ -140,148 +268,228 @@ const getStatusVariant = (status: string) => {
     <ProjectNavigation :target-url="`/projects/${projectId}`" />
     <PageHeader :title="props.title" :description="props.description" />
 
-    <!-- Project Info Section -->
-    <section>
-      <Card>
-        <template #body>
-          <div class="px-4 py-3">
-            <!-- Header -->
-            <div class="flex items-center justify-between mb-4">
+    <div v-if="isLoading" class="text-gray-400 text-sm py-6 text-center">Loading project...</div>
+    <div v-else-if="!project || !parameters" class="text-gray-400 text-sm py-6 text-center">
+      Failed to load project.
+    </div>
+    <template v-else>
+      <!-- Project Info Section -->
+      <section>
+        <Card>
+          <template #body>
+            <div class="px-4 py-3">
+              <!-- Header -->
+              <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                  <div class="bg-primary/10 p-1.5 rounded">
+                    <BaseIcon name="layer" :size="16" class="text-primary" />
+                  </div>
+                  <div>
+                    <p class="font-semibold text-sm">{{ project.name }}</p>
+                    <p class="text-xs text-gray-400 font-light">Project ID: {{ projectId }}</p>
+                  </div>
+                </div>
+                <BaseButton
+                  label="Edit Project"
+                  icon="pencil"
+                  color="outline-secondary"
+                  size="sm"
+                  icon-position="start"
+                  class-name="gap-1"
+                  as-link
+                  :to="`/projects/${projectId}/edit`"
+                />
+              </div>
+
+              <!-- Info Grid -->
+              <div class="grid grid-cols-5 gap-3 pt-3 border-t border-gray-100">
+                <div class="flex flex-col gap-0.5">
+                  <p class="text-xs text-gray-400 font-light">Basin</p>
+                  <div class="flex items-center gap-1">
+                    <BaseIcon name="location" :size="13" class="text-gray-500" />
+                    <p class="text-sm font-medium">{{ project.basin }}</p>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <p class="text-xs text-gray-400 font-light">Method</p>
+                  <div class="flex items-center gap-1">
+                    <BaseIcon name="pulse" :size="13" class="text-gray-500" />
+                    <p class="text-sm font-medium">{{ project.method }}</p>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <p class="text-xs text-gray-400 font-light">Resolution</p>
+                  <div class="flex items-center gap-1">
+                    <BaseIcon name="clock-dashed" :size="13" class="text-gray-500" />
+                    <p class="text-sm font-medium">{{ project.resolution }}</p>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <p class="text-xs text-gray-400 font-light">Dataset</p>
+                  <div class="flex items-center gap-1">
+                    <BaseIcon name="database" :size="13" class="text-gray-500" />
+                    <p class="text-sm font-medium">{{ project.dataset }}</p>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <p class="text-xs text-gray-400 font-light">Period</p>
+                  <div class="flex items-center gap-1">
+                    <BaseIcon name="calendar" :size="13" class="text-gray-500" />
+                    <p class="text-sm font-medium">{{ project.period }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </Card>
+      </section>
+
+      <!-- Parameter Adjustment Section -->
+      <section>
+        <Card class-name="p-4">
+          <template #body>
+            <!-- Section Header -->
+            <div
+              class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-gray-100"
+            >
               <div class="flex items-center gap-2">
-                <div class="bg-primary/10 p-1.5 rounded">
-                  <BaseIcon name="layer" :size="16" class="text-primary" />
+                <div class="bg-category-7/10 p-1.5 rounded">
+                  <BaseIcon name="scan" :size="16" class="text-category-7" />
                 </div>
                 <div>
-                  <p class="font-semibold text-sm">{{ project.name }}</p>
-                  <p class="text-xs text-gray-400 font-light">Project ID: {{ projectId }}</p>
+                  <p class="font-semibold text-sm text-gray-800">Parameter Adjustment</p>
+                  <p class="text-xs text-gray-400 font-light">
+                    Override project defaults for this calibration run
+                  </p>
                 </div>
               </div>
-              <BaseButton
-                label="Edit Project"
-                icon="pencil"
-                color="outline-secondary"
-                size="sm"
-                icon-position="start"
-                class-name="gap-1"
-                as-link
-                :to="`/projects/${projectId}/edit`"
-              />
-            </div>
 
-            <!-- Info Grid -->
-            <div class="grid grid-cols-5 gap-3 pt-3 border-t border-gray-100">
-              <div class="flex flex-col gap-0.5">
-                <p class="text-xs text-gray-400 font-light">Basin</p>
-                <div class="flex items-center gap-1">
-                  <BaseIcon name="location" :size="13" class="text-gray-500" />
-                  <p class="text-sm font-medium">{{ project.basin }}</p>
-                </div>
-              </div>
-              <div class="flex flex-col gap-0.5">
-                <p class="text-xs text-gray-400 font-light">Method</p>
-                <div class="flex items-center gap-1">
-                  <BaseIcon name="pulse" :size="13" class="text-gray-500" />
-                  <p class="text-sm font-medium">{{ project.method }}</p>
-                </div>
-              </div>
-              <div class="flex flex-col gap-0.5">
-                <p class="text-xs text-gray-400 font-light">Resolution</p>
-                <div class="flex items-center gap-1">
-                  <BaseIcon name="grid" :size="13" class="text-gray-500" />
-                  <p class="text-sm font-medium">{{ project.resolution }}</p>
-                </div>
-              </div>
-              <div class="flex flex-col gap-0.5">
-                <p class="text-xs text-gray-400 font-light">Dataset</p>
-                <div class="flex items-center gap-1">
-                  <BaseIcon name="database" :size="13" class="text-gray-500" />
-                  <p class="text-sm font-medium">{{ project.dataset }}</p>
-                </div>
-              </div>
-              <div class="flex flex-col gap-0.5">
-                <p class="text-xs text-gray-400 font-light">Period</p>
-                <div class="flex items-center gap-1">
-                  <BaseIcon name="calendar" :size="13" class="text-gray-500" />
-                  <p class="text-sm font-medium">{{ project.period }}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </template>
-      </Card>
-    </section>
-
-    <!-- Parameter Adjustment Section -->
-    <section>
-      <Card class-name="p-4">
-        <template #body>
-          <!-- Section Header -->
-          <div class="flex items-center justify-between mb-5 pb-3 border-b border-gray-100">
-            <div class="flex items-center gap-2">
-              <div class="bg-category-7/10 p-1.5 rounded">
-                <BaseIcon name="scan" :size="16" class="text-category-7" />
-              </div>
-              <div>
-                <p class="font-semibold text-sm text-gray-800">Parameter Adjustment</p>
-                <p class="text-xs text-gray-400 font-light">
-                  Override project defaults for this calibration run
-                </p>
-              </div>
-            </div>
-            <BaseButton
-              label="Run Calibration"
-              icon="play"
-              color="primary"
-              size="sm"
-              icon-position="start"
-              class-name="gap-1.5"
-            />
-          </div>
-
-          <!-- Parameter Fields Grid -->
-          <div class="grid grid-cols-4 gap-x-6 gap-y-5">
-            <div v-for="field in parameterFields" :key="field.key" class="flex flex-col gap-1.5">
-              <!-- Label + changed indicator -->
-              <div class="flex items-center justify-between">
-                <label class="text-xs text-gray-500 font-medium">{{ field.label }}</label>
+              <div class="flex items-center gap-3">
                 <span
-                  v-if="parameters[field.key] !== project.parameters[field.key]"
-                  class="text-[10px] font-medium text-warning bg-warning/10 px-1.5 py-0.5 rounded"
-                  >changed</span
+                  v-if="totalChanged > 0"
+                  class="text-xs font-medium text-warning bg-warning/10 px-2 py-1 rounded"
                 >
-              </div>
-              <!-- Input -->
-              <div class="flex items-center gap-1.5">
-                <input
-                  type="number"
-                  :min="field.min"
-                  :max="field.max"
-                  :step="field.step"
-                  v-model.number="parameters[field.key]"
-                  class="w-full border border-gray-200 rounded px-2.5 py-1.5 text-sm focus:outline-none focus:border-primary transition-colors"
-                  :class="{
-                    'border-warning/60': parameters[field.key] !== project.parameters[field.key],
-                  }"
+                  {{ totalChanged }} parameter{{ totalChanged > 1 ? 's' : '' }} changed
+                </span>
+                <span v-else class="text-xs text-gray-400">No changes yet</span>
+                <button
+                  type="button"
+                  class="text-xs font-medium text-gray-500 hover:text-primary disabled:text-gray-300 disabled:cursor-not-allowed"
+                  :disabled="totalChanged === 0"
+                  @click="resetAll"
+                >
+                  Reset all
+                </button>
+                <BaseButton
+                  :label="isSubmitting ? 'Submitting...' : 'Create Calibration'"
+                  icon="play"
+                  color="primary"
+                  size="sm"
+                  icon-position="start"
+                  :class-name="`gap-1.5 ${!canRunCalibration || isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`"
+                  :disabled="!canRunCalibration || isSubmitting"
+                  :title="runCalibrationTitle"
+                  @click="runCalibration"
                 />
-                <span v-if="field.unit" class="text-xs text-gray-400 whitespace-nowrap">{{
-                  field.unit
-                }}</span>
-              </div>
-              <!-- Current value + range hints -->
-              <div class="flex justify-between text-xs">
-                <span class="text-gray-400"
-                  >current:
-                  <span class="font-bold text-gray-500"
-                    >{{ project.parameters[field.key] }}{{ field.unit }}</span
-                  ></span
-                >
-                <span class="text-gray-300">max {{ field.max }}</span>
               </div>
             </div>
-          </div>
-        </template>
-      </Card>
-    </section>
+
+            <!-- Parameter groups, same sections as Create Project step 4 -->
+            <div class="flex flex-col gap-4">
+              <div
+                v-for="group in parameterGroups"
+                :key="group.key"
+                class="border border-gray-200 rounded-lg"
+              >
+                <!-- Group header -->
+                <div
+                  class="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-200 rounded-t-lg"
+                >
+                  <div class="flex items-center gap-2">
+                    <h4 class="text-sm font-semibold text-gray-800">{{ group.title }}</h4>
+                    <span class="text-xs text-gray-400">{{ group.fields.length }} parameters</span>
+                  </div>
+                  <span
+                    v-if="countChanged(group.fields) > 0"
+                    class="text-[11px] font-medium text-warning"
+                  >
+                    {{ countChanged(group.fields) }} changed
+                  </span>
+                </div>
+
+                <!-- Fields -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-5 gap-y-4 p-4">
+                  <div v-for="field in group.fields" :key="field.key" class="flex flex-col gap-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <label
+                        :for="`param-${field.key}`"
+                        class="text-xs font-medium text-gray-600 truncate"
+                        :title="field.label"
+                      >
+                        {{ field.label }}
+                      </label>
+                      <button
+                        v-if="isChanged(field.key)"
+                        type="button"
+                        class="text-[11px] font-medium text-gray-400 hover:text-primary"
+                        @click="resetField(field.key)"
+                      >
+                        Reset
+                      </button>
+                    </div>
+
+                    <div class="relative">
+                      <input
+                        :id="`param-${field.key}`"
+                        v-model.number="parameters[field.key]"
+                        type="number"
+                        step="0.01"
+                        :min="field.min"
+                        :placeholder="field.placeholder"
+                        class="form-control w-full text-sm py-1.5"
+                        :class="[
+                          field.unit ? 'pr-10' : '',
+                          getFieldError(field)
+                            ? 'invalid'
+                            : isChanged(field.key)
+                              ? 'border-warning bg-warning/5'
+                              : '',
+                        ]"
+                        @input="clearServerError(field.key)"
+                      />
+                      <span
+                        v-if="field.unit"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none"
+                      >
+                        {{ field.unit }}
+                      </span>
+                    </div>
+
+                    <p v-if="getFieldError(field)" class="text-[11px] text-destructive">
+                      {{ getFieldError(field) }}
+                    </p>
+                    <p class="text-[11px] text-gray-400">
+                      Project value:
+                      <span
+                        class="font-medium"
+                        :class="
+                          isChanged(field.key) ? 'text-gray-500 line-through' : 'text-gray-500'
+                        "
+                      >
+                        {{ project.parameters[field.key] }}{{ field.unit ? ` ${field.unit}` : '' }}
+                      </span>
+                    </p>
+                    <p v-if="field.hint" class="text-[11px] text-gray-400 italic">
+                      {{ field.hint }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </Card>
+      </section>
+    </template>
 
     <!-- Calibration History -->
     <section>
@@ -299,35 +507,37 @@ const getStatusVariant = (status: string) => {
             </div>
           </div>
           <DataTable
-            :headers="tableHeaders"
-            :data="tableData"
+            :headers="CALIBRATION_HISTORY_TABLE_HEADERS"
+            :data="calibrations"
             show-pagination
-            :current-page="1"
-            :total-pages="6"
-            :items-per-page="10"
-            :total-items="50"
+            :current-page="calibrationPage"
+            :total-pages="calibrationMeta?.totalPages ?? 1"
+            :items-per-page="CALIBRATION_HISTORY_PER_PAGE"
+            :total-items="calibrationMeta?.totalResults ?? calibrations.length"
+            :loading="isCalibrationsLoading"
+            @page-change="loadCalibrations"
           >
-            <template #cell-status="{ row }">
-              <BaseBadge :variant="getStatusVariant(row.status)" :text="row.status" />
+            <template #cell-parameterChanges="{ row }">
+              <ul v-if="row.parameterChanges.length" class="flex flex-col gap-0.5 text-xs">
+                <li v-for="change in row.parameterChanges" :key="change.key">
+                  <span class="text-gray-500">{{ change.label }}:</span>
+                  {{ change.previous }}{{ change.unit }}
+                  <span class="text-gray-400">→</span>
+                  <span class="font-semibold text-warning">
+                    {{ change.calibrated }}{{ change.unit }}
+                  </span>
+                </li>
+              </ul>
+              <span v-else class="text-xs text-gray-400">No parameter changed</span>
             </template>
 
-            <template #cell-action="{ row }">
-              <div class="flex gap-1 items-center">
-                <BaseButton
-                  color="outline-warning"
-                  icon="pencil"
-                  :icon-size="{ width: 17, height: 20 }"
-                  class-name="rounded-full px-1.5 py-1 h-fit"
-                  title="Edit"
-                />
-                <BaseButton
-                  color="outline-danger"
-                  icon="trash"
-                  :icon-size="{ width: 17, height: 20 }"
-                  class-name="rounded-full px-1.5 py-1 h-fit"
-                  title="Delete"
-                />
-              </div>
+            <template #cell-status="{ row }">
+              <BaseBadge
+                v-if="row.status"
+                :variant="getStatusVariant(row.status)"
+                :text="row.status"
+              />
+              <span v-else class="text-gray-400">—</span>
             </template>
           </DataTable>
         </template>

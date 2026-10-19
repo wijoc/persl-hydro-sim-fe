@@ -10,6 +10,7 @@ export const BASIN_ENDPOINTS = {
 }
 
 export const PROJECT_ENDPOINTS = {
+  /** Project Endpoints */
   LIST: `${API_VERSION}/projects`,
   DETAIL: (id: string | number) => `${API_VERSION}/projects/${id}`,
   CREATE: `${API_VERSION}/projects`,
@@ -18,6 +19,14 @@ export const PROJECT_ENDPOINTS = {
   DETAIL_STRUCTURED: (id: string | number) => `${API_VERSION}/projects/${id}/structured`,
   DETAIL_METRICS: (id: string | number) => `${API_VERSION}/projects/${id}/metrics`,
   DETAIL_SIMULATION: (id: string | number) => `${API_VERSION}/projects/${id}/simulation`,
+
+  /** Calibration Endpoints */
+  CALIBRATION_CREATE: (projectId: string | number) =>
+    `${API_VERSION}/projects/${projectId}/calibrations`,
+  CALIBRATION_LIST: (projectId: string | number) =>
+    `${API_VERSION}/projects/${projectId}/calibrations`,
+  CALIBRATION_SIMULATION: (projectId: string | number, calibrationId: string | number) =>
+    `${API_VERSION}/projects/${projectId}/calibrations/${calibrationId}/simulation`,
 }
 
 export const SOIL_TYPE_ENDPOINTS = {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { isAxiosError } from 'axios'
+import { useRoute } from 'vue-router'
 
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
@@ -33,6 +34,7 @@ import { mapToComparedSimulations } from '@/modules/comparison/types/mapper'
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import { useProjectStore, type ProjectOptionItem } from '@/modules/project/stores/ProjectStore'
 
+const route = useRoute()
 const basinStore = useBasinStore()
 const projectStore = useProjectStore()
 
@@ -227,6 +229,10 @@ const runComparison = async () => {
   })
 }
 
+/** Project 1 from the URL (e.g. the Compare button on a scenario card).
+ * Picked once the basin's project list has loaded. */
+const pendingProject1 = ref<string>('')
+
 /** Watchers */
 watch(selectedBasin, async (basinId) => {
   selectedProject.value = ''
@@ -234,6 +240,12 @@ watch(selectedBasin, async (basinId) => {
   selectedProject2.value = ''
   clearResults()
   await loadProjectsForBasin(basinId)
+
+  if (pendingProject1.value) {
+    const isInList = basinProjects.value.some((project) => project.value === pendingProject1.value)
+    if (isInList) selectedProject1.value = pendingProject1.value
+    pendingProject1.value = ''
+  }
 })
 
 // Changing Project 1 can make the selected Project 2 invalid
@@ -257,8 +269,30 @@ watch(
   { immediate: true },
 )
 
+/** Prefill the form from query params
+ * the URL will look like : /comparisons?type=project&basin=<uid>&project1=<uid> */
+const applyQueryParams = () => {
+  const type = route.query.type
+  const basin = route.query.basin
+  const project1 = route.query.project1
+
+  if (type === 'project') {
+    comparisonType.value = 'project'
+  }
+
+  if (typeof project1 === 'string') {
+    pendingProject1.value = project1
+  }
+
+  // Set the basin last: its watcher loads the projects and then picks pendingProject1
+  if (typeof basin === 'string' && basin) {
+    selectedBasin.value = basin
+  }
+}
+
 onMounted(() => {
   loadBasinOptions()
+  applyQueryParams()
 })
 </script>
 

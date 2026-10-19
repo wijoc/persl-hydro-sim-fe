@@ -5,15 +5,21 @@ import type {
   SimulationMethodMetrics,
   MetricResponse,
   ProjectDetailSimulationResponse,
+  CalibrationOverviewResponse,
+  CalibrationParameterChangeResponse,
 } from '@/modules/project/types/api'
 import type {
   ProjectOverview,
   ProjectDetailStructured,
   ProjectDetailSimulation,
   SimulationPeriod,
+  CalibrationOverview,
+  CalibrationParameterChange,
 } from '@/modules/project/types/project'
 import { METHOD_LABELS, formatMethods, type Methods } from '@/core/types/constant'
 import { toNumber } from '@/core/utils/number'
+import { snakeToCamel, snakeToTitle } from '@/core/utils/string'
+import { CALIBRATION_PARAMETER_FIELDS } from '@/modules/project/types/constants'
 
 export const mapToProjectOverview = (data: ProjectOverviewResponse[] = []): ProjectOverview[] => {
   if (!Array.isArray(data)) return []
@@ -123,7 +129,6 @@ export const mapToProjectDetailMetrics = (
 
 const isMethod = (method: string): method is Methods => method in METHOD_LABELS
 
-
 export const mapToProjectDetailSimulation = (
   data: ProjectDetailSimulationResponse,
 ): ProjectDetailSimulation => {
@@ -162,4 +167,45 @@ export const mapToProjectDetailSimulation = (
     methods,
     periods,
   }
+}
+
+/** Format data from response
+ * "150.0000" → "150", "0.8500" → "0.85"; non numeric values are shown as they are
+ * */
+const formatParameterValue = (value: string | number | null): string => {
+  /** Missing value counts as 0, same as the Parameter Adjustment form */
+  if (value === null || value === undefined || value === '') return '0'
+  const number = toNumber(value)
+  return number === null ? String(value) : String(number)
+}
+
+const mapCalibrationParameterChange = (
+  change: CalibrationParameterChangeResponse,
+): CalibrationParameterChange => {
+  const key = snakeToCamel(change.key || '')
+  /** Known form fields have a label and unit, other parameters get a readable name */
+  const field = CALIBRATION_PARAMETER_FIELDS.find((item) => item.key === key)
+
+  return {
+    key,
+    label: field ? field.label : snakeToTitle(change.key || ''),
+    unit: field ? field.unit : '',
+    previous: formatParameterValue(change.previous),
+    calibrated: formatParameterValue(change.calibrated),
+  }
+}
+
+export const mapToCalibrationOverview = (
+  data: CalibrationOverviewResponse[] = [],
+): CalibrationOverview[] => {
+  if (!Array.isArray(data)) return []
+
+  return data.map((item) => ({
+    uid: item.uid || '',
+    name: item.name || '',
+    status: item.status || null,
+    parameterChanges: Array.isArray(item.parameterChange)
+      ? item.parameterChange.map(mapCalibrationParameterChange)
+      : [],
+  }))
 }

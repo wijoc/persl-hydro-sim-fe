@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { fetchProjects } from '@/modules/project/types/api'
+import { fetchProject, fetchProjects } from '@/modules/project/types/api'
+import type { ProjectDetailResponse } from '@/modules/project/types/api'
 import type { SelectOption } from '@/core/types/api_common'
 import type { Methods } from '@/core/types/constant'
 import type { ProjectOverview } from '@/modules/project/types/project'
@@ -115,6 +116,24 @@ export const useProjectStore = defineStore('project', () => {
     return promise
   }
 
+  /** Project opened in Project Detail, reused by its sub pages (e.g. Calibration) */
+  const currentProject = ref<ProjectDetailResponse | null>(null)
+
+  const setCurrentProject = (project: ProjectDetailResponse | null) => {
+    currentProject.value = project
+  }
+
+  /** Use the opened project when it matches, otherwise fetch it (e.g. page refresh) */
+  const getProjectDetail = async (projectId: string): Promise<ProjectDetailResponse> => {
+    if (currentProject.value && currentProject.value.uid === projectId) {
+      return currentProject.value
+    }
+
+    const project = await fetchProject(projectId)
+    currentProject.value = project
+    return project
+  }
+
   const invalidateCache = () => {
     lastFetched.value = null
     basinProjectsCache.value = {}
@@ -130,5 +149,8 @@ export const useProjectStore = defineStore('project', () => {
     getProjectOptions,
     getProjectsByBasin,
     invalidateCache,
+    currentProject,
+    setCurrentProject,
+    getProjectDetail,
   }
 })

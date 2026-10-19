@@ -20,6 +20,8 @@ interface Props {
   totalPages?: number
   itemsPerPage?: number
   totalItems?: number
+  /** Shows a loading row instead of the data */
+  loading?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -30,6 +32,7 @@ const props = withDefaults(defineProps<Props>(), {
   totalPages: 1,
   itemsPerPage: 10,
   totalItems: 0,
+  loading: false,
 })
 
 const emit = defineEmits(['page-change'])
@@ -64,7 +67,11 @@ const handlePageChange = (page: number) => {
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-200 bg-white">
+        <tr v-if="loading">
+          <td :colspan="headers.length" class="text-center p-4 text-gray-500">Loading...</td>
+        </tr>
         <tr
+          v-else
           v-for="(row, rowIndex) in data"
           :key="rowIndex"
           class="hover:bg-gray-50 transition-colors"
@@ -81,7 +88,7 @@ const handlePageChange = (page: number) => {
             </slot>
           </td>
         </tr>
-        <tr v-if="data.length === 0">
+        <tr v-if="!loading && data.length === 0">
           <td :colspan="headers.length" class="text-center p-4 text-gray-500">No data available</td>
         </tr>
       </tbody>

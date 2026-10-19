@@ -1,7 +1,8 @@
 import type { TableHeader } from '@/core/types/type_common'
 import type { SelectOption } from '@/core/types/api_common'
+import type { Methods } from '@/core/types/constant'
 
-import type { ProjectStatus } from './project'
+import type { ProjectParameters, ProjectStatus } from './project'
 
 export type { TableHeader }
 
@@ -80,6 +81,12 @@ export const SIMULATION_TABLE_HEADERS: TableHeader[] = [
   },
 ]
 
+export const CALIBRATION_HISTORY_TABLE_HEADERS: TableHeader[] = [
+  { text: 'Name', key: 'name', width: '14rem' },
+  { text: 'Parameter Change', key: 'parameterChanges' },
+  { text: 'Status', key: 'status', class: 'text-center', width: '8rem' },
+]
+
 export const STRUCTURE_TABLE_HEADERS = [
   { text: 'NAME', key: 'name', headerClass: 'font-normal text-xs text-gray-500' },
   { text: 'TYPE', key: 'type', headerClass: 'font-normal text-xs text-gray-500', width: '8rem' },
@@ -114,3 +121,170 @@ export const DEPENDABLE_FLOW_OPTIONS = [
 ] as const
 
 export type DependableFlowKey = (typeof DEPENDABLE_FLOW_OPTIONS)[number]['key']
+
+export type CalibrationParameterGroup = 'catchment' | 'fj-mock'
+
+export interface CalibrationParameterField {
+  key: keyof ProjectParameters
+  label: string
+  group: CalibrationParameterGroup
+  placeholder: string
+  /** Lowest allowed value, no limit when omitted */
+  min?: number
+  /** true: value must be greater than `min`, not equal to it */
+  minExclusive?: boolean
+  /** Highest allowed value, no limit when omitted */
+  max?: number
+  /** Most decimal places the API accepts, 4 when omitted */
+  decimals?: number
+  /** Empty for unitless coefficients */
+  unit: string
+  /** Extra explanation shown under the input */
+  hint?: string
+}
+
+/** Sections of the Parameter Adjustment form, same as Create Project step 4.
+ * `method`: only shown when the project uses it, null is always shown */
+export const CALIBRATION_PARAMETER_GROUPS: {
+  key: CalibrationParameterGroup
+  title: string
+  method: Methods | null
+}[] = [
+  { key: 'catchment', title: 'Catchment Parameters', method: null },
+  { key: 'fj-mock', title: 'FJ Mock Extra Parameters', method: 'fj-mock' },
+]
+
+/** Every parameter a calibration accepts (CalibrationCreateRequest).
+ * Labels and order follow Create Project step 4, limits follow the API validation */
+export const CALIBRATION_PARAMETER_FIELDS: CalibrationParameterField[] = [
+  {
+    key: 'infiltrationCoefficient',
+    label: 'Infiltration Coefficient',
+    group: 'catchment',
+    placeholder: 'e.g. 0.1',
+    min: 0,
+    max: 1,
+    unit: '',
+  },
+  {
+    key: 'runoffCoefficient',
+    label: 'Runoff Coefficient',
+    group: 'catchment',
+    placeholder: 'e.g. 0.1',
+    min: 0,
+    max: 1,
+    unit: '',
+  },
+  {
+    key: 'soilMoistureCapacity',
+    label: 'Soil Moisture Capacity',
+    group: 'catchment',
+    placeholder: 'e.g. 0.1',
+    min: 0,
+    minExclusive: true,
+    decimals: 2,
+    unit: 'mm',
+  },
+  {
+    key: 'baseflowFactor',
+    label: 'Baseflow Factor',
+    group: 'catchment',
+    placeholder: 'e.g. 0.1',
+    min: 0,
+    max: 1,
+    unit: '',
+  },
+  {
+    key: 'exposedSurfaceFactor',
+    label: 'Exposed Surface Factor',
+    group: 'catchment',
+    placeholder: 'e.g. 0.1',
+    min: 0,
+    max: 1,
+    unit: '',
+  },
+  {
+    key: 'soilHeatFluxDensity',
+    label: 'Soil Heat Flux Density',
+    group: 'catchment',
+    placeholder: 'e.g. 0.1',
+    unit: '',
+  },
+  {
+    key: 'shortcutConstant',
+    label: 'Shortcut Constant',
+    group: 'catchment',
+    placeholder: 'e.g. 1.0',
+    min: 0,
+    unit: '',
+  },
+  {
+    key: 'correctionFactor',
+    label: 'Correction Factor',
+    group: 'catchment',
+    placeholder: 'e.g. 1.0',
+    min: 0,
+    unit: '',
+  },
+  {
+    key: 'aerodynamicRoughnessMultiplier',
+    label: 'Aerodynamic Roughness Multiplier',
+    group: 'catchment',
+    placeholder: 'e.g. 1.0',
+    min: 0,
+    unit: '',
+  },
+  {
+    key: 'staticBuoyancyConstant',
+    label: 'Static Buoyancy Constant',
+    group: 'catchment',
+    placeholder: 'e.g. 1.0',
+    min: 0,
+    unit: '',
+  },
+  {
+    key: 'windSensitivityScalingFactor',
+    label: 'Wind Sensitivity Scaling Factor',
+    group: 'catchment',
+    placeholder: 'e.g. 1.0',
+    min: 0,
+    unit: '',
+  },
+  {
+    key: 'angstromRegressionConstant',
+    label: 'Angstrom Regression Constant',
+    group: 'catchment',
+    placeholder: 'e.g. 0.25',
+    min: 0,
+    max: 1,
+    unit: '',
+  },
+  {
+    key: 'albedo',
+    label: 'Albedo',
+    group: 'catchment',
+    placeholder: 'e.g. 0.23',
+    min: 0,
+    max: 1,
+    unit: '',
+  },
+  {
+    key: 'initialSoilMoisture',
+    label: 'Initial Soil Moisture',
+    group: 'fj-mock',
+    placeholder: 'e.g. 0.1',
+    min: 0,
+    unit: '',
+  },
+  {
+    key: 'initialGroundwaterStorage',
+    label: 'Initial Groundwater Storage',
+    group: 'fj-mock',
+    placeholder: 'e.g. 0.1',
+    min: 0,
+    unit: '',
+  },
+]
+
+/** All project parameters can be overridden in a calibration run */
+export type CalibrationParameters = ProjectParameters

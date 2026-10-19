@@ -22,6 +22,8 @@ import {
   fetchProjectDetailMetric,
   fetchProjectDetailStructured,
   fetchProjectDetailSimulation,
+  fetchSimulationDetail,
+  fetchCalibrationSimulation,
 } from '@/modules/project/types/api'
 import type {
   ProjectDetailResponse,
@@ -30,6 +32,8 @@ import type {
 } from '@/modules/project/types/api'
 import { mapToProjectDetailStructuredList } from '@/modules/project/types/mapper'
 import { toNumber, formatNumber } from '@/core/utils/number'
+import { useProjectStore } from '@/modules/project/stores/ProjectStore'
+import { METHOD_LABELS, type Methods } from '@/core/types/constant'
 import type {
   ProjectDetailStructured,
   ProjectDetailSimulation,
@@ -52,6 +56,7 @@ const props = withDefaults(defineProps<props>(), {
 })
 
 const route = useRoute()
+const projectStore = useProjectStore()
 const project = ref<ProjectDetailResponse | null>(null)
 const projectMetrics = ref<ProjectDetailMetricsResponse | null>(null)
 const isLoading = ref(true)
@@ -364,11 +369,13 @@ onBeforeUnmount(() => {
   }
 })
 
-onMounted(async () => {
-  loadSimulationResult(route.params.id as string)
+const loadProjectDetail = async (projectId: string) => {
+  isLoading.value = true
+  scenarioMetrics.value = {}
+  simulationHistoryPage.value = 1
+  loadSimulationResult({ id: projectId, type: 'project', projectId })
 
   try {
-    const projectId = route.params.id as string
     const [projectData, structuredData, metricData] = await Promise.all([
       fetchProject(projectId),
       fetchProjectDetailStructured(projectId),
@@ -378,45 +385,78 @@ onMounted(async () => {
       }),
     ])
     project.value = projectData
+    projectStore.setCurrentProject(projectData)
     projectStructureData.value = mapToProjectDetailStructuredList(structuredData)
     projectMetrics.value = metricData
+
+    // Not awaited: scenario cards fill in their metrics when they arrive
+    const scenarioIds = scenarioCards.value.map((scenario) => scenario.id)
+    loadScenarioMetrics(scenarioIds)
   } catch (error) {
     console.error('Failed to fetch project:', error)
   } finally {
     isLoading.value = false
   }
+}
+
+onMounted(() => {
+  loadProjectDetail(route.params.id as string)
 })
 
-/** Summary widget values, computed from data that is already loaded (no extra API call) */
-const projectSummary = computed(() => {
+/** Opening a scenario goes from /projects/A to /projects/B.
+ * Vue reuses this page for that, so onMounted won't run again. Reload here instead. */
+watch(
+  () => route.params.id,
+  (newId) => {
+    if (newId) loadProjectDetail(newId as string)
+  },
+)
+
+interface StructureContent {
+  totalSimulation: number
+  totalCalibration: number
+  scenarios: ProjectDetailStructured[]
+}
+
+/** Loop each structured data
+ * Count simulation & calibration by type, collect child scenarios
+ * Child scenario content belongs to the scenario, so don't look inside it
+ */
+const getStructureContent = (nodes: ProjectDetailStructured[]): StructureContent => {
   const projectId = route.params.id as string
+  const content: StructureContent = {
+    totalSimulation: 0,
+    totalCalibration: 0,
+    scenarios: [],
+  }
 
-  let totalSimulation = 0
-  let totalCalibration = 0
-  let totalScenario = 0
-
-  /** Loop each structured data
-   * Count by type for summary
-   */
-  const countNodes = (nodes: ProjectDetailStructured[]) => {
-    for (const node of nodes) {
+  const walk = (list: ProjectDetailStructured[]) => {
+    for (const node of list) {
       /** Skip base project */
       const isCurrentProject = node.id === projectId
 
       if (!isCurrentProject) {
-        if (node.type === 'simulation') totalSimulation++
-        if (node.type === 'calibration') totalCalibration++
-        if (node.type === 'scenario') totalScenario++
+        if (node.type === 'simulation') content.totalSimulation++
+        if (node.type === 'calibration') content.totalCalibration++
+
+        /** Child scenario: collect it, skip its children */
+        if (node.type === 'scenario') {
+          content.scenarios.push(node)
+          continue
+        }
       }
 
-      /** Check if this is child scnario */
-      const isChildScenario = node.type === 'scenario' && !isCurrentProject
-      if (isChildScenario) continue
-
-      if (node.children) countNodes(node.children)
+      if (node.children) walk(node.children)
     }
   }
-  countNodes(projectStructureData.value)
+  walk(nodes)
+
+  return content
+}
+
+/** Summary widget values, computed from data that is already loaded (no extra API call) */
+const projectSummary = computed(() => {
+  const content = getStructureContent(projectStructureData.value)
 
   /** Set best NSE from all method */
   let bestNse: number | null = null
@@ -436,12 +476,105 @@ const projectSummary = computed(() => {
   }
 
   return {
-    totalSimulation,
-    totalCalibration,
-    totalScenario,
+    totalSimulation: content.totalSimulation,
+    totalCalibration: content.totalCalibration,
+    totalScenario: content.scenarios.length,
     bestNSEScore: formatNumber(bestNse),
     latestSimulationAt: project.value?.lastSimulationRun || '-',
   }
+})
+
+/** Scenario Projects tab */
+
+/** Metrics of each scenario project, keyed by scenario uid */
+const scenarioMetrics = ref<Record<string, ProjectDetailMetricsResponse | null>>({})
+const isScenarioMetricsLoading = ref(false)
+
+/** Fetch /metrics for every scenario at the same time.
+ * A failed request only empties that one card, the others still show. */
+const loadScenarioMetrics = async (scenarioIds: string[]) => {
+  if (scenarioIds.length === 0) return
+
+  isScenarioMetricsLoading.value = true
+
+  const requests = scenarioIds.map((id) =>
+    fetchProjectDetailMetric(id).catch((error) => {
+      console.error(`Failed to fetch metrics for scenario ${id}:`, error)
+      return null
+    }),
+  )
+  const results = await Promise.all(requests)
+
+  const metricsById: Record<string, ProjectDetailMetricsResponse | null> = {}
+  scenarioIds.forEach((id, index) => {
+    metricsById[id] = results[index] ?? null
+  })
+  scenarioMetrics.value = metricsById
+
+  isScenarioMetricsLoading.value = false
+}
+
+/** Value of the most recent simulation run, as a display string */
+const getLatestMetricValue = (list?: MetricResponse[]): string => {
+  const sorted = extractMetricData(list)
+  const latest = sorted[sorted.length - 1]
+  if (!latest) return formatNumber(null)
+  return formatNumber(toNumber(latest.value))
+}
+
+interface ScenarioMethodMetrics {
+  method: Methods
+  label: string
+  nse: string
+  rmse: string
+  pbias: string
+  r2: string
+}
+
+/** One row per method (FJ Mock, NRECA) that has metrics for this scenario */
+const getScenarioMethodMetrics = (scenarioId: string): ScenarioMethodMetrics[] => {
+  const metricsByMethod = scenarioMetrics.value[scenarioId]?.metrics
+  if (!metricsByMethod) return []
+
+  const rows: ScenarioMethodMetrics[] = []
+  const methods = Object.keys(METHOD_LABELS) as Methods[]
+
+  for (const method of methods) {
+    const methodMetrics = metricsByMethod[method]
+    if (!methodMetrics) continue
+
+    rows.push({
+      method,
+      label: METHOD_LABELS[method],
+      nse: getLatestMetricValue(methodMetrics.nse),
+      rmse: getLatestMetricValue(methodMetrics.rmse),
+      pbias: getLatestMetricValue(methodMetrics.pbias),
+      r2: getLatestMetricValue(methodMetrics.coefficientOfDetermination),
+    })
+  }
+
+  return rows
+}
+
+/** Everything one scenario card needs */
+const scenarioCards = computed(() => {
+  const scenarios = getStructureContent(projectStructureData.value).scenarios
+
+  return scenarios.map((scenario) => {
+    const content = getStructureContent(scenario.children)
+
+    return {
+      id: scenario.id,
+      name: scenario.name,
+      status: scenario.status,
+      totalSimulation: content.totalSimulation,
+      totalCalibration: content.totalCalibration,
+      methodMetrics: getScenarioMethodMetrics(scenario.id),
+      openUrl: `/projects/${scenario.id}`,
+      // Opens Project Comparison with this scenario already picked as Project 1
+      compareUrl: `/comparisons?type=project&basin=${project.value?.basin.uid ?? ''}&project1=${scenario.id}`,
+    }
+  })
 })
 
 const buttonGroup = computed<ButtonGroupItem[]>(() => [
@@ -490,63 +623,89 @@ const tabs = [
 
 const simulationHistoryTableHeaders = SIMULATION_TABLE_HEADERS
 
-const simulationHistoryTableData = [
-  {
-    name: 'Baseline Simulation',
+interface SimulationHistoryRow {
+  id: string
+  name: string
+  /** baseline | calibration | scenario */
+  type: string
+  calibration: string | null
+  method: string | null
+  status: string | null
+  dataset: string | null
+  nse: string | number | null
+  rmse: string | number | null
+  createdAt: string | null
+  /** Project (or scenario) the simulation belongs to */
+  _projectId: string
+}
+
+/** Every simulation in the structure tree, newest first.
+ * Type comes from the closest parent: calibration, scenario, or the project itself (baseline) */
+const simulationHistoryRows = computed(() => {
+  const rows: SimulationHistoryRow[] = []
+
+  const walk = (
+    nodes: ProjectDetailStructured[],
+    parent: { type: string; calibrationName: string | null; projectId: string },
+  ) => {
+    for (const node of nodes) {
+      if (node.type === 'simulation') {
+        rows.push({
+          id: node.id,
+          name: node.name,
+          type: parent.type,
+          calibration: parent.calibrationName,
+          method: node.method,
+          status: node.status,
+          /** Structured data has no dataset, only the base project one is known */
+          dataset: parent.projectId === route.params.id ? project.value?.dataset?.name ?? null : null,
+          nse: node.nse,
+          rmse: node.rmse,
+          createdAt: node.date,
+          _projectId: parent.projectId,
+        })
+        continue
+      }
+
+      /** Pass down what the children need to know about their parent */
+      let childParent = parent
+      if (node.type === 'calibration') {
+        childParent = { ...parent, type: 'calibration', calibrationName: node.name }
+      }
+      if (node.type === 'scenario') {
+        childParent = { type: 'scenario', calibrationName: null, projectId: node.id }
+      }
+
+      if (node.children) walk(node.children, childParent)
+    }
+  }
+  walk(projectStructureData.value, {
     type: 'baseline',
-    calibration: '-',
-    method: 'FJ Mock',
-    status: 'completed',
-    dataset: 'Ciliwung_Daily-2026',
-    nse: 0.876,
-    rmse: 12.4,
-    createdAt: '10-06-2026 09:12:12',
-  },
-  {
-    name: 'Cal-A Simulation',
-    type: 'calibration',
-    calibration: 'Run A',
-    method: 'FJ Mock',
-    status: 'completed',
-    dataset: 'Ciliwung_Daily-2026',
-    nse: 0.912,
-    rmse: 9.8,
-    createdAt: '12-06-2026 14:05:23',
-  },
-  {
-    name: 'Cal-B Simulation',
-    type: 'calibration',
-    calibration: 'Run B',
-    method: 'NRECA',
-    status: 'completed',
-    dataset: 'Ciliwung_Daily-2026',
-    nse: 0.924,
-    rmse: 8.2,
-    createdAt: '15-06-2026 10:44:23',
-  },
-  {
-    name: 'CC Simulation',
-    type: 'scenario',
-    calibration: '-',
-    method: 'FJ Mock',
-    status: 'running',
-    dataset: 'Ciliwung_Projection-2027',
-    nse: null,
-    rmse: null,
-    createdAt: '11-06-2026 22:56:12',
-  },
-  {
-    name: 'CC Simulation',
-    type: 'scenario',
-    calibration: '-',
-    method: 'FJ Mock',
-    status: 'pending',
-    dataset: 'Ciliwung_Projection-2027',
-    nse: null,
-    rmse: null,
-    createdAt: '11-06-2026 22:56:12',
-  },
-]
+    calibrationName: null,
+    projectId: route.params.id as string,
+  })
+
+  /** Newest first, rows without a date at the bottom */
+  return rows.sort((a, b) => {
+    if (!a.createdAt && !b.createdAt) return 0
+    if (!a.createdAt) return 1
+    if (!b.createdAt) return -1
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  })
+})
+
+/** Client side pagination */
+const SIMULATION_HISTORY_PER_PAGE = 10
+const simulationHistoryPage = ref(1)
+
+const simulationHistoryTotalPages = computed(() =>
+  Math.max(1, Math.ceil(simulationHistoryRows.value.length / SIMULATION_HISTORY_PER_PAGE)),
+)
+
+const simulationHistoryTableData = computed(() => {
+  const start = (simulationHistoryPage.value - 1) * SIMULATION_HISTORY_PER_PAGE
+  return simulationHistoryRows.value.slice(start, start + SIMULATION_HISTORY_PER_PAGE)
+})
 
 const getStatusVariant = (status: string) => {
   const statusMap: Record<string, variant> = {
@@ -587,17 +746,23 @@ const structureTableHeaders = STRUCTURE_TABLE_HEADERS
 
 const projectStructureData = ref<ProjectDetailStructured[]>([])
 
+/** _projectId: uid of the project (or scenario) the row belongs to.
+ * A calibration needs it to fetch its simulation result. */
 const flattenedStructure = computed(() => {
-  const result: (ProjectDetailStructured & { _level: number })[] = []
-  const flatten = (nodes: ProjectDetailStructured[], level: number) => {
+  const result: (ProjectDetailStructured & { _level: number; _projectId: string })[] = []
+  const flatten = (nodes: ProjectDetailStructured[], level: number, parentProjectId: string) => {
     for (const node of nodes) {
-      result.push({ ...node, _level: level })
+      /** A project or scenario node is itself the project of its children */
+      const isProjectNode = node.type === 'project' || node.type === 'scenario'
+      const projectId = isProjectNode ? node.id : parentProjectId
+
+      result.push({ ...node, _level: level, _projectId: projectId })
       if (node._expanded && node.children) {
-        flatten(node.children, level + 1)
+        flatten(node.children, level + 1, projectId)
       }
     }
   }
-  flatten(projectStructureData.value, 0)
+  flatten(projectStructureData.value, 0, route.params.id as string)
   return result
 })
 
@@ -711,22 +876,63 @@ const simulationResult = ref<ProjectDetailSimulation | null>(null)
 const isSimulationResultLoading = ref<boolean>(false)
 const simulationResultSectionRef = ref<HTMLElement | null>(null)
 
-const selectedSimulationId = computed(() => simulationResult.value?.simulationUid ?? '')
+/** Row whose result is shown in the chart (project, scenario, calibration or simulation) */
+const selectedResultRowId = ref<string>('')
 
-const loadSimulationResult = async (projectId: string) => {
+interface ResultSource {
+  id: string
+  type: string
+  /** Project the row belongs to, needed for calibration */
+  projectId: string
+}
+
+/** Each row type has its own endpoint */
+const fetchResultFor = (source: ResultSource) => {
+  if (source.type === 'simulation') {
+    return fetchSimulationDetail(source.id)
+  }
+  if (source.type === 'calibration') {
+    return fetchCalibrationSimulation(source.projectId, source.id)
+  }
+  /** project & scenario */
+  return fetchProjectDetailSimulation(source.id)
+}
+
+const loadSimulationResult = async (source: ResultSource) => {
+  selectedResultRowId.value = source.id
   isSimulationResultLoading.value = true
+
   try {
-    simulationResult.value = await fetchProjectDetailSimulation(projectId)
+    const result = await fetchResultFor(source)
+
+    /** Skip if another row was clicked while this one was loading */
+    if (selectedResultRowId.value !== source.id) return
+    simulationResult.value = result
   } catch (error) {
-    console.error('Failed to fetch project simulation result:', error)
+    if (selectedResultRowId.value !== source.id) return
+    console.error(`Failed to fetch ${source.type} simulation result:`, error)
     simulationResult.value = null
   } finally {
-    isSimulationResultLoading.value = false
+    if (selectedResultRowId.value === source.id) {
+      isSimulationResultLoading.value = false
+    }
   }
 }
 
 const scrollToSimulationResult = () => {
   simulationResultSectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+/** Eye button on Project Structure rows */
+const showRowResult = (row: { id: string; type: string; _projectId: string }) => {
+  scrollToSimulationResult()
+  loadSimulationResult({ id: row.id, type: row.type, projectId: row._projectId })
+}
+
+/** Simulations must be completed to have a result, other row types always can be opened */
+const canShowRowResult = (row: { type: string; status: string | null }) => {
+  if (row.type === 'simulation') return row.status === 'completed'
+  return true
 }
 </script>
 
@@ -1065,24 +1271,21 @@ const scrollToSimulationResult = () => {
                     </template>
 
                     <template #cell-action="{ row }">
-                      <div
-                        class="flex gap-1 items-center justify-center"
-                        v-if="row.type === 'simulation'"
-                      >
+                      <div class="flex gap-1 items-center justify-center">
                         <button
                           type="button"
-                          @click="scrollToSimulationResult"
-                          :disabled="row.status !== 'completed'"
+                          @click="showRowResult(row)"
+                          :disabled="!canShowRowResult(row)"
                           class="p-1 rounded transition-colors"
                           :class="[
-                            row.status === 'completed'
-                              ? selectedSimulationId === (row.id || row.uid)
+                            canShowRowResult(row)
+                              ? selectedResultRowId === row.id
                                 ? 'text-primary bg-teal-50 ring-1 ring-primary/40'
                                 : 'text-gray-400 hover:text-primary hover:bg-gray-100 cursor-pointer'
                               : 'text-gray-300 cursor-not-allowed opacity-50',
                           ]"
                           :title="
-                            row.status === 'completed'
+                            canShowRowResult(row)
                               ? 'View Dependable Flow Result'
                               : 'Simulation not completed'
                           "
@@ -1099,10 +1302,11 @@ const scrollToSimulationResult = () => {
                     :headers="simulationHistoryTableHeaders"
                     :data="simulationHistoryTableData"
                     show-pagination
-                    :current-page="1"
-                    :total-pages="6"
-                    :items-per-page="10"
-                    :total-items="50"
+                    :current-page="simulationHistoryPage"
+                    :total-pages="simulationHistoryTotalPages"
+                    :items-per-page="SIMULATION_HISTORY_PER_PAGE"
+                    :total-items="simulationHistoryRows.length"
+                    @page-change="(page: number) => (simulationHistoryPage = page)"
                   >
                     <template #cell-type="{ row }">
                       <BaseBadge :variant="getTypeVariant(row.type)" :text="row.type" />
@@ -1113,11 +1317,20 @@ const scrollToSimulationResult = () => {
                     </template>
 
                     <template #cell-status="{ row }">
-                      <BaseBadge :variant="getStatusVariant(row.status)" :text="row.status" />
+                      <BaseBadge
+                        v-if="row.status"
+                        :variant="getStatusVariant(row.status)"
+                        :text="row.status"
+                      />
+                      <span v-else class="text-gray-400">—</span>
+                    </template>
+
+                    <template #cell-method="{ row }">
+                      <p>{{ row.method || '—' }}</p>
                     </template>
 
                     <template #cell-dataset="{ row }">
-                      <p class="text-xs">{{ row.dataset }}</p>
+                      <p class="text-xs">{{ row.dataset || '—' }}</p>
                     </template>
 
                     <template #cell-nse="{ row }">
@@ -1129,17 +1342,13 @@ const scrollToSimulationResult = () => {
                     </template>
 
                     <template #cell-createdAt="{ row }">
-                      <p class="text-xs">{{ row.createdAt }}</p>
+                      <p class="text-xs">{{ row.createdAt || '—' }}</p>
                     </template>
 
                     <template #cell-action="{ row }">
                       <div class="flex gap-1 items-center justify-center">
                         <BaseButton
-                          :color="
-                            selectedSimulationId && selectedSimulationId === row.id
-                              ? 'primary'
-                              : 'accent'
-                          "
+                          :color="selectedResultRowId === row.id ? 'primary' : 'accent'"
                           icon="eye"
                           :icon-size="{ width: 17, height: 20 }"
                           class-name="rounded-full px-1.5 py-1 h-fit"
@@ -1149,7 +1358,7 @@ const scrollToSimulationResult = () => {
                               ? 'View Dependable Flow Result'
                               : 'Simulation not completed'
                           "
-                          @click="scrollToSimulationResult"
+                          @click="showRowResult({ ...row, type: 'simulation' })"
                         />
                       </div>
                     </template>
@@ -1172,29 +1381,87 @@ const scrollToSimulationResult = () => {
                       :to="`/projects/${project.uid}/scenarios/create`"
                     />
                   </div>
-                  <div class="grid grid-cols-4 gap-2">
-                    <div class="border-1 border-gray-300 rounded-xl p-4 hover:border-primary">
-                      <div class="flex justify-between mb-2">
-                        <div class="flex flex-col gap-1">
-                          <p>Project Scenario 1</p>
-                          <p class="font-light text-xs">From: {{ project.name }}</p>
+                  <div
+                    v-if="scenarioCards.length === 0"
+                    class="text-gray-400 text-sm py-6 text-center"
+                  >
+                    No scenarios yet.
+                  </div>
+                  <div v-else class="grid grid-cols-4 gap-2">
+                    <div
+                      v-for="scenario in scenarioCards"
+                      :key="scenario.id"
+                      class="flex flex-col border-1 border-gray-300 rounded-xl p-4 hover:border-primary"
+                    >
+                      <!-- Card body: click anywhere here to open the scenario project -->
+                      <RouterLink :to="scenario.openUrl" class="flex-1 block">
+                        <div class="flex justify-between mb-2">
+                          <div class="flex flex-col gap-1">
+                            <p>{{ scenario.name }}</p>
+                            <p class="font-light text-xs">From: {{ project.name }}</p>
+                          </div>
+                          <BaseBadge
+                            v-if="scenario.status"
+                            :variant="getStatusVariant(scenario.status)"
+                            :text="scenario.status"
+                            class-name="h-fit"
+                          />
                         </div>
-                        <BaseBadge variant="warning" text="Running" class-name="h-fit" />
-                      </div>
-                      <div class="grid grid-cols-4 gap-2 mb-5">
-                        <div class="colspan-1">
-                          <p class="text-xs font-light text-secondary mb-1">Calibration</p>
-                          <p class="text-sm font-semibold">1</p>
+                        <div class="grid grid-cols-4 gap-2 mb-3">
+                          <div class="colspan-1">
+                            <p class="text-xs font-light text-secondary mb-1">Calibration</p>
+                            <p class="text-sm font-semibold">{{ scenario.totalCalibration }}</p>
+                          </div>
+                          <div class="colspan-1">
+                            <p class="text-xs font-light text-secondary mb-1">Simulations</p>
+                            <p class="text-sm font-semibold">{{ scenario.totalSimulation }}</p>
+                          </div>
                         </div>
-                        <div class="colspan-1">
-                          <p class="text-xs font-light text-secondary mb-1">Simulations</p>
-                          <p class="text-sm font-semibold">2</p>
+
+                        <!-- Metrics of the latest simulation, one row per method -->
+                        <div class="mb-5">
+                          <p
+                            v-if="isScenarioMetricsLoading"
+                            class="text-xs font-light text-secondary"
+                          >
+                            Loading metrics...
+                          </p>
+                          <p
+                            v-else-if="scenario.methodMetrics.length === 0"
+                            class="text-xs font-light text-secondary"
+                          >
+                            No metrics yet.
+                          </p>
+                          <template v-else>
+                            <div
+                              v-for="row in scenario.methodMetrics"
+                              :key="row.method"
+                              class="border-t border-gray-100 pt-2 mt-2"
+                            >
+                              <p class="text-xs font-semibold mb-1">{{ row.label }}</p>
+                              <div class="grid grid-cols-4 gap-2">
+                                <div>
+                                  <p class="text-xs font-light text-secondary">NSE</p>
+                                  <p class="text-sm font-semibold text-primary">{{ row.nse }}</p>
+                                </div>
+                                <div>
+                                  <p class="text-xs font-light text-secondary">RMSE</p>
+                                  <p class="text-sm font-semibold">{{ row.rmse }}</p>
+                                </div>
+                                <div>
+                                  <p class="text-xs font-light text-secondary">PBIAS</p>
+                                  <p class="text-sm font-semibold">{{ row.pbias }}</p>
+                                </div>
+                                <div>
+                                  <p class="text-xs font-light text-secondary">R²</p>
+                                  <p class="text-sm font-semibold">{{ row.r2 }}</p>
+                                </div>
+                              </div>
+                            </div>
+                          </template>
                         </div>
-                        <div class="colspan-1">
-                          <p class="text-xs font-light text-secondary mb-1">Best Nse</p>
-                          <p class="text-sm font-semibold text-primary">0.52</p>
-                        </div>
-                      </div>
+                      </RouterLink>
+
                       <div class="flex justify-center items-center gap-2">
                         <BaseButton
                           label="Open"
@@ -1203,6 +1470,8 @@ const scrollToSimulationResult = () => {
                           size="sm"
                           class-name="gap-1 w-full h-fit py-1 text-gray-400 border-gray-400 hover:text-white"
                           :icon-size="{ width: 20, height: 20 }"
+                          :as-link="true"
+                          :to="scenario.openUrl"
                         />
                         <BaseButton
                           label="Compare"
@@ -1211,6 +1480,8 @@ const scrollToSimulationResult = () => {
                           size="sm"
                           class-name="gap-1 w-full h-fit py-1 text-gray-400 border-gray-400 hover:text-white"
                           :icon-size="{ width: 20, height: 20 }"
+                          :as-link="true"
+                          :to="scenario.compareUrl"
                         />
                       </div>
                     </div>

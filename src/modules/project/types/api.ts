@@ -1,15 +1,16 @@
 import type { Methods, InputResolution, OutputResolution } from '@/core/types/constant'
 import type { ProjectStatus, ProjectParameters } from '@/modules/project/types/project'
 import type { MetaResponse, SuccessResponse, SelectOption } from '@/core/types/api_common'
-import { PROJECT_ENDPOINTS } from '@/api/endpoints'
+import { PROJECT_ENDPOINTS, SIMULATION_ENDPOINTS } from '@/api/endpoints'
 import { api as apiConfig } from '@/api/config'
 
 import {
   mapToProjectOverview,
   mapToProjectDetailMetrics,
   mapToProjectDetailSimulation,
+  mapToCalibrationOverview,
 } from '@/modules/project/types/mapper'
-import type { ProjectDetailSimulation } from '@/modules/project/types/project'
+import type { ProjectDetailSimulation, CalibrationOverview } from '@/modules/project/types/project'
 
 export type RegressionMetricKey = 'nse' | 'rmse' | 'pbias' | 'coefficientOfDetermination'
 
@@ -80,7 +81,8 @@ export interface ProjectDetailResponse {
     endDate: string
   }
   lastSimulationRun: string
-  parameters: ProjectParameters
+  /** Values come as decimal strings (e.g. "0.4500") and may be null */
+  parameters: Partial<Record<keyof ProjectParameters, string | number | null>>
 }
 
 export interface ProjectDetailStructuredResponse {
@@ -200,6 +202,51 @@ export interface ProjectDetailSimulationResponse {
   metrics?: Partial<Record<Methods, SimulationMethodMetrics>>
 }
 
+export interface CalibrationOverviewRequest {
+  page?: number
+  limit?: number
+  order?: 'asc' | 'desc' | 'ASC' | 'DESC'
+  orderBy?: string
+}
+
+export interface CalibrationParameterChangeResponse {
+  key: string
+  previous: string | number | null
+  calibrated: string | number | null
+}
+
+export interface CalibrationOverviewResponse {
+  uid: string
+  name: string
+  status: ProjectStatus | string | null
+  parameterChange: CalibrationParameterChangeResponse[]
+}
+
+export interface CalibrationCreateRequest {
+  infiltrationCoefficient: number
+  soilMoistureCapacity: number
+  exposedSurfaceFactor: number
+  runoffCoefficient: number
+  baseflowFactor: number
+  initialSoilMoisture: number
+  initialGroundwaterStorage: number
+  soilHeatFluxDensity: number
+  shortcutConstant: number
+  correctionFactor: number
+  aerodynamicRoughnessMultiplier: number
+  staticBuoyancyConstant: number
+  windSensitivityScalingFactor: number
+  angstromRegressionConstant: number
+  albedo: number
+}
+
+export interface CalibrationCreateResponse {
+  uid: string
+  name: string
+  projectUid: string
+  status: string
+}
+
 export const fetchProjects = async (
   request: ProjectOverviewRequest = {
     page: 1,
@@ -303,4 +350,72 @@ export const fetchProjectDetailSimulation = async (
 
   const responseData = response.data?.data
   return responseData ? mapToProjectDetailSimulation(responseData) : null
+}
+
+export const fetchSimulationDetail = async (
+  simulationId: string,
+): Promise<ProjectDetailSimulation | null> => {
+  const response = await apiConfig.get<SuccessResponse<ProjectDetailSimulationResponse>>(
+    SIMULATION_ENDPOINTS.DETAIL(simulationId),
+  )
+
+  const responseData = response.data?.data
+  return responseData ? mapToProjectDetailSimulation(responseData) : null
+}
+
+export const fetchCalibrationSimulation = async (
+  projectId: string,
+  calibrationId: string,
+): Promise<ProjectDetailSimulation | null> => {
+  const response = await apiConfig.get<SuccessResponse<ProjectDetailSimulationResponse>>(
+    PROJECT_ENDPOINTS.CALIBRATION_SIMULATION(projectId, calibrationId),
+  )
+
+  const responseData = response.data?.data
+  return responseData ? mapToProjectDetailSimulation(responseData) : null
+}
+
+export const fetchCalibrations = async (
+  projectId: string,
+  request: CalibrationOverviewRequest = {
+    page: 1,
+    limit: 10,
+  },
+): Promise<[CalibrationOverview[], MetaResponse | undefined]> => {
+  const rawParams: Record<string, unknown> = {
+    page: request.page,
+    limit: request.limit,
+    order: request.order,
+    orderBy: request.orderBy,
+  }
+
+  const params = Object.fromEntries(
+    Object.entries(rawParams).filter(
+      ([, value]) => value !== undefined && value !== null && value !== '',
+    ),
+  )
+
+  const response = await apiConfig.get<SuccessResponse<CalibrationOverviewResponse[]>>(
+    PROJECT_ENDPOINTS.CALIBRATION_LIST(projectId),
+    {
+      params,
+    },
+  )
+
+  const responseData = response.data?.data || []
+  const meta = response.data?.meta || undefined
+
+  return [mapToCalibrationOverview(responseData), meta]
+}
+
+export const fetchCreateCalibration = async (
+  projectId: string,
+  request: CalibrationCreateRequest,
+): Promise<CalibrationCreateResponse> => {
+  const response = await apiConfig.post<SuccessResponse<CalibrationCreateResponse>>(
+    PROJECT_ENDPOINTS.CALIBRATION_CREATE(projectId),
+    request,
+  )
+
+  return response.data?.data
 }
