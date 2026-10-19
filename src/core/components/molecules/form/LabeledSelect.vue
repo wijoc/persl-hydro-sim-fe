@@ -55,13 +55,14 @@ const handleInput = (value: string | number) => {
 
 <template>
   <div :class="wrapperClasses">
-    <template v-if="props.labelLayout === 'stacked'">
+    <!-- No label element (and no required mark) when the label is empty -->
+    <template v-if="props.label && props.labelLayout === 'stacked'">
       <label :class="labelClasses">
         {{ props.label }}
         <span v-if="required" class="text-destructive ml-0.5">*</span>
       </label>
     </template>
-    <template v-else>
+    <template v-else-if="props.label">
       <span :class="labelClasses">
         {{ props.label }}
         <span v-if="required" class="text-destructive ml-0.5">*</span>

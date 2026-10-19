@@ -1,4 +1,4 @@
-import type { InputResolution } from '@/core/types/constant'
+import type { InputResolution, Methods, OutputResolution } from '@/core/types/constant'
 
 type MetricResponse = {
   simulationUid: string
@@ -82,4 +82,31 @@ export interface ProjectDetailMetrics {
   rmse: MetricResponse[]
   pbias: MetricResponse[]
   coefficientOfDetermination: MetricResponse[]
+}
+
+export interface SimulationMethodPeriod {
+  totalDischarge: number | null
+  totalRunOff: number | null
+  q20: number | null
+  q50: number | null
+  q80: number | null
+}
+
+export interface SimulationPeriod {
+  periodIndex: number
+  label: string
+  date: string
+  rainfall: number | null
+  evapotranspiration: number | null
+  observedDischarge: number | null
+  methods: Partial<Record<Methods, SimulationMethodPeriod>>
+}
+
+export interface ProjectDetailSimulation {
+  simulationUid: string
+  name: string
+  status: string
+  resolution: OutputResolution
+  methods: Methods[]
+  periods: SimulationPeriod[]
 }

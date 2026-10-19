@@ -95,3 +95,22 @@ export const STRUCTURE_TABLE_HEADERS = [
   { text: 'DATE', key: 'date', headerClass: 'font-normal text-xs text-gray-500', width: '10rem' },
   { text: '', key: 'action', headerClass: 'font-normal', width: '4rem' },
 ]
+
+/** Units of the project simulation result, fixed by the backend calculation */
+export const SIMULATION_RESULT_UNITS = {
+  rainfall: 'mm/period',
+  evapotranspiration: 'mm/period',
+  observedDischarge: 'm³/s',
+  totalDischarge: 'mm/period',
+  totalRunOff: 'm³/s',
+  dependableFlow: 'm³/s',
+} as const
+
+/** Flow exceedance probabilities returned per period (Q80 is the dependable flow standard) */
+export const DEPENDABLE_FLOW_OPTIONS = [
+  { key: 'q80', label: 'Q80', description: '80% exceedance' },
+  { key: 'q50', label: 'Q50', description: '50% exceedance' },
+  { key: 'q20', label: 'Q20', description: '20% exceedance' },
+] as const
+
+export type DependableFlowKey = (typeof DEPENDABLE_FLOW_OPTIONS)[number]['key']

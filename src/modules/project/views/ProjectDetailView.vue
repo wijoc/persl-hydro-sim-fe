@@ -1,11 +1,27 @@
 <script setup lang="ts">
-import type { ButtonGroupItem, variant } from '@/core/types/type_common'
 import { ref, computed, onMounted, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
+
+import Chart from 'chart.js/auto'
+
+import type { ButtonGroupItem, variant } from '@/core/types/type_common'
+import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
+import BaseButton from '@/core/components/atoms/BaseButton.vue'
+import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
+
+import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
+import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
+import Tabs from '@/core/components/molecules/navigation/Tabs.vue'
+import TabsPill from '@/core/components/molecules/navigation/TabsPill.vue'
+import Card from '@/core/components/molecules/display/Card.vue'
+
+import DataTable from '@/core/components/organisms/DataTable.vue'
+
 import {
   fetchProject,
   fetchProjectDetailMetric,
   fetchProjectDetailStructured,
+  fetchProjectDetailSimulation,
 } from '@/modules/project/types/api'
 import type {
   ProjectDetailResponse,
@@ -13,22 +29,18 @@ import type {
   MetricResponse,
 } from '@/modules/project/types/api'
 import { mapToProjectDetailStructuredList } from '@/modules/project/types/mapper'
-import type { ProjectDetailStructured } from '@/modules/project/types/project'
-import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
-import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
-import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
-import BaseButton from '@/core/components/atoms/BaseButton.vue'
-import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
-import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
-import Tabs from '@/core/components/molecules/navigation/Tabs.vue'
-import TabsPill from '@/core/components/molecules/navigation/TabsPill.vue'
-import Card from '@/core/components/molecules/display/Card.vue'
-import DataTable from '@/core/components/organisms/DataTable.vue'
-import Chart from 'chart.js/auto'
+import { toNumber, formatNumber } from '@/core/utils/number'
+import type {
+  ProjectDetailStructured,
+  ProjectDetailSimulation,
+} from '@/modules/project/types/project'
 import {
   SIMULATION_TABLE_HEADERS,
   STRUCTURE_TABLE_HEADERS,
 } from '@/modules/project/types/constants'
+
+import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
+import SimulationResultSection from '@/modules/project/components/organism/SimulationResultSection.vue'
 
 interface props {
   title: string
@@ -94,7 +106,8 @@ const metricConfigs: Record<MetricKey, MetricMeta> = {
     borderColor: '#f59e0b',
     backgroundGradientStart: 'rgba(245, 158, 11, 0.20)',
     backgroundGradientEnd: 'rgba(245, 158, 11, 0.01)',
-    description: 'Measures average tendency of simulated values to be larger or smaller than observed (ideal is 0.0%).',
+    description:
+      'Measures average tendency of simulated values to be larger or smaller than observed (ideal is 0.0%).',
     yAxisLabel: 'PBIAS (%)',
   },
   coefficientOfDetermination: {
@@ -112,7 +125,7 @@ const activeMetricConfig = computed(() => {
   return metricConfigs[activeMetricTab.value as MetricKey] || metricConfigs.nse
 })
 
-const hasFjMock = computed(() => !!projectMetrics.value?.metrics?.fjMock)
+const hasFjMock = computed(() => !!projectMetrics.value?.metrics?.['fj-mock'])
 const hasNreca = computed(() => !!projectMetrics.value?.metrics?.nreca)
 const hasAnyMethodMetrics = computed(() => hasFjMock.value || hasNreca.value)
 
@@ -162,8 +175,8 @@ const calculateMetricStats = (items: MetricResponse[]): MethodMetricSummary | nu
 }
 
 const fjMockMetricDataList = computed(() => {
-  if (!projectMetrics.value?.metrics?.fjMock) return []
-  return extractMetricData(projectMetrics.value.metrics.fjMock[activeMetricTab.value as MetricKey])
+  if (!projectMetrics.value?.metrics?.['fj-mock']) return []
+  return extractMetricData(projectMetrics.value.metrics['fj-mock'][activeMetricTab.value as MetricKey])
 })
 const hasFjMockData = computed(() => fjMockMetricDataList.value.length > 0)
 const fjMockStats = computed(() => calculateMetricStats(fjMockMetricDataList.value))
@@ -190,9 +203,7 @@ const renderMethodChart = (
   if (!items.length) return null
 
   const config = activeMetricConfig.value
-  const labels = items.map(
-    (item, idx) => item.date || item.simulationName || `Run #${idx + 1}`,
-  )
+  const labels = items.map((item, idx) => item.date || item.simulationName || `Run #${idx + 1}`)
   const values = items.map((item) => Number(item.value))
 
   const ctx = canvas.getContext('2d')
@@ -354,6 +365,8 @@ onBeforeUnmount(() => {
 })
 
 onMounted(async () => {
+  loadSimulationResult(route.params.id as string)
+
   try {
     const projectId = route.params.id as string
     const [projectData, structuredData, metricData] = await Promise.all([
@@ -374,13 +387,62 @@ onMounted(async () => {
   }
 })
 
-const projectSummary = {
-  totalSimulation: 6,
-  totalCalibration: 4,
-  totalScenario: 1,
-  bestNSEScore: 0.8,
-  latestSimulationAt: '01-01-2026 12:32:56',
-}
+/** Summary widget values, computed from data that is already loaded (no extra API call) */
+const projectSummary = computed(() => {
+  const projectId = route.params.id as string
+
+  let totalSimulation = 0
+  let totalCalibration = 0
+  let totalScenario = 0
+
+  /** Loop each structured data
+   * Count by type for summary
+   */
+  const countNodes = (nodes: ProjectDetailStructured[]) => {
+    for (const node of nodes) {
+      /** Skip base project */
+      const isCurrentProject = node.id === projectId
+
+      if (!isCurrentProject) {
+        if (node.type === 'simulation') totalSimulation++
+        if (node.type === 'calibration') totalCalibration++
+        if (node.type === 'scenario') totalScenario++
+      }
+
+      /** Check if this is child scnario */
+      const isChildScenario = node.type === 'scenario' && !isCurrentProject
+      if (isChildScenario) continue
+
+      if (node.children) countNodes(node.children)
+    }
+  }
+  countNodes(projectStructureData.value)
+
+  /** Set best NSE from all method */
+  let bestNse: number | null = null
+  const metricsByMethod = projectMetrics.value?.metrics || {}
+
+  for (const methodMetrics of Object.values(metricsByMethod)) {
+    const nseList = methodMetrics?.nse || []
+
+    for (const item of nseList) {
+      const nse = toNumber(item.value)
+      if (nse === null) continue
+
+      if (bestNse === null || nse > bestNse) {
+        bestNse = nse
+      }
+    }
+  }
+
+  return {
+    totalSimulation,
+    totalCalibration,
+    totalScenario,
+    bestNSEScore: formatNumber(bestNse),
+    latestSimulationAt: project.value?.lastSimulationRun || '-',
+  }
+})
 
 const buttonGroup = computed<ButtonGroupItem[]>(() => [
   {
@@ -575,9 +637,9 @@ const getStructureTypeIcon = (type: string) => {
   return map[type] || { name: 'folder', class: 'text-gray-500' }
 }
 
-// Derive recent activity from project structure data — no extra API call needed.
-// Merges all nodes (simulations, calibrations, scenarios) into a flat event list
-// sorted by date descending.
+/** Derive recent activity from project structure data — no extra API call needed.
+ * Flat all nodes (simulations, calibrations, scenarios)
+ * sort by date descending. */
 const recentActivity = computed(() => {
   const events: {
     id: string
@@ -642,6 +704,29 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
         icon: getStructureTypeIcon(item.type).class,
       }
     : { name: 'folder' as any, bg: 'bg-gray-100 border-gray-200', icon: 'text-gray-500' }
+}
+
+/** Simulation Result State & Handlers */
+const simulationResult = ref<ProjectDetailSimulation | null>(null)
+const isSimulationResultLoading = ref<boolean>(false)
+const simulationResultSectionRef = ref<HTMLElement | null>(null)
+
+const selectedSimulationId = computed(() => simulationResult.value?.simulationUid ?? '')
+
+const loadSimulationResult = async (projectId: string) => {
+  isSimulationResultLoading.value = true
+  try {
+    simulationResult.value = await fetchProjectDetailSimulation(projectId)
+  } catch (error) {
+    console.error('Failed to fetch project simulation result:', error)
+    simulationResult.value = null
+  } finally {
+    isSimulationResultLoading.value = false
+  }
+}
+
+const scrollToSimulationResult = () => {
+  simulationResultSectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 </script>
 
@@ -984,7 +1069,24 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
                         class="flex gap-1 items-center justify-center"
                         v-if="row.type === 'simulation'"
                       >
-                        <button class="text-gray-400 hover:text-gray-600 transition-colors">
+                        <button
+                          type="button"
+                          @click="scrollToSimulationResult"
+                          :disabled="row.status !== 'completed'"
+                          class="p-1 rounded transition-colors"
+                          :class="[
+                            row.status === 'completed'
+                              ? selectedSimulationId === (row.id || row.uid)
+                                ? 'text-primary bg-teal-50 ring-1 ring-primary/40'
+                                : 'text-gray-400 hover:text-primary hover:bg-gray-100 cursor-pointer'
+                              : 'text-gray-300 cursor-not-allowed opacity-50',
+                          ]"
+                          :title="
+                            row.status === 'completed'
+                              ? 'View Dependable Flow Result'
+                              : 'Simulation not completed'
+                          "
+                        >
                           <BaseIcon name="eye" :size="16" />
                         </button>
                       </div>
@@ -1033,11 +1135,21 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
                     <template #cell-action="{ row }">
                       <div class="flex gap-1 items-center justify-center">
                         <BaseButton
-                          color="accent"
+                          :color="
+                            selectedSimulationId && selectedSimulationId === row.id
+                              ? 'primary'
+                              : 'accent'
+                          "
                           icon="eye"
                           :icon-size="{ width: 17, height: 20 }"
                           class-name="rounded-full px-1.5 py-1 h-fit"
-                          title="View"
+                          :disabled="row.status !== 'completed'"
+                          :title="
+                            row.status === 'completed'
+                              ? 'View Dependable Flow Result'
+                              : 'Simulation not completed'
+                          "
+                          @click="scrollToSimulationResult"
                         />
                       </div>
                     </template>
@@ -1151,6 +1263,14 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
             </div>
           </template>
         </Card>
+      </section>
+
+      <!-- Section : Simulation Result -->
+      <section ref="simulationResultSectionRef" id="simulation-result">
+        <SimulationResultSection
+          :simulation-result="simulationResult"
+          :is-loading="isSimulationResultLoading"
+        />
       </section>
     </template>
     <div v-else-if="isLoading" class="p-8 text-center text-gray-500">Loading project...</div>

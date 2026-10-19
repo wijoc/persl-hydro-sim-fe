@@ -169,6 +169,10 @@
     @apply border-destructive;
   }
 
+  .form-control:disabled {
+    @apply bg-gray-200 text-gray-500 cursor-not-allowed;
+  }
+
   /* Layout Style */
   .dashboard-shell {
     @apply w-screen h-screen overflow-hidden flex flex-row;

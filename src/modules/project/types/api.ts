@@ -4,7 +4,14 @@ import type { MetaResponse, SuccessResponse, SelectOption } from '@/core/types/a
 import { PROJECT_ENDPOINTS } from '@/api/endpoints'
 import { api as apiConfig } from '@/api/config'
 
-import { mapToProjectOverview, mapToProjectDetailMetrics } from '@/modules/project/types/mapper'
+import {
+  mapToProjectOverview,
+  mapToProjectDetailMetrics,
+  mapToProjectDetailSimulation,
+} from '@/modules/project/types/mapper'
+import type { ProjectDetailSimulation } from '@/modules/project/types/project'
+
+export type RegressionMetricKey = 'nse' | 'rmse' | 'pbias' | 'coefficientOfDetermination'
 
 export type MetricResponse = {
   simulationUid?: string
@@ -89,8 +96,6 @@ export interface ProjectDetailStructuredResponse {
   child?: ProjectDetailStructuredResponse[]
 }
 
-export type SimulationMetricKey = 'nse' | 'rmse' | 'pbias' | 'coefficientOfDetermination'
-
 export interface SimulationMethodMetrics {
   nse?: MetricResponse[]
   rmse?: MetricResponse[]
@@ -98,20 +103,14 @@ export interface SimulationMethodMetrics {
   coefficientOfDetermination?: MetricResponse[]
 }
 
-export type KnownSimulationMethod = 'fjMock' | 'nreca'
-export type SimulationMethodKey = KnownSimulationMethod | (string & {})
-
 export interface ProjectDetailMetricsResponse {
   uid?: string
   name?: string
   type?: string
   status?: ProjectStatus | string | null
   methods?: Methods[]
-  metrics?: {
-    fjMock?: SimulationMethodMetrics
-    nreca?: SimulationMethodMetrics
-    [key: string]: SimulationMethodMetrics | undefined
-  }
+  /** Keyed by method as the API sends it: 'fj-mock' | 'nreca' */
+  metrics?: Partial<Record<Methods, SimulationMethodMetrics>>
 }
 
 export interface ProjectCreateRequest {
@@ -143,6 +142,62 @@ export interface ProjectCreateRequest {
 export interface ProjectCreateResponse {
   uid: string
   name: string
+}
+
+export interface MethodCalculationResponse {
+  startSoilMoisture?: number | null
+  endSoilMoisture?: number | null
+  startGroundwaterStorage?: number | null
+  actualEvapotranspiration?: number | null
+  netInput?: number | null
+  deltaSoilMoisture?: number | null
+  waterSurplus?: number | null
+  drawdown?: number | null
+  infiltration?: number | null
+  directRunoff?: number | null
+  groundwaterStorage?: number | null
+  baseflow?: number | null
+  totalDischarge?: number | null
+  totalRunOff?: number | null
+  q20?: number | null
+  q50?: number | null
+  q80?: number | null
+  nominal?: number | null
+  moistureRatio?: number | null
+  waterBalance?: number | null
+  waterExcess?: number | null
+  excessMoistureRatio?: number | null
+  deltaSs?: number | null
+  directSurfaceFlow?: number | null
+  recharge?: number | null
+  groundwaterFlow?: number | null
+  groundwaterStorageEnd?: number | null
+}
+
+export interface SimulationResultResponse {
+  date: string
+  periodIndex: number
+  label: string
+  rainyDays: number
+  rainfallInMm: number
+  evapotranspirationInMm: number
+  observedDischarge: number | null
+  methods: Partial<Record<Methods, MethodCalculationResponse>>
+}
+
+export interface ProjectDetailSimulationResponse {
+  simulationUid: string
+  simulationName: string
+  displayName: string
+  status: string
+  projectUid: string
+  calibrationUid: string | null
+  resolution: OutputResolution
+  methods: Methods[]
+  units: Record<string, string>
+  results: SimulationResultResponse[]
+  /** Keyed by method as the API sends it: 'fj-mock' | 'nreca' */
+  metrics?: Partial<Record<Methods, SimulationMethodMetrics>>
 }
 
 export const fetchProjects = async (
@@ -237,4 +292,15 @@ export const fetchCreateProject = async (
   )
 
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
+}
+
+export const fetchProjectDetailSimulation = async (
+  id: string,
+): Promise<ProjectDetailSimulation | null> => {
+  const response = await apiConfig.get<SuccessResponse<ProjectDetailSimulationResponse>>(
+    PROJECT_ENDPOINTS.DETAIL_SIMULATION(id),
+  )
+
+  const responseData = response.data?.data
+  return responseData ? mapToProjectDetailSimulation(responseData) : null
 }

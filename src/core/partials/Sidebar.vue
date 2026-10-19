@@ -33,7 +33,7 @@ const navigations = [
   // },
   {
     label: 'Comparison',
-    path: '/comparison',
+    path: '/comparisons',
     icon: 'compare',
   },
   // {

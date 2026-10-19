@@ -17,6 +17,7 @@ export const PROJECT_ENDPOINTS = {
   DELETE: (id: string | number) => `${API_VERSION}/projects/${id}`,
   DETAIL_STRUCTURED: (id: string | number) => `${API_VERSION}/projects/${id}/structured`,
   DETAIL_METRICS: (id: string | number) => `${API_VERSION}/projects/${id}/metrics`,
+  DETAIL_SIMULATION: (id: string | number) => `${API_VERSION}/projects/${id}/simulation`,
 }
 
 export const SOIL_TYPE_ENDPOINTS = {
@@ -33,4 +34,10 @@ export const DATASET_ENDPOINTS = {
   CREATE: `${API_VERSION}/datasets`,
   UPDATE: (id: string | number) => `${API_VERSION}/datasets/${id}`,
   DELETE: (id: string | number) => `${API_VERSION}/datasets/${id}`,
+}
+
+export const SIMULATION_ENDPOINTS = {
+  DETAIL: (id: string | number) => `${API_VERSION}/simulations/${id}`,
+  RESULT: (id: string | number) => `${API_VERSION}/simulations/${id}/result`,
+  COMPARE: `${API_VERSION}/simulations/compare`,
 }
