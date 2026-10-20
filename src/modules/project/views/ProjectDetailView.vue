@@ -29,22 +29,31 @@ import type {
   ProjectDetailResponse,
   ProjectDetailMetricsResponse,
   MetricResponse,
+  RegressionMetricKey,
 } from '@/modules/project/types/api'
-import { mapToProjectDetailStructuredList } from '@/modules/project/types/mapper'
+import {
+  mapToProjectDetailStructuredList,
+  mapToProjectParameters,
+} from '@/modules/project/types/mapper'
 import { toNumber, formatNumber } from '@/core/utils/number'
 import { useProjectStore } from '@/modules/project/stores/ProjectStore'
 import { METHOD_LABELS, type Methods } from '@/core/types/constant'
 import type {
   ProjectDetailStructured,
   ProjectDetailSimulation,
+  StructuredMethodMetrics,
+  ProjectParameters,
 } from '@/modules/project/types/project'
 import {
   SIMULATION_TABLE_HEADERS,
   STRUCTURE_TABLE_HEADERS,
+  STRUCTURE_METRIC_KEYS,
+  REGRESSION_METRIC_DECIMALS,
 } from '@/modules/project/types/constants'
 
 import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
 import SimulationResultSection from '@/modules/project/components/organism/SimulationResultSection.vue'
+import SimulationParameters from '@/modules/project/components/organism/SimulationParameters.vue'
 
 interface props {
   title: string
@@ -181,7 +190,9 @@ const calculateMetricStats = (items: MetricResponse[]): MethodMetricSummary | nu
 
 const fjMockMetricDataList = computed(() => {
   if (!projectMetrics.value?.metrics?.['fj-mock']) return []
-  return extractMetricData(projectMetrics.value.metrics['fj-mock'][activeMetricTab.value as MetricKey])
+  return extractMetricData(
+    projectMetrics.value.metrics['fj-mock'][activeMetricTab.value as MetricKey],
+  )
 })
 const hasFjMockData = computed(() => fjMockMetricDataList.value.length > 0)
 const fjMockStats = computed(() => calculateMetricStats(fjMockMetricDataList.value))
@@ -632,8 +643,7 @@ interface SimulationHistoryRow {
   method: string | null
   status: string | null
   dataset: string | null
-  nse: string | number | null
-  rmse: string | number | null
+  metrics: StructuredMethodMetrics[]
   createdAt: string | null
   /** Project (or scenario) the simulation belongs to */
   _projectId: string
@@ -658,9 +668,9 @@ const simulationHistoryRows = computed(() => {
           method: node.method,
           status: node.status,
           /** Structured data has no dataset, only the base project one is known */
-          dataset: parent.projectId === route.params.id ? project.value?.dataset?.name ?? null : null,
-          nse: node.nse,
-          rmse: node.rmse,
+          dataset:
+            parent.projectId === route.params.id ? (project.value?.dataset?.name ?? null) : null,
+          metrics: node.metrics,
           createdAt: node.date,
           _projectId: parent.projectId,
         })
@@ -802,6 +812,25 @@ const getStructureTypeIcon = (type: string) => {
   return map[type] || { name: 'folder', class: 'text-gray-500' }
 }
 
+/** Formatted value of one metric for each method of a row */
+const getMetricLines = (metrics: StructuredMethodMetrics[], key: RegressionMetricKey) => {
+  return metrics.map((item) => ({
+    method: item.method,
+    label: item.label,
+    value: formatNumber(item[key], REGRESSION_METRIC_DECIMALS[key]),
+  }))
+}
+
+/** Highest NSE across the methods of a node, null when none */
+const getBestNse = (metrics: StructuredMethodMetrics[]): number | null => {
+  let best: number | null = null
+  for (const item of metrics) {
+    if (item.nse === null) continue
+    if (best === null || item.nse > best) best = item.nse
+  }
+  return best
+}
+
 /** Derive recent activity from project structure data — no extra API call needed.
  * Flat all nodes (simulations, calibrations, scenarios)
  * sort by date descending. */
@@ -811,7 +840,7 @@ const recentActivity = computed(() => {
     type: string
     name: string
     status: string | null
-    nse: string | number | null
+    nse: number | null
     date: string | null
   }[] = []
 
@@ -822,7 +851,8 @@ const recentActivity = computed(() => {
         type: node.type,
         name: node.name,
         status: node.status ?? null,
-        nse: node.nse ?? null,
+        /** Best NSE when a node has several methods */
+        nse: getBestNse(node.metrics),
         date: node.date ?? null,
       })
       if (node.children) collect(node.children)
@@ -843,10 +873,12 @@ const getActivityLabel = (item: {
   type: string
   name: string
   status: string | null
-  nse: string | number | null
+  nse: number | null
 }) => {
   if (item.status === 'completed') {
-    return `${item.name} completed${item.nse ? ` (NSE ${item.nse})` : ''}`
+    const nse =
+      item.nse !== null ? ` (NSE ${formatNumber(item.nse, REGRESSION_METRIC_DECIMALS.nse)})` : ''
+    return `${item.name} completed${nse}`
   }
   if (item.status === 'running') return `${item.name} started`
   if (item.status === 'pending') return `${item.name} queued`
@@ -875,6 +907,57 @@ const getActivityIconDef = (item: { type: string; status: string | null }) => {
 const simulationResult = ref<ProjectDetailSimulation | null>(null)
 const isSimulationResultLoading = ref<boolean>(false)
 const simulationResultSectionRef = ref<HTMLElement | null>(null)
+
+/** Simulation Parameters
+ * Calibration & simulation results carry their own parameters. The baseline endpoint
+ * doesn't, so it uses the parameters of the project it belongs to (Project Detail data). */
+
+/** Parameters of other projects (scenarios), keyed by project uid, so each is fetched once */
+const otherProjectParameters = ref<Record<string, ProjectParameters>>({})
+const isProjectParametersLoading = ref(false)
+
+/** Project the shown result belongs to: this project or one of its scenarios */
+const resultProjectUid = computed(() => {
+  return simulationResult.value?.projectUid || (route.params.id as string)
+})
+
+/** Parameters of that project, compared against to highlight calibrated values */
+const resultProjectParameters = computed<ProjectParameters | null>(() => {
+  if (project.value && resultProjectUid.value === project.value.uid) {
+    return mapToProjectParameters(project.value.parameters)
+  }
+  return otherProjectParameters.value[resultProjectUid.value] ?? null
+})
+
+/** Parameters to show: the simulation's own, or the project's for a baseline run */
+const shownParameters = computed<ProjectParameters | null>(() => {
+  if (!simulationResult.value) return null
+  return simulationResult.value.parameters ?? resultProjectParameters.value
+})
+
+const loadOtherProjectParameters = async (projectUid: string) => {
+  const isCurrentProject = projectUid === route.params.id
+  const isLoaded = Boolean(otherProjectParameters.value[projectUid])
+  if (!projectUid || isCurrentProject || isLoaded) return
+
+  isProjectParametersLoading.value = true
+  try {
+    const detail = await fetchProject(projectUid)
+    otherProjectParameters.value = {
+      ...otherProjectParameters.value,
+      [projectUid]: mapToProjectParameters(detail.parameters),
+    }
+  } catch (error) {
+    console.error(`Failed to fetch parameters of project ${projectUid}:`, error)
+  } finally {
+    isProjectParametersLoading.value = false
+  }
+}
+
+/** A scenario result needs its scenario's parameters */
+watch(resultProjectUid, (projectUid) => {
+  loadOtherProjectParameters(projectUid)
+})
 
 /** Row whose result is shown in the chart (project, scenario, calibration or simulation) */
 const selectedResultRowId = ref<string>('')
@@ -1252,18 +1335,27 @@ const canShowRowResult = (row: { type: string; status: string | null }) => {
                       <span class="text-sm text-gray-600">{{ row.method || '-' }}</span>
                     </template>
 
-                    <template #cell-nse="{ row }">
-                      <span
-                        :class="
-                          row.nse ? 'text-category-2 font-medium' : 'text-category-2 font-medium'
-                        "
-                      >
-                        {{ row.nse || '-' }}
-                      </span>
-                    </template>
-
-                    <template #cell-rmse="{ row }">
-                      <span class="text-sm text-gray-600">{{ row.rmse || '-' }}</span>
+                    <!-- NSE, RMSE, PBIAS, R²: one line per method, label only when there are several -->
+                    <template
+                      v-for="metricKey in STRUCTURE_METRIC_KEYS"
+                      :key="metricKey"
+                      #[`cell-${metricKey}`]="{ row }"
+                    >
+                      <span v-if="row.metrics.length === 0" class="text-gray-400">-</span>
+                      <div v-else class="flex flex-col text-sm">
+                        <span
+                          v-for="line in getMetricLines(row.metrics, metricKey)"
+                          :key="line.method"
+                          :class="
+                            metricKey === 'nse' ? 'text-category-2 font-medium' : 'text-gray-600'
+                          "
+                        >
+                          <span v-if="row.metrics.length > 1" class="text-xs text-gray-400">
+                            {{ line.label }}
+                          </span>
+                          {{ line.value }}
+                        </span>
+                      </div>
                     </template>
 
                     <template #cell-date="{ row }">
@@ -1333,12 +1425,22 @@ const canShowRowResult = (row: { type: string; status: string | null }) => {
                       <p class="text-xs">{{ row.dataset || '—' }}</p>
                     </template>
 
-                    <template #cell-nse="{ row }">
-                      <p>{{ row.nse || '—' }}</p>
-                    </template>
-
-                    <template #cell-rmse="{ row }">
-                      <p>{{ row.rmse || '—' }}</p>
+                    <template
+                      v-for="metricKey in ['nse', 'rmse'] as const"
+                      :key="metricKey"
+                      #[`cell-${metricKey}`]="{ row }"
+                    >
+                      <p v-if="row.metrics.length === 0">—</p>
+                      <p
+                        v-for="line in getMetricLines(row.metrics, metricKey)"
+                        v-else
+                        :key="line.method"
+                      >
+                        <span v-if="row.metrics.length > 1" class="text-xs text-gray-400">
+                          {{ line.label }}
+                        </span>
+                        {{ line.value }}
+                      </p>
                     </template>
 
                     <template #cell-createdAt="{ row }">
@@ -1498,7 +1600,7 @@ const canShowRowResult = (row: { type: string; status: string | null }) => {
                   <ul v-else class="relative">
                     <li
                       v-for="(item, idx) in recentActivity"
-                      :key="item.id"
+                      :key="`${item.id}-${idx}`"
                       class="flex items-start gap-4 py-3.5"
                       :class="idx < recentActivity.length - 1 ? 'border-b border-gray-100' : ''"
                     >
@@ -1537,7 +1639,17 @@ const canShowRowResult = (row: { type: string; status: string | null }) => {
       </section>
 
       <!-- Section : Simulation Result -->
-      <section ref="simulationResultSectionRef" id="simulation-result">
+      <section ref="simulationResultSectionRef" id="simulation-result" class="flex flex-col gap-4">
+        <SimulationParameters
+          v-if="simulationResult || isSimulationResultLoading"
+          :parameters="shownParameters"
+          :reference-parameters="resultProjectParameters"
+          :methods="simulationResult?.methods ?? []"
+          :is-calibration="Boolean(simulationResult?.calibrationUid)"
+          :is-loading="
+            isSimulationResultLoading || (!shownParameters && isProjectParametersLoading)
+          "
+        />
         <SimulationResultSection
           :simulation-result="simulationResult"
           :is-loading="isSimulationResultLoading"

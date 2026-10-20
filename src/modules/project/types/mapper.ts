@@ -15,11 +15,13 @@ import type {
   SimulationPeriod,
   CalibrationOverview,
   CalibrationParameterChange,
+  StructuredMethodMetrics,
+  ProjectParameters,
 } from '@/modules/project/types/project'
 import { METHOD_LABELS, formatMethods, type Methods } from '@/core/types/constant'
 import { toNumber } from '@/core/utils/number'
 import { snakeToCamel, snakeToTitle } from '@/core/utils/string'
-import { CALIBRATION_PARAMETER_FIELDS } from '@/modules/project/types/constants'
+import { PROJECT_PARAMETER_FIELDS } from '@/modules/project/types/constants'
 
 export const mapToProjectOverview = (data: ProjectOverviewResponse[] = []): ProjectOverview[] => {
   if (!Array.isArray(data)) return []
@@ -53,6 +55,27 @@ export const mapToProjectOverview = (data: ProjectOverviewResponse[] = []): Proj
   }))
 }
 
+const mapStructuredMetrics = (
+  metrics: ProjectDetailStructuredResponse['metrics'] | undefined,
+): StructuredMethodMetrics[] => {
+  if (!metrics) return []
+
+  const result: StructuredMethodMetrics[] = []
+  for (const [method, values] of Object.entries(metrics)) {
+    if (!values || !isMethod(method)) continue
+
+    result.push({
+      method,
+      label: METHOD_LABELS[method],
+      nse: toNumber(values.nse),
+      rmse: toNumber(values.rmse),
+      pbias: toNumber(values.pbias),
+      coefficientOfDetermination: toNumber(values.coefficientOfDetermination),
+    })
+  }
+  return result
+}
+
 export const mapToProjectDetailStructured = (
   data: ProjectDetailStructuredResponse,
 ): ProjectDetailStructured => {
@@ -62,8 +85,7 @@ export const mapToProjectDetailStructured = (
     type: data.type || 'project',
     status: data.status || null,
     method: formatMethods(Array.isArray(data.methods) ? data.methods : [], ' & ') || null,
-    nse: data.nse !== null && data.nse !== undefined ? String(data.nse) : null,
-    rmse: data.rmse !== null && data.rmse !== undefined ? String(data.rmse) : null,
+    metrics: mapStructuredMetrics(data.metrics),
     date: data.date || null,
     hasChild: Boolean(data.hasChild),
     _expanded: true,
@@ -129,6 +151,17 @@ export const mapToProjectDetailMetrics = (
 
 const isMethod = (method: string): method is Methods => method in METHOD_LABELS
 
+/** API parameters come as decimal strings and may be null; a missing value becomes 0 */
+export const mapToProjectParameters = (
+  data: Partial<Record<keyof ProjectParameters, string | number | null>> | null | undefined,
+): ProjectParameters => {
+  const result = {} as ProjectParameters
+  for (const field of PROJECT_PARAMETER_FIELDS) {
+    result[field.key] = toNumber(data?.[field.key]) ?? 0
+  }
+  return result
+}
+
 export const mapToProjectDetailSimulation = (
   data: ProjectDetailSimulationResponse,
 ): ProjectDetailSimulation => {
@@ -163,9 +196,12 @@ export const mapToProjectDetailSimulation = (
     simulationUid: data.simulationUid || '',
     name: data.displayName || data.simulationName || '',
     status: data.status || '',
+    projectUid: data.projectUid || '',
+    calibrationUid: data.calibrationUid || null,
     resolution: data.resolution === 'biweekly' ? 'biweekly' : 'monthly',
     methods,
     periods,
+    parameters: data.parameters ? mapToProjectParameters(data.parameters) : null,
   }
 }
 
@@ -184,7 +220,7 @@ const mapCalibrationParameterChange = (
 ): CalibrationParameterChange => {
   const key = snakeToCamel(change.key || '')
   /** Known form fields have a label and unit, other parameters get a readable name */
-  const field = CALIBRATION_PARAMETER_FIELDS.find((item) => item.key === key)
+  const field = PROJECT_PARAMETER_FIELDS.find((item) => item.key === key)
 
   return {
     key,

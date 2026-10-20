@@ -58,14 +58,24 @@ export interface ProjectOverview {
   lastSimulationRun: string
 }
 
+/** Regression metrics of one method, e.g. the FJ Mock result of a simulation */
+export interface StructuredMethodMetrics {
+  method: Methods
+  label: string
+  nse: number | null
+  rmse: number | null
+  pbias: number | null
+  coefficientOfDetermination: number | null
+}
+
 export interface ProjectDetailStructured {
   id: string
   name: string
   type: string
   status: string | null
   method: string | null
-  nse: string | number | null
-  rmse: string | number | null
+  /** One entry per method that has metrics, empty for project / calibration nodes */
+  metrics: StructuredMethodMetrics[]
   date: string | null
   hasChild: boolean
   _expanded?: boolean
@@ -106,9 +116,15 @@ export interface ProjectDetailSimulation {
   simulationUid: string
   name: string
   status: string
+  /** Project (or scenario) the simulation belongs to */
+  projectUid: string
+  /** Set when the simulation ran with calibrated parameters */
+  calibrationUid: string | null
   resolution: OutputResolution
   methods: Methods[]
   periods: SimulationPeriod[]
+  /** Parameters the simulation ran with, null when the API doesn't send them (baseline) */
+  parameters: ProjectParameters | null
 }
 
 export interface CalibrationParameterChange {

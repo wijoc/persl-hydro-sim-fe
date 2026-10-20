@@ -1,6 +1,7 @@
 import type { TableHeader } from '@/core/types/type_common'
 import type { SelectOption } from '@/core/types/api_common'
 import type { Methods } from '@/core/types/constant'
+import type { RegressionMetricKey } from './api'
 
 import type { ProjectParameters, ProjectStatus } from './project'
 
@@ -87,6 +88,23 @@ export const CALIBRATION_HISTORY_TABLE_HEADERS: TableHeader[] = [
   { text: 'Status', key: 'status', class: 'text-center', width: '8rem' },
 ]
 
+/** Display decimals per regression metric, same precision as the rest of the app
+ * (NSE and R² 3, RMSE in m³/s 4, PBIAS in % 1) */
+export const REGRESSION_METRIC_DECIMALS: Record<RegressionMetricKey, number> = {
+  nse: 3,
+  rmse: 4,
+  pbias: 1,
+  coefficientOfDetermination: 3,
+}
+
+/** Metric columns of the Project Structure table */
+export const STRUCTURE_METRIC_KEYS: RegressionMetricKey[] = [
+  'nse',
+  'rmse',
+  'pbias',
+  'coefficientOfDetermination',
+]
+
 export const STRUCTURE_TABLE_HEADERS = [
   { text: 'NAME', key: 'name', headerClass: 'font-normal text-xs text-gray-500' },
   { text: 'TYPE', key: 'type', headerClass: 'font-normal text-xs text-gray-500', width: '8rem' },
@@ -99,6 +117,20 @@ export const STRUCTURE_TABLE_HEADERS = [
   { text: 'METHOD', key: 'method', headerClass: 'font-normal text-xs text-gray-500' },
   { text: 'NSE', key: 'nse', headerClass: 'font-normal text-xs text-gray-500', width: '6rem' },
   { text: 'RMSE', key: 'rmse', headerClass: 'font-normal text-xs text-gray-500', width: '6rem' },
+  {
+    text: 'PBIAS',
+    key: 'pbias',
+    headerClass: 'font-normal text-xs text-gray-500',
+    class: '',
+    width: '6rem',
+  },
+  {
+    text: 'R-square',
+    key: 'coefficientOfDetermination',
+    headerClass: 'font-normal text-xs text-gray-500',
+    class: '',
+    width: '6rem',
+  },
   { text: 'DATE', key: 'date', headerClass: 'font-normal text-xs text-gray-500', width: '10rem' },
   { text: '', key: 'action', headerClass: 'font-normal', width: '4rem' },
 ]
@@ -122,12 +154,12 @@ export const DEPENDABLE_FLOW_OPTIONS = [
 
 export type DependableFlowKey = (typeof DEPENDABLE_FLOW_OPTIONS)[number]['key']
 
-export type CalibrationParameterGroup = 'catchment' | 'fj-mock'
+export type ProjectParameterGroup = 'catchment' | 'fj-mock'
 
-export interface CalibrationParameterField {
+export interface ProjectParameterField {
   key: keyof ProjectParameters
   label: string
-  group: CalibrationParameterGroup
+  group: ProjectParameterGroup
   placeholder: string
   /** Lowest allowed value, no limit when omitted */
   min?: number
@@ -143,10 +175,10 @@ export interface CalibrationParameterField {
   hint?: string
 }
 
-/** Sections of the Parameter Adjustment form, same as Create Project step 4.
+/** Parameter sections, same as Create Project step 4 (calibration form, simulation parameters).
  * `method`: only shown when the project uses it, null is always shown */
-export const CALIBRATION_PARAMETER_GROUPS: {
-  key: CalibrationParameterGroup
+export const PROJECT_PARAMETER_GROUPS: {
+  key: ProjectParameterGroup
   title: string
   method: Methods | null
 }[] = [
@@ -156,7 +188,7 @@ export const CALIBRATION_PARAMETER_GROUPS: {
 
 /** Every parameter a calibration accepts (CalibrationCreateRequest).
  * Labels and order follow Create Project step 4, limits follow the API validation */
-export const CALIBRATION_PARAMETER_FIELDS: CalibrationParameterField[] = [
+export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
   {
     key: 'infiltrationCoefficient',
     label: 'Infiltration Coefficient',

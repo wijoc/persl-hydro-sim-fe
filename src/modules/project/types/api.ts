@@ -91,8 +91,8 @@ export interface ProjectDetailStructuredResponse {
   type: string
   status: ProjectStatus | string | null
   methods: Methods[]
-  nse: number | string | null
-  rmse: number | string | null
+  /** Keyed by method, values as decimal strings: { 'fj-mock': { nse: '0.9571', ... } } */
+  metrics: Partial<Record<Methods, Partial<Record<RegressionMetricKey, string | number | null>>>>
   date: string | null
   hasChild: boolean
   child?: ProjectDetailStructuredResponse[]
@@ -200,6 +200,8 @@ export interface ProjectDetailSimulationResponse {
   results: SimulationResultResponse[]
   /** Keyed by method as the API sends it: 'fj-mock' | 'nreca' */
   metrics?: Partial<Record<Methods, SimulationMethodMetrics>>
+  /** Values come as decimal strings (e.g. "0.4500"); null on /projects/{uid}/simulation (baseline) */
+  parameters: Partial<Record<keyof ProjectParameters, string | number | null>> | null
 }
 
 export interface CalibrationOverviewRequest {

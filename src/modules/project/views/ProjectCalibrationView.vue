@@ -24,13 +24,13 @@ import { isAxiosError } from 'axios'
 import type { MetaResponse } from '@/core/types/api_common'
 import type { variant } from '@/core/types/type_common'
 import type { CalibrationOverview } from '@/modules/project/types/project'
-import { toNumber } from '@/core/utils/number'
+import { mapToProjectParameters } from '@/modules/project/types/mapper'
 import {
   CALIBRATION_HISTORY_TABLE_HEADERS,
-  CALIBRATION_PARAMETER_FIELDS,
-  CALIBRATION_PARAMETER_GROUPS,
+  PROJECT_PARAMETER_FIELDS,
+  PROJECT_PARAMETER_GROUPS,
   type CalibrationParameters,
-  type CalibrationParameterField,
+  type ProjectParameterField,
 } from '@/modules/project/types/constants'
 
 interface props {
@@ -47,17 +47,6 @@ const route = useRoute()
 const router = useRouter()
 const projectId = route.params.id as string
 const projectStore = useProjectStore()
-
-/** Only the parameters that can be calibrated, as numbers. A missing (null) value becomes 0 */
-const pickCalibrationParameters = (
-  source: ProjectDetailResponse['parameters'],
-): CalibrationParameters => {
-  const result = {} as CalibrationParameters
-  for (const field of CALIBRATION_PARAMETER_FIELDS) {
-    result[field.key] = toNumber(source?.[field.key]) ?? 0
-  }
-  return result
-}
 
 /** Project opened in Project Detail (fetched again only when the page is opened directly) */
 const projectDetail = ref<ProjectDetailResponse | null>(null)
@@ -78,7 +67,7 @@ const project = computed(() => {
     resolution: resolution ? resolution.charAt(0).toUpperCase() + resolution.slice(1) : '-',
     dataset: detail.dataset?.name || '-',
     period: detail.dataset ? `${detail.dataset.startDate} – ${detail.dataset.endDate}` : '-',
-    parameters: pickCalibrationParameters(detail.parameters),
+    parameters: mapToProjectParameters(detail.parameters),
   }
 })
 
@@ -88,21 +77,21 @@ const parameters = ref<CalibrationParameters | null>(null)
 const parameterGroups = computed(() => {
   const methods = projectDetail.value?.methods || []
 
-  return CALIBRATION_PARAMETER_GROUPS.filter(
+  return PROJECT_PARAMETER_GROUPS.filter(
     (group) => group.method === null || methods.includes(group.method),
   ).map((group) => ({
     ...group,
-    fields: CALIBRATION_PARAMETER_FIELDS.filter((field) => field.group === group.key),
+    fields: PROJECT_PARAMETER_FIELDS.filter((field) => field.group === group.key),
   }))
 })
 
 /** A field is changed when its value differs from the project's saved value */
-const isChanged = (key: CalibrationParameterField['key']) => {
+const isChanged = (key: ProjectParameterField['key']) => {
   if (!parameters.value || !project.value) return false
   return parameters.value[key] !== project.value.parameters[key]
 }
 
-const countChanged = (fields: CalibrationParameterField[]) => {
+const countChanged = (fields: ProjectParameterField[]) => {
   let total = 0
   for (const field of fields) {
     if (isChanged(field.key)) total++
@@ -110,10 +99,10 @@ const countChanged = (fields: CalibrationParameterField[]) => {
   return total
 }
 
-const totalChanged = computed(() => countChanged(CALIBRATION_PARAMETER_FIELDS))
+const totalChanged = computed(() => countChanged(PROJECT_PARAMETER_FIELDS))
 
 /** Put one field back to the project's saved value */
-const resetField = (key: CalibrationParameterField['key']) => {
+const resetField = (key: ProjectParameterField['key']) => {
   if (!parameters.value || !project.value) return
   parameters.value[key] = project.value.parameters[key]
 }
@@ -132,7 +121,7 @@ const countDecimals = (value: number) => {
 }
 
 /** Same rules as the API validation, so most mistakes are caught before submitting */
-const getFieldError = (field: CalibrationParameterField): string => {
+const getFieldError = (field: ProjectParameterField): string => {
   const value = parameters.value?.[field.key]
 
   /** A cleared input holds '' instead of a number */
@@ -151,7 +140,7 @@ const getFieldError = (field: CalibrationParameterField): string => {
 }
 
 /** Clear the API error of a field once the user edits it */
-const clearServerError = (key: CalibrationParameterField['key']) => {
+const clearServerError = (key: ProjectParameterField['key']) => {
   if (!serverErrors.value[key]) return
   const errors = { ...serverErrors.value }
   delete errors[key]
@@ -160,7 +149,7 @@ const clearServerError = (key: CalibrationParameterField['key']) => {
 
 const totalErrors = computed(() => {
   let total = 0
-  for (const field of CALIBRATION_PARAMETER_FIELDS) {
+  for (const field of PROJECT_PARAMETER_FIELDS) {
     if (getFieldError(field)) total++
   }
   return total
@@ -217,7 +206,7 @@ onMounted(async () => {
 
   try {
     projectDetail.value = await projectStore.getProjectDetail(projectId)
-    parameters.value = pickCalibrationParameters(projectDetail.value.parameters)
+    parameters.value = mapToProjectParameters(projectDetail.value.parameters)
   } catch (error) {
     console.error('Failed to fetch project:', error)
   } finally {
