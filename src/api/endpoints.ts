@@ -50,3 +50,26 @@ export const SIMULATION_ENDPOINTS = {
   RESULT: (id: string | number) => `${API_VERSION}/simulations/${id}/result`,
   COMPARE: `${API_VERSION}/simulations/compare`,
 }
+
+export const SETTING_ENDPOINTS = {
+  /** Soil Type Endpoints */
+  SOIL_TYPE_LIST: `${API_VERSION}/soil-types`,
+  SOIL_TYPE_CREATE: `${API_VERSION}/soil-types`,
+  SOIL_TYPE_UPDATE: (id: string) => `${API_VERSION}/soil-types/${id}`,
+  SOIL_TYPE_DELETE: (id: string) => `${API_VERSION}/soil-types/${id}`,
+
+  /** Land Usage Endpoints */
+  LAND_USAGE_LIST: `${API_VERSION}/land-usages`,
+  LAND_USAGE_CREATE: `${API_VERSION}/land-usages`,
+  LAND_USAGE_UPDATE: (id: string) => `${API_VERSION}/land-usages/${id}`,
+  LAND_USAGE_DELETE: (id: string) => `${API_VERSION}/land-usages/${id}`,
+
+  /** Infiltration Coefficient Matrix Endpoints */
+  INFILTRATION_COEFFICIENT_MATRIX_LIST: `${API_VERSION}/settings/infiltration-coefficients`,
+  // PUT replaces the whole matrix : pairs missing from the request are deleted
+  INFILTRATION_COEFFICIENT_MATRIX_UPDATE: `${API_VERSION}/settings/infiltration-coefficients`,
+
+  /** Default Parameters Endpoints */
+  DEFAULT_PARAMETERS_LIST: `${API_VERSION}/settings`,
+  DEFAULT_PARAMETERS_UPDATE: `${API_VERSION}/settings`,
+}
