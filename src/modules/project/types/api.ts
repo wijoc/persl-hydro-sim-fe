@@ -249,6 +249,15 @@ export interface CalibrationCreateResponse {
   status: string
 }
 
+export interface ProjectSummaryResponse {
+  totalProjects: number
+  totalDraft: number
+  totalReadyToRun: number
+  totalRunning: number
+  totalCompleted: number
+  totalFailed: number
+}
+
 export const fetchProjects = async (
   request: ProjectOverviewRequest = {
     page: 1,
@@ -420,4 +429,12 @@ export const fetchCreateCalibration = async (
   )
 
   return response.data?.data
+}
+
+export const fetchProjectSummary = async (): Promise<ProjectSummaryResponse> => {
+  const response = await apiConfig.get<SuccessResponse<ProjectSummaryResponse>>(
+    PROJECT_ENDPOINTS.SUMMARY,
+  )
+
+  return response.data.data
 }

@@ -57,7 +57,7 @@ export interface TableHeader {
 
 export interface SummaryWidgetCardItem {
   title: string
-  variant: 'primary' | 'secondary' | 'accent' | 'info' | 'warning' | 'danger'
+  variant: 'primary' | 'secondary' | 'accent' | 'info' | 'success' | 'warning' | 'danger'
   class?: string
   icon?: string
   value: number | string

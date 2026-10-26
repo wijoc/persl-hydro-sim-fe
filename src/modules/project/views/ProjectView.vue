@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ButtonGroupItem } from '@/core/types/type_common'
+import type { ButtonGroupItem, SummaryWidgetCardItem } from '@/core/types/type_common'
 import { ref, computed, onMounted, watch } from 'vue'
 
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
@@ -17,7 +17,12 @@ import {
   PROJECT_TABLE_HEADERS,
   type TableHeader,
 } from '@/modules/project/types/constants'
-import { fetchProjects, type ProjectOverviewRequest } from '@/modules/project/types/api'
+import {
+  fetchProjects,
+  fetchProjectSummary,
+  type ProjectOverviewRequest,
+  type ProjectSummaryResponse,
+} from '@/modules/project/types/api'
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import type { ProjectStatus, ProjectOverview } from '@/modules/project/types/project'
 import type { SelectOption } from '@/core/types/api_common'
@@ -46,36 +51,47 @@ const buttonGroup: ButtonGroupItem[] = [
   },
 ]
 
-const summaryWidgetCardGroup = [
+const summary = ref<ProjectSummaryResponse | null>(null)
+
+// Show '-' until the summary has loaded (or if it failed)
+const summaryWidgetCardGroup = computed<SummaryWidgetCardItem[]>(() => [
   {
     title: 'Total Project',
     variant: 'accent',
-    // icon: 'location',
-    class: 'w-3/12',
-    value: 50,
+    class: 'w-2/12',
+    value: summary.value?.totalProjects ?? '-',
   },
   {
-    title: 'Active',
+    title: 'Ready to Run',
     variant: 'info',
-    // icon: 'project',
-    class: 'w-3/12',
-    value: 51,
+    class: 'w-2/12',
+    value: summary.value?.totalReadyToRun ?? '-',
   },
   {
     title: 'Running Simulation',
     variant: 'accent',
-    // icon: 'water',
-    class: 'w-3/12',
-    value: 52,
+    class: 'w-2/12',
+    value: summary.value?.totalRunning ?? '-',
   },
   {
     title: 'Draft',
     variant: 'warning',
-    // icon: 'horizontal-distribute-center',
-    class: 'w-3/12',
-    value: 53,
+    class: 'w-2/12',
+    value: summary.value?.totalDraft ?? '-',
   },
-]
+  {
+    title: 'Completed',
+    variant: 'success',
+    class: 'w-2/12',
+    value: summary.value?.totalCompleted ?? '-',
+  },
+  {
+    title: 'Failed',
+    variant: 'danger',
+    class: 'w-2/12',
+    value: summary.value?.totalFailed ?? '-',
+  },
+])
 
 const statusOptions: SelectOption<ProjectStatus | ''>[] = [
   { label: 'All Status', value: '' },
@@ -132,6 +148,14 @@ const loadProjects = async () => {
   }
 }
 
+const loadSummary = async () => {
+  try {
+    summary.value = await fetchProjectSummary()
+  } catch (error) {
+    console.error('Failed to fetch project summary:', error)
+  }
+}
+
 const handlePageChange = (page: number) => {
   request.value.page = page
 }
@@ -167,6 +191,7 @@ watch(
 onMounted(() => {
   loadBasinOptions()
   loadProjects()
+  loadSummary()
 })
 
 const getStatusVariant = (status: string) => {
