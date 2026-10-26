@@ -72,7 +72,7 @@ export interface BasinDetailResponse {
   parameters: BasinParameters
   landUsages: [LandUsage]
   soilTypes: [SoilType]
-  polygons: [Coordinate]
+  polygons: Coordinate[]
 }
 
 export interface BasinCreateRequest {
@@ -87,7 +87,7 @@ export interface BasinCreateRequest {
   area: number
   avgElevation: number
   slopePercentage: number
-  polygons: [Coordinate]
+  polygons: Coordinate[]
   soilTypes: [SoilTypeOption]
   landUsages: [LandUsageOption]
   baseParameters: BasinParameters
