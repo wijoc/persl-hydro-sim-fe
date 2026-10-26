@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ButtonGroupItem, TableHeader, SummaryWidgetCardItem } from '@/core/types/type_common'
-import { ref, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
@@ -13,7 +13,13 @@ import TableRowActions from '@/core/components/molecules/table/TableRowActions.v
 
 import Swal from 'sweetalert2'
 
-import { fetchBasins, fetchDeleteBasin, type BasinOverviewRequest } from '@/modules/basin/types/api'
+import {
+  fetchBasins,
+  fetchBasinSummary,
+  fetchDeleteBasin,
+  type BasinOverviewRequest,
+  type BasinSummaryResponse,
+} from '@/modules/basin/types/api'
 import { BASIN_STATUS_OPTIONS, type BasinViewProps } from '@/modules/basin/types/constants'
 
 import type { BasinStatus, BasinOverview } from '@/modules/basin/types/basin'
@@ -37,36 +43,35 @@ const buttonGroup: ButtonGroupItem[] = [
   },
 ]
 
-const summaryWidgetCardGroup: SummaryWidgetCardItem[] = [
+const summary = ref<BasinSummaryResponse | null>(null)
+
+// Show '-' until the summary has loaded (or if it failed)
+const summaryWidgetCardGroup = computed<SummaryWidgetCardItem[]>(() => [
   {
     title: 'Total Basins',
     variant: 'accent',
-    // icon: 'location',
     class: 'w-3/12',
-    value: 50,
+    value: summary.value?.totalBasin ?? '-',
   },
   {
-    title: 'Active Project',
+    title: 'Active',
     variant: 'info',
-    // icon: 'project',
     class: 'w-3/12',
-    value: 51,
+    value: summary.value?.totalActive ?? '-',
   },
   {
-    title: 'Peak Discharge',
-    variant: 'accent',
-    // icon: 'water',
-    class: 'w-3/12',
-    value: 52,
-  },
-  {
-    title: 'Avg Calibration',
+    title: 'Inactive / Draft',
     variant: 'warning',
-    // icon: 'horizontal-distribute-center',
     class: 'w-3/12',
-    value: 53,
+    value: summary.value?.totalInactive ?? '-',
   },
-]
+  {
+    title: 'Used in Projects',
+    variant: 'accent',
+    class: 'w-3/12',
+    value: summary.value?.totalBasinWithProject ?? '-',
+  },
+])
 
 const statusOptions: SelectOption<BasinStatus | ''>[] = [
   { label: 'All Status', value: '' },
@@ -129,6 +134,14 @@ const loadBasins = async () => {
   }
 }
 
+const loadSummary = async () => {
+  try {
+    summary.value = await fetchBasinSummary()
+  } catch (error) {
+    console.error('Failed to fetch basin summary:', error)
+  }
+}
+
 const handleDelete = async (row: BasinOverview) => {
   const result = await Swal.fire({
     title: 'Are you sure?',
@@ -155,6 +168,7 @@ const handleDelete = async (row: BasinOverview) => {
         showConfirmButton: false,
       })
       loadBasins()
+      loadSummary()
     } catch (error) {
       console.error('Failed to delete basin:', error)
       Swal.fire({
@@ -200,6 +214,7 @@ watch(
 
 onMounted(() => {
   loadBasins()
+  loadSummary()
 })
 </script>
 

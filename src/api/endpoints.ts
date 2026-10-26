@@ -7,6 +7,7 @@ export const BASIN_ENDPOINTS = {
   CREATE: `${API_VERSION}/basins`,
   UPDATE: (id: string | number) => `${API_VERSION}/basins/${id}`,
   DELETE: (id: string | number) => `${API_VERSION}/basins/${id}`,
+  SUMMARY: `${API_VERSION}/basins/summary`,
 }
 
 export const PROJECT_ENDPOINTS = {

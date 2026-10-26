@@ -99,6 +99,13 @@ export interface BasinCreateResponse {
   name: string
 }
 
+export interface BasinSummaryResponse {
+  totalBasin: number
+  totalActive: number
+  totalInactive: number
+  totalBasinWithProject: number
+}
+
 /** API Fetch */
 export const fetchBasins = async (
   request: BasinOverviewRequest = {
@@ -187,4 +194,12 @@ export const fetchLandUsageOptions = async (): Promise<LandUsageOption[]> => {
     LAND_USAGE_ENDPOINTS.LIST,
   )
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
+}
+
+export const fetchBasinSummary = async (): Promise<BasinSummaryResponse> => {
+  const response = await apiConfig.get<SuccessResponse<BasinSummaryResponse>>(
+    BASIN_ENDPOINTS.SUMMARY,
+  )
+
+  return response.data.data
 }
