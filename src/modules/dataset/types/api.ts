@@ -102,6 +102,14 @@ export interface DatasetDetailResponse {
   normalized: NormalizedTimeseriesResponse | null
 }
 
+export interface DatasetSummaryResponse {
+  totalDatasets: number
+  totalReadyToUse: number
+  totalValidating: number
+  totalNormalizing: number
+  totalDatasetWithProject: number
+}
+
 export const fetchDatasets = async (
   request: DatasetOverviewRequest = {
     page: 1,
@@ -172,4 +180,12 @@ export const fetchDataset = async (id: string): Promise<DatasetDetailResponse> =
   return (
     response.data?.data || (Array.isArray(response.data) ? (response.data as any) : ({} as any))
   )
+}
+
+export const fetchDatasetSummary = async (): Promise<DatasetSummaryResponse> => {
+  const response = await apiConfig.get<SuccessResponse<DatasetSummaryResponse>>(
+    DATASET_ENDPOINTS.SUMMARY,
+  )
+
+  return response.data.data
 }

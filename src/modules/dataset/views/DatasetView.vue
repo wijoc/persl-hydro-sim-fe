@@ -12,7 +12,12 @@ import {
   getStatusVariant,
   getEtSourceVariant,
 } from '@/modules/dataset/types/constants'
-import { fetchDatasets, type DatasetOverviewRequest } from '@/modules/dataset/types/api'
+import {
+  fetchDatasets,
+  fetchDatasetSummary,
+  type DatasetOverviewRequest,
+  type DatasetSummaryResponse,
+} from '@/modules/dataset/types/api'
 import type { DatasetOverview, DatasetStatus } from '@/modules/dataset/types/dataset'
 
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
@@ -50,36 +55,35 @@ const buttonGroup: ButtonGroupItem[] = [
   },
 ]
 
-const summaryWidgetCardGroup: SummaryWidgetCardItem[] = [
+const summary = ref<DatasetSummaryResponse | null>(null)
+
+// Show '-' until the summary has loaded (or if it failed)
+const summaryWidgetCardGroup = computed<SummaryWidgetCardItem[]>(() => [
   {
     title: 'Total Dataset',
     variant: 'accent',
-    // icon: 'location',
     class: 'w-3/12',
-    value: 50,
+    value: summary.value?.totalDatasets ?? '-',
   },
   {
     title: 'Ready to use',
     variant: 'info',
-    // icon: 'project',
     class: 'w-3/12',
-    value: 51,
+    value: summary.value?.totalReadyToUse ?? '-',
   },
   {
     title: 'Validating',
     variant: 'secondary',
-    // icon: 'horizontal-distribute-center',
     class: 'w-3/12',
-    value: 53,
+    value: summary.value?.totalValidating ?? '-',
   },
   {
-    title: 'Normalizing ',
+    title: 'Normalizing',
     variant: 'accent',
-    // icon: 'water',
     class: 'w-3/12',
-    value: 52,
+    value: summary.value?.totalNormalizing ?? '-',
   },
-]
+])
 
 const statusOptions: SelectOption<DatasetStatus | ''>[] = [
   { label: 'All Status', value: '' },
@@ -136,6 +140,14 @@ const loadDatasets = async () => {
   }
 }
 
+const loadSummary = async () => {
+  try {
+    summary.value = await fetchDatasetSummary()
+  } catch (error) {
+    console.error('Failed to fetch dataset summary:', error)
+  }
+}
+
 const handleDelete = async (row: DatasetOverview) => {
   const result = await Swal.fire({
     title: 'Are you sure?',
@@ -162,6 +174,7 @@ const handleDelete = async (row: DatasetOverview) => {
   //       showConfirmButton: false,
   //     })
   //     loadDatasets()
+  //     loadSummary()
   //   } catch (error) {
   //     console.error('Failed to delete dataset:', error)
   //     Swal.fire({
@@ -224,6 +237,7 @@ watch(
 onMounted(() => {
   loadBasinOptions()
   loadDatasets()
+  loadSummary()
 })
 </script>
 
