@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import type { BasinCreateRequest } from '@/modules/basin/types/api'
+import type { BasinCreateRequest, BasinSoilTypeRequest } from '@/modules/basin/types/api'
 import { fetchSoilTypeOptions } from '@/modules/basin/types/api'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
-import type { SoilType } from '@/modules/basin/types/basin'
 
 const props = defineProps<{
   form: BasinCreateRequest
+  /** Key by "soilTypes.<index>.<field>", from validateBasinForm */
+  errors: Record<string, string>
 }>()
 
 const soilTypeOptions = ref<Array<{ value: string; label: string }>>([])
@@ -30,16 +31,19 @@ const emit = defineEmits(['update:form'])
 const addSoilType = () => {
   emit('update:form', {
     ...props.form,
-    soilTypes: [...props.form.soilTypes, { soilType: '', percentage: '' } as unknown as SoilType],
+    soilTypes: [
+      ...props.form.soilTypes,
+      { uid: '', percentage: '' } as unknown as BasinSoilTypeRequest,
+    ],
   })
 }
 
-const updateSoilType = (index: number, field: 'soilType' | 'percentage', value: string) => {
+const updateSoilType = (index: number, field: 'uid' | 'percentage', value: string) => {
   const newSoilTypes = [...props.form.soilTypes]
   newSoilTypes[index] = {
     ...newSoilTypes[index],
     [field]: field === 'percentage' ? (value === '' ? '' : Number(value)) : value,
-  }
+  } as BasinSoilTypeRequest
   emit('update:form', {
     ...props.form,
     soilTypes: newSoilTypes,
@@ -59,7 +63,7 @@ const removeSoilType = (index: number) => {
   <div class="basin-form-dynamic">
     <div v-for="(st, index) in form.soilTypes" :key="index" class="basin-form-dynamic-row">
       <LabeledSelect
-        :model-value="String(st.soilType)"
+        :model-value="String(st.uid)"
         label="Soil Type"
         :required="true"
         :options="soilTypeOptions"
@@ -67,8 +71,9 @@ const removeSoilType = (index: number) => {
         label-layout="stacked"
         wrapper-class="form-field"
         input-class="w-full"
+        :error="errors[`soilTypes.${index}.uid`]"
         :input-attributes="{ id: `soil-type-${index}` }"
-        @update:model-value="updateSoilType(index, 'soilType', $event)"
+        @update:model-value="updateSoilType(index, 'uid', $event)"
       />
       <LabeledInput
         :model-value="String(st.percentage)"
@@ -76,6 +81,7 @@ const removeSoilType = (index: number) => {
         type="number"
         wrapper-class="form-field"
         input-class="w-full"
+        :error="errors[`soilTypes.${index}.percentage`]"
         :input-attributes="{
           id: `soil-type-percentage-${index}`,
           placeholder: 'e.g. 10',
@@ -96,7 +102,10 @@ const removeSoilType = (index: number) => {
       </div>
     </div>
 
-    <p v-if="form.soilTypes.length === 0" class="text-sm text-gray-400 italic">
+    <p v-if="form.soilTypes.length === 0 && errors.soilTypes" class="text-sm text-destructive">
+      {{ errors.soilTypes }}
+    </p>
+    <p v-else-if="form.soilTypes.length === 0" class="text-sm text-gray-400 italic">
       No soil type added yet.
     </p>
 

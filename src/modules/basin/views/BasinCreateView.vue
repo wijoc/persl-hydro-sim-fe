@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { fetchCreateBasin, type BasinCreateRequest } from '@/modules/basin/types/api'
@@ -17,10 +17,11 @@ import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
 
-import { validateForm } from '@/core/utils/validators'
-import { basinGeneralSchema, basinParametersSchema } from '@/modules/basin/utils/basinValidation'
+import { useToast } from '@/core/composables/useToast'
+import { validateBasinForm } from '@/modules/basin/utils/basinValidation'
 
 const router = useRouter()
+const { addToast } = useToast()
 const isLoading = ref(false)
 const formErrors = reactive<Record<string, string>>({})
 
@@ -61,39 +62,66 @@ const updateForm = (updated: BasinCreateRequest) => {
   Object.assign(form, updated)
 }
 
+/** Errors after the first submit flag,
+ * then update while the user fixes them */
+const hasTriedSubmit = ref(false)
+
 const validate = (): boolean => {
   Object.keys(formErrors).forEach((key) => delete formErrors[key])
+  Object.assign(formErrors, validateBasinForm(form))
+  return Object.keys(formErrors).length === 0
+}
 
-  const generalValidation = validateForm(form, basinGeneralSchema)
-  const paramsValidation = validateForm(form.baseParameters, basinParametersSchema)
-
-  if (!generalValidation.isValid) {
-    Object.assign(formErrors, generalValidation.errors)
-  }
-  if (!paramsValidation.isValid) {
-    for (const [key, msg] of Object.entries(paramsValidation.errors)) {
-      if (msg) {
-        formErrors[`baseParameters.${key}`] = msg
-      }
+watch(
+  form,
+  () => {
+    if (hasTriedSubmit.value) {
+      validate()
     }
-  }
+  },
+  { deep: true },
+)
 
-  return generalValidation.isValid && paramsValidation.isValid
+/** Development only : Vite sets this to false in production builds,
+ * so the button and the test data file are both left out of the bundle */
+const isDev = import.meta.env.DEV
+const isFillingTestData = ref(false)
+
+const fillTestData = async () => {
+  if (!import.meta.env.DEV) {
+    return
+  }
+  try {
+    isFillingTestData.value = true
+    const { createBasinTestData } = await import('@/modules/basin/dev/basinTestData')
+    const testData = await createBasinTestData()
+    updateForm(testData)
+  } catch (error) {
+    console.error('Failed to fill test data:', error)
+    addToast('Failed to fill test data. Is the API running?', 'danger', 5000)
+  } finally {
+    isFillingTestData.value = false
+  }
 }
 
 const handleSubmit = async () => {
+  hasTriedSubmit.value = true
   if (!validate()) {
-    console.warn('Form validation failed:', formErrors)
+    /** Each field shows its own error; the toast points to the first one */
+    const firstError = Object.values(formErrors)[0]
+    addToast(firstError || 'Please check the form.', 'danger', 5000)
     return
   }
 
   try {
     isLoading.value = true
-    const response = await fetchCreateBasin(form)
-    // console.log('Basin created successfully:', response)
-    router.push('/basin')
+    await fetchCreateBasin(form)
+    /** The toast container lives in App.vue, so the toast stays visible after navigating */
+    addToast(`Basin "${form.name}" created successfully.`, 'success')
+    router.push('/basins')
   } catch (error) {
     console.error('Failed to create basin:', error)
+    addToast('Failed to create basin. Please try again.', 'danger', 5000)
   } finally {
     isLoading.value = false
   }
@@ -126,7 +154,7 @@ const handleSubmit = async () => {
             <h3>General Information</h3>
           </template>
           <template #body>
-            <BasinFormGeneral :form="form" @update:form="updateForm" />
+            <BasinFormGeneral :form="form" :errors="formErrors" @update:form="updateForm" />
           </template>
         </Card>
       </section>
@@ -141,7 +169,7 @@ const handleSubmit = async () => {
             </div>
           </template>
           <template #body>
-            <BasinFormPolygons :form="form" @update:form="updateForm" />
+            <BasinFormPolygons :form="form" :errors="formErrors" @update:form="updateForm" />
           </template>
         </Card>
       </section>
@@ -156,7 +184,7 @@ const handleSubmit = async () => {
             </div>
           </template>
           <template #body>
-            <BasinFormSoilTypes :form="form" @update:form="updateForm" />
+            <BasinFormSoilTypes :form="form" :errors="formErrors" @update:form="updateForm" />
           </template>
         </Card>
       </section>
@@ -171,7 +199,7 @@ const handleSubmit = async () => {
             </div>
           </template>
           <template #body>
-            <BasinFormLandUsages :form="form" @update:form="updateForm" />
+            <BasinFormLandUsages :form="form" :errors="formErrors" @update:form="updateForm" />
           </template>
         </Card>
       </section>
@@ -186,7 +214,7 @@ const handleSubmit = async () => {
             </div>
           </template>
           <template #body>
-            <BasinFormParameters :form="form" @update:form="updateForm" />
+            <BasinFormParameters :form="form" :errors="formErrors" @update:form="updateForm" />
           </template>
         </Card>
       </section>
@@ -194,10 +222,18 @@ const handleSubmit = async () => {
       <!-- Form Actions -->
       <section class="form-actions">
         <BaseButton
+          v-if="isDev"
+          :label="isFillingTestData ? 'Filling...' : 'Fill test data'"
+          color="accent"
+          :disabled="isFillingTestData"
+          :attributes="{ id: 'btn-fill-test-basin' }"
+          @click.prevent="fillTestData"
+        />
+        <BaseButton
           label="Cancel"
           color="muted"
           :as-link="true"
-          :to="'/basin'"
+          :to="'/basins'"
           :attributes="{ id: 'btn-cancel-basin' }"
         />
         <BaseButton

@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import type { LandUsage } from '@/modules/basin/types/basin'
-import { fetchLandUsageOptions, type BasinCreateRequest } from '@/modules/basin/types/api'
+import {
+  fetchLandUsageOptions,
+  type BasinCreateRequest,
+  type BasinLandUsageRequest,
+} from '@/modules/basin/types/api'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 
 const props = defineProps<{
   form: BasinCreateRequest
+  /** Key by "landUsages.<index>.<field>", from validateBasinForm */
+  errors: Record<string, string>
 }>()
 
 const landUsageOptions = ref<Array<{ value: string; label: string }>>([])
@@ -29,16 +34,19 @@ const emit = defineEmits(['update:form'])
 const addLandUsage = () => {
   emit('update:form', {
     ...props.form,
-    landUsages: [...props.form.landUsages, { name: '', percentage: '' } as unknown as LandUsage],
+    landUsages: [
+      ...props.form.landUsages,
+      { uid: '', percentage: '' } as unknown as BasinLandUsageRequest,
+    ],
   })
 }
 
-const updateLandUsage = (index: number, field: 'name' | 'percentage', value: string) => {
+const updateLandUsage = (index: number, field: 'uid' | 'percentage', value: string) => {
   const newLandUsages = [...props.form.landUsages]
   newLandUsages[index] = {
     ...newLandUsages[index],
     [field]: field === 'percentage' ? (value === '' ? '' : Number(value)) : value,
-  }
+  } as BasinLandUsageRequest
   emit('update:form', {
     ...props.form,
     landUsages: newLandUsages,
@@ -58,7 +66,7 @@ const removeLandUsage = (index: number) => {
   <div class="basin-form-dynamic">
     <div v-for="(st, index) in form.landUsages" :key="index" class="basin-form-dynamic-row">
       <LabeledSelect
-        :model-value="String(st.name)"
+        :model-value="String(st.uid)"
         label="Land Use"
         :required="true"
         :options="landUsageOptions"
@@ -66,8 +74,9 @@ const removeLandUsage = (index: number) => {
         label-layout="stacked"
         wrapper-class="form-field"
         input-class="w-full"
+        :error="errors[`landUsages.${index}.uid`]"
         :input-attributes="{ id: `land-use-${index}` }"
-        @update:model-value="updateLandUsage(index, 'name', $event)"
+        @update:model-value="updateLandUsage(index, 'uid', $event)"
       />
       <LabeledInput
         :model-value="String(st.percentage)"
@@ -75,6 +84,7 @@ const removeLandUsage = (index: number) => {
         type="number"
         wrapper-class="form-field"
         input-class="w-full"
+        :error="errors[`landUsages.${index}.percentage`]"
         :input-attributes="{
           id: `land-usage-percentage-${index}`,
           placeholder: 'e.g. 10',
@@ -95,7 +105,10 @@ const removeLandUsage = (index: number) => {
       </div>
     </div>
 
-    <p v-if="form.landUsages.length === 0" class="text-sm text-gray-400 italic">
+    <p v-if="form.landUsages.length === 0 && errors.landUsages" class="text-sm text-destructive">
+      {{ errors.landUsages }}
+    </p>
+    <p v-else-if="form.landUsages.length === 0" class="text-sm text-gray-400 italic">
       No Land Usage added yet.
     </p>
 

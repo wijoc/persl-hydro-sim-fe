@@ -13,7 +13,16 @@ import BasinPolygonPreviewMap from '@/modules/basin/components/molecules/BasinPo
 
 const props = defineProps<{
   form: BasinCreateRequest
+  /** Key by "polygons" or "polygons.<index>.<field>", from validateBasinForm */
+  errors: Record<string, string>
 }>()
+
+/** One message under the row is enough; latitude is shown first */
+const pointError = (index: number): string => {
+  const latitudeError = props.errors[`polygons.${index}.latitude`]
+  const longitudeError = props.errors[`polygons.${index}.longitude`]
+  return latitudeError || longitudeError || ''
+}
 
 const emit = defineEmits(['update:form'])
 
@@ -218,14 +227,13 @@ const emptyCoordinate = () => {
 type InputMode = 'import' | 'imported' | 'manual'
 const inputMode = ref<InputMode>('import')
 
-/** Edit page: points arrive from the API after mount, so open them in manual mode */
+/** Edit page : points arrive from the API after mount, so open them in manual mode */
 const stopInitialModeWatch = watch(
   () => props.form.polygons.length,
   (length) => {
     if (length > 0 && inputMode.value === 'import') {
       inputMode.value = 'manual'
     }
-    stopInitialModeWatch()
   },
 )
 
@@ -366,6 +374,10 @@ const clearAll = async () => {
       </div>
     </div>
 
+    <p v-if="errors.polygons" class="text-sm text-destructive" role="alert">
+      {{ errors.polygons }}
+    </p>
+
     <!-- Secondary actions: sample download & switch between import / manual entry -->
     <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
       <details v-if="inputMode !== 'manual'" ref="sampleMenu" class="relative">
@@ -459,7 +471,7 @@ const clearAll = async () => {
             :model-value="String(row.coord.latitude)"
             type="number"
             size="md"
-            class-name="w-full"
+            :class-name="`w-full ${errors[`polygons.${row.index}.latitude`] ? 'invalid' : ''}`"
             :attributes="{
               id: `polygon-lat-${row.index}`,
               placeholder: 'e.g. -6.2088',
@@ -472,7 +484,7 @@ const clearAll = async () => {
             :model-value="String(row.coord.longitude)"
             type="number"
             size="md"
-            class-name="w-full"
+            :class-name="`w-full ${errors[`polygons.${row.index}.longitude`] ? 'invalid' : ''}`"
             :attributes="{
               id: `polygon-long-${row.index}`,
               placeholder: 'e.g. 106.8456',
@@ -488,10 +500,16 @@ const clearAll = async () => {
             :attributes="{ title: `Remove point ${row.index + 1}` }"
             @click.prevent="removePolygon(row.index)"
           />
+          <p
+            v-if="pointError(row.index)"
+            class="col-span-2 col-start-2 text-[11px] leading-tight text-destructive"
+          >
+            {{ pointError(row.index) }}
+          </p>
         </div>
       </div>
 
-      <p v-if="filledPointCount < 3" class="text-sm text-warning">
+      <p v-if="filledPointCount < 3 && !errors.polygons" class="text-sm text-warning">
         A polygon needs at least 3 points.
       </p>
 

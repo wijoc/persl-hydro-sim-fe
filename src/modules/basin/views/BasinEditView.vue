@@ -1,8 +1,17 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { fetchBasin, fetchUpdateBasin, type BasinCreateRequest } from '@/modules/basin/types/api'
+import {
+  fetchBasin,
+  fetchLandUsageOptions,
+  fetchSoilTypeOptions,
+  fetchUpdateBasin,
+  type BasinCreateRequest,
+  type BasinLandUsageRequest,
+  type BasinSoilTypeRequest,
+} from '@/modules/basin/types/api'
+import type { LandUsage, SoilType } from '@/modules/basin/types/basin'
 
 import BasinNavigation from '@/modules/basin/components/organisms/BasinNavigation.vue'
 import BasinFormGeneral from '@/modules/basin/components/organisms/BasinFormGeneral.vue'
@@ -16,11 +25,12 @@ import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
 
-import { validateForm } from '@/core/utils/validators'
-import { basinGeneralSchema, basinParametersSchema } from '@/modules/basin/utils/basinValidation'
+import { useToast } from '@/core/composables/useToast'
+import { validateBasinForm } from '@/modules/basin/utils/basinValidation'
 
 const route = useRoute()
 const router = useRouter()
+const { addToast } = useToast()
 
 const basinId = String(route.params.id || '')
 const isFetching = ref(true)
@@ -60,6 +70,33 @@ const form = reactive<BasinCreateRequest>({
   status: 'active',
 })
 
+/** uid select mapper from option response */
+const toSoilTypeRequests = async (soilTypes: SoilType[]): Promise<BasinSoilTypeRequest[]> => {
+  const options = await fetchSoilTypeOptions()
+  const requests: BasinSoilTypeRequest[] = []
+  for (const soilType of soilTypes) {
+    const option = options.find((item) => item.name === soilType.name)
+    requests.push({
+      uid: option ? option.uid : '',
+      percentage: soilType.percentage,
+    })
+  }
+  return requests
+}
+
+const toLandUsageRequests = async (landUsages: LandUsage[]): Promise<BasinLandUsageRequest[]> => {
+  const options = await fetchLandUsageOptions()
+  const requests: BasinLandUsageRequest[] = []
+  for (const landUsage of landUsages) {
+    const option = options.find((item) => item.name === landUsage.name)
+    requests.push({
+      uid: option ? option.uid : '',
+      percentage: landUsage.percentage,
+    })
+  }
+  return requests
+}
+
 const loadBasin = async () => {
   if (!basinId) return
   try {
@@ -79,8 +116,8 @@ const loadBasin = async () => {
       form.avgElevation = data.avgElevation || 0
       form.slopePercentage = data.slopePercentage || 0
       form.polygons = data.polygons || []
-      form.soilTypes = data.soilTypes || []
-      form.landUsages = data.landUsages || []
+      form.soilTypes = await toSoilTypeRequests(data.soilTypes || [])
+      form.landUsages = await toLandUsageRequests(data.landUsages || [])
       if (data.parameters) {
         Object.assign(form.baseParameters, data.parameters)
       }
@@ -101,38 +138,43 @@ const updateForm = (updated: BasinCreateRequest) => {
   Object.assign(form, updated)
 }
 
+/** Errors after the first submit flag,
+ * then update while the user fixes them */
+const hasTriedSubmit = ref(false)
+
 const validate = (): boolean => {
   Object.keys(formErrors).forEach((key) => delete formErrors[key])
-
-  const generalValidation = validateForm(form, basinGeneralSchema)
-  const paramsValidation = validateForm(form.baseParameters, basinParametersSchema)
-
-  if (!generalValidation.isValid) {
-    Object.assign(formErrors, generalValidation.errors)
-  }
-  if (!paramsValidation.isValid) {
-    for (const [key, msg] of Object.entries(paramsValidation.errors)) {
-      if (msg) {
-        formErrors[`baseParameters.${key}`] = msg
-      }
-    }
-  }
-
-  return generalValidation.isValid && paramsValidation.isValid
+  Object.assign(formErrors, validateBasinForm(form))
+  return Object.keys(formErrors).length === 0
 }
 
+watch(
+  form,
+  () => {
+    if (hasTriedSubmit.value) {
+      validate()
+    }
+  },
+  { deep: true },
+)
+
 const handleSubmit = async () => {
+  hasTriedSubmit.value = true
   if (!validate()) {
-    console.warn('Form validation failed:', formErrors)
+    /** Each field shows its own error; the toast points to the first one */
+    const firstError = Object.values(formErrors)[0]
+    addToast(firstError || 'Please check the form.', 'danger', 5000)
     return
   }
 
   try {
     isLoading.value = true
     await fetchUpdateBasin(basinId, form)
+    addToast(`Basin "${form.name}" updated successfully.`, 'success')
     router.push(`/basins/${basinId}`)
   } catch (error) {
     console.error('Failed to update basin:', error)
+    addToast('Failed to update basin. Please try again.', 'danger', 5000)
   } finally {
     isLoading.value = false
   }
@@ -167,7 +209,7 @@ const handleSubmit = async () => {
             <h3>General Information</h3>
           </template>
           <template #body>
-            <BasinFormGeneral :form="form" @update:form="updateForm" />
+            <BasinFormGeneral :form="form" :errors="formErrors" @update:form="updateForm" />
           </template>
         </Card>
       </section>
@@ -182,7 +224,7 @@ const handleSubmit = async () => {
             </div>
           </template>
           <template #body>
-            <BasinFormPolygons :form="form" @update:form="updateForm" />
+            <BasinFormPolygons :form="form" :errors="formErrors" @update:form="updateForm" />
           </template>
         </Card>
       </section>
@@ -197,7 +239,7 @@ const handleSubmit = async () => {
             </div>
           </template>
           <template #body>
-            <BasinFormSoilTypes :form="form" @update:form="updateForm" />
+            <BasinFormSoilTypes :form="form" :errors="formErrors" @update:form="updateForm" />
           </template>
         </Card>
       </section>
@@ -212,7 +254,7 @@ const handleSubmit = async () => {
             </div>
           </template>
           <template #body>
-            <BasinFormLandUsages :form="form" @update:form="updateForm" />
+            <BasinFormLandUsages :form="form" :errors="formErrors" @update:form="updateForm" />
           </template>
         </Card>
       </section>
@@ -227,7 +269,7 @@ const handleSubmit = async () => {
             </div>
           </template>
           <template #body>
-            <BasinFormParameters :form="form" @update:form="updateForm" />
+            <BasinFormParameters :form="form" :errors="formErrors" @update:form="updateForm" />
           </template>
         </Card>
       </section>

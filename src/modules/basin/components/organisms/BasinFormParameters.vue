@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import type { BasinForm, BasinParameters } from '@/modules/basin/types/basin'
+import type { BasinParameters } from '@/modules/basin/types/basin'
+import type { BasinCreateRequest } from '@/modules/basin/types/api'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 
 const props = defineProps<{
-  form: BasinForm
+  form: BasinCreateRequest
+  /** Key by "baseParameters.<name>", from validateBasinForm */
+  errors: Record<string, string>
 }>()
 
 const emit = defineEmits(['update:form'])
@@ -25,6 +28,7 @@ const updateParam = <K extends keyof BasinParameters>(key: K, value: string) => 
     <div class="form-row">
       <LabeledInput
         :model-value="String(form.baseParameters.infiltrationCoefficient)"
+        :error="errors['baseParameters.infiltrationCoefficient']"
         label="Infiltration Coefficient"
         type="number"
         wrapper-class="form-field"
@@ -39,6 +43,7 @@ const updateParam = <K extends keyof BasinParameters>(key: K, value: string) => 
       />
       <LabeledInput
         :model-value="String(form.baseParameters.runoffCoefficient)"
+        :error="errors['baseParameters.runoffCoefficient']"
         label="Runoff Coefficient"
         type="number"
         wrapper-class="form-field"
@@ -51,6 +56,7 @@ const updateParam = <K extends keyof BasinParameters>(key: K, value: string) => 
     <div class="form-row">
       <LabeledInput
         :model-value="String(form.baseParameters.soilMoistureCapacity)"
+        :error="errors['baseParameters.soilMoistureCapacity']"
         label="Soil Moisture Capacity (mm)"
         type="number"
         wrapper-class="form-field"
@@ -65,6 +71,7 @@ const updateParam = <K extends keyof BasinParameters>(key: K, value: string) => 
       />
       <LabeledInput
         :model-value="String(form.baseParameters.baseflowFactor)"
+        :error="errors['baseParameters.baseflowFactor']"
         label="Baseflow Factor"
         type="number"
         wrapper-class="form-field"
@@ -82,6 +89,7 @@ const updateParam = <K extends keyof BasinParameters>(key: K, value: string) => 
     <div class="form-row">
       <LabeledInput
         :model-value="String(form.baseParameters.exposedSurfaceFactor)"
+        :error="errors['baseParameters.exposedSurfaceFactor']"
         label="Exposed Surface Factor"
         type="number"
         wrapper-class="form-field"
@@ -96,6 +104,7 @@ const updateParam = <K extends keyof BasinParameters>(key: K, value: string) => 
       />
       <LabeledInput
         :model-value="String(form.baseParameters.soilHeatFluxDensity)"
+        :error="errors['baseParameters.soilHeatFluxDensity']"
         label="Soil Heat Flux Density"
         type="number"
         wrapper-class="form-field"
@@ -112,6 +121,7 @@ const updateParam = <K extends keyof BasinParameters>(key: K, value: string) => 
     <div class="form-row">
       <LabeledInput
         :model-value="String(form.baseParameters.shortcutConstant)"
+        :error="errors['baseParameters.shortcutConstant']"
         label="Shortcut Constant"
         type="number"
         wrapper-class="form-field"
@@ -125,6 +135,7 @@ const updateParam = <K extends keyof BasinParameters>(key: K, value: string) => 
       />
       <LabeledInput
         :model-value="String(form.baseParameters.correctionFactor)"
+        :error="errors['baseParameters.correctionFactor']"
         label="Correction Factor"
         type="number"
         wrapper-class="form-field"
@@ -141,6 +152,7 @@ const updateParam = <K extends keyof BasinParameters>(key: K, value: string) => 
     <div class="form-row">
       <LabeledInput
         :model-value="String(form.baseParameters.aerodynamicRoughnessMultiplier)"
+        :error="errors['baseParameters.aerodynamicRoughnessMultiplier']"
         label="Aerodynamic Roughness Multiplier"
         type="number"
         wrapper-class="form-field"
@@ -154,6 +166,7 @@ const updateParam = <K extends keyof BasinParameters>(key: K, value: string) => 
       />
       <LabeledInput
         :model-value="String(form.baseParameters.staticBuoyancyConstant)"
+        :error="errors['baseParameters.staticBuoyancyConstant']"
         label="Static Buoyancy Constant"
         type="number"
         wrapper-class="form-field"
@@ -170,6 +183,7 @@ const updateParam = <K extends keyof BasinParameters>(key: K, value: string) => 
     <div class="form-row">
       <LabeledInput
         :model-value="String(form.baseParameters.windSensitivityScalingFactor)"
+        :error="errors['baseParameters.windSensitivityScalingFactor']"
         label="Wind Sensitivity Scaling Factor"
         type="number"
         wrapper-class="form-field"
@@ -183,6 +197,7 @@ const updateParam = <K extends keyof BasinParameters>(key: K, value: string) => 
       />
       <LabeledInput
         :model-value="String(form.baseParameters.angstromRegressionConstant)"
+        :error="errors['baseParameters.angstromRegressionConstant']"
         label="Angstrom Regression Constant"
         type="number"
         wrapper-class="form-field"
@@ -199,6 +214,7 @@ const updateParam = <K extends keyof BasinParameters>(key: K, value: string) => 
     <div class="form-row-justify-left">
       <LabeledInput
         :model-value="String(form.baseParameters.albedo)"
+        :error="errors['baseParameters.albedo']"
         label="Albedo"
         type="number"
         wrapper-class="form-field"

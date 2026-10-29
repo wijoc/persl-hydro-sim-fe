@@ -1,12 +1,14 @@
 export type BasinStatus = 'active' | 'inactive' | 'draft'
 
+/** Used everywhere on the frontend and sent as JSON numbers;
+ * the API converts them to Decimal (rounded to 6 places, ~0.11 m) */
 export interface Coordinate {
   longitude: number
   latitude: number
 }
 
 export interface SoilType {
-  soilType: string
+  name: string
   percentage: number
 }
 
@@ -57,12 +59,12 @@ export interface BasinDetail {
   createdAt: string
   lastUpdatedAt?: string | null
   parameters: BasinParameters
-  landUseDistributions: [SoilType]
+  landUseDistributions: LandUsage[]
   centerCoordinate: {
     centerLatitude: string
     centerLongitude: string
   }
-  polygons: [Coordinate]
+  polygons: Coordinate[]
 }
 
 export interface SoilTypeOption {

@@ -9,6 +9,8 @@ type GeneralFormState = BasinCreateRequest | BasinRequest | Record<string, any>
 
 const props = defineProps<{
   form: GeneralFormState
+  /** Key by field name, from validateBasinForm */
+  errors: Record<string, string>
 }>()
 
 const emit = defineEmits(['update:form'])
@@ -48,6 +50,7 @@ const updateField = (key: string, value: any) => {
         :required="true"
         wrapper-class="form-field"
         input-class="w-full"
+        :error="errors.name"
         :input-attributes="{ id: 'basin-name', placeholder: 'Enter basin name' }"
         @update:model-value="updateField('name', $event)"
       />
@@ -73,6 +76,7 @@ const updateField = (key: string, value: any) => {
         :required="true"
         wrapper-class="form-field"
         input-class="w-full"
+        :error="errors.country"
         :input-attributes="{ id: 'basin-country', placeholder: 'Enter country' }"
         @update:model-value="updateField('country', $event)"
       />
@@ -82,6 +86,7 @@ const updateField = (key: string, value: any) => {
         :required="true"
         wrapper-class="form-field"
         input-class="w-full"
+        :error="errors.region"
         :input-attributes="{ id: 'basin-region', placeholder: 'Enter region' }"
         @update:model-value="updateField('region', $event)"
       />
@@ -108,6 +113,7 @@ const updateField = (key: string, value: any) => {
         :required="true"
         wrapper-class="form-field"
         input-class="w-full"
+        :error="errors.centerLatitude"
         :input-attributes="{ id: 'basin-latitude', placeholder: 'e.g. -6.2088', step: 'any' }"
         @update:model-value="updateField('centerLatitude', $event === '' ? '' : Number($event))"
       />
@@ -118,6 +124,7 @@ const updateField = (key: string, value: any) => {
         :required="true"
         wrapper-class="form-field"
         input-class="w-full"
+        :error="errors.centerLongitude"
         :input-attributes="{ id: 'basin-longitude', placeholder: 'e.g. 106.8456', step: 'any' }"
         @update:model-value="updateField('centerLongitude', $event === '' ? '' : Number($event))"
       />
@@ -132,6 +139,7 @@ const updateField = (key: string, value: any) => {
         :required="true"
         wrapper-class="form-field"
         input-class="w-full"
+        :error="errors.area"
         :input-attributes="{ id: 'basin-area', placeholder: 'Enter area in m²', min: '0' }"
         @update:model-value="updateField('area', $event === '' ? '' : Number($event))"
       />
@@ -142,6 +150,7 @@ const updateField = (key: string, value: any) => {
         :required="true"
         wrapper-class="form-field"
         input-class="w-full"
+        :error="errors.avgElevation"
         :input-attributes="{ id: 'basin-elevation', placeholder: 'Enter avg elevation in m' }"
         @update:model-value="updateField('avgElevation', $event === '' ? '' : Number($event))"
       />
@@ -156,6 +165,7 @@ const updateField = (key: string, value: any) => {
         :required="true"
         wrapper-class="form-field"
         input-class="w-full"
+        :error="errors.slopePercentage"
         :input-attributes="{
           id: 'basin-slope',
           placeholder: 'Enter slope percentage',

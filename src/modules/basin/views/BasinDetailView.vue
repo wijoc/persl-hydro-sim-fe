@@ -67,7 +67,7 @@ const renderChart = () => {
   }
 
   const data = basin.value.landUseDistributions
-  const labels = data.map((d: any) => d.label || d.soilType || 'Unknown')
+  const labels = data.map((d: any) => d.name || 'Unknown')
   const values = data.map((d: any) => d.percentage || 0)
 
   chartInstance = new Chart(chartCanvas.value, {

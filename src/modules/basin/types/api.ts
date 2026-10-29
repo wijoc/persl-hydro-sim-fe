@@ -70,9 +70,20 @@ export interface BasinDetailResponse {
     centerLongitude: number
   }
   parameters: BasinParameters
-  landUsages: [LandUsage]
-  soilTypes: [SoilType]
+  landUsages: LandUsage[]
+  soilTypes: SoilType[]
   polygons: Coordinate[]
+}
+
+/** Request items reference the option by uid; responses return the name to display */
+export interface BasinSoilTypeRequest {
+  uid: string
+  percentage: number
+}
+
+export interface BasinLandUsageRequest {
+  uid: string
+  percentage: number
 }
 
 export interface BasinCreateRequest {
@@ -88,8 +99,8 @@ export interface BasinCreateRequest {
   avgElevation: number
   slopePercentage: number
   polygons: Coordinate[]
-  soilTypes: [SoilTypeOption]
-  landUsages: [LandUsageOption]
+  soilTypes: BasinSoilTypeRequest[]
+  landUsages: BasinLandUsageRequest[]
   baseParameters: BasinParameters
   status?: BasinStatus
 }
