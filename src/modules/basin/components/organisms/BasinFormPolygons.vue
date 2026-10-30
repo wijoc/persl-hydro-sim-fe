@@ -225,10 +225,12 @@ const emptyCoordinate = () => {
  * typed points until a file actually replaces them.
  * */
 type InputMode = 'import' | 'imported' | 'manual'
-const inputMode = ref<InputMode>('import')
+/** Edit page : the form mounts after the basin loads, so existing points open in manual mode */
+const initialMode: InputMode = props.form.polygons.length > 0 ? 'manual' : 'import'
+const inputMode = ref<InputMode>(initialMode)
 
-/** Edit page : points arrive from the API after mount, so open them in manual mode */
-const stopInitialModeWatch = watch(
+/** Points added after mount, also switch to manual mode */
+watch(
   () => props.form.polygons.length,
   (length) => {
     if (length > 0 && inputMode.value === 'import') {

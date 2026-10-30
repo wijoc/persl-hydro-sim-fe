@@ -8,11 +8,13 @@ export interface Coordinate {
 }
 
 export interface SoilType {
+  uid?: string
   name: string
   percentage: number
 }
 
 export interface LandUsage {
+  uid?: string
   name: string
   percentage: number
 }

@@ -4,8 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 
 import {
   fetchBasin,
-  fetchLandUsageOptions,
-  fetchSoilTypeOptions,
   fetchUpdateBasin,
   type BasinCreateRequest,
   type BasinLandUsageRequest,
@@ -34,6 +32,8 @@ const { addToast } = useToast()
 
 const basinId = String(route.params.id || '')
 const isFetching = ref(true)
+/** If loading fails, hide the form so an empty form can't overwrite the basin on save */
+const loadError = ref(false)
 const isLoading = ref(false)
 const formErrors = reactive<Record<string, string>>({})
 
@@ -70,27 +70,23 @@ const form = reactive<BasinCreateRequest>({
   status: 'active',
 })
 
-/** uid select mapper from option response */
-const toSoilTypeRequests = async (soilTypes: SoilType[]): Promise<BasinSoilTypeRequest[]> => {
-  const options = await fetchSoilTypeOptions()
+/** The form selects soil types and land uses by uid, which the detail response includes */
+const toSoilTypeRequests = (soilTypes: SoilType[]): BasinSoilTypeRequest[] => {
   const requests: BasinSoilTypeRequest[] = []
   for (const soilType of soilTypes) {
-    const option = options.find((item) => item.name === soilType.name)
     requests.push({
-      uid: option ? option.uid : '',
+      uid: soilType.uid || '',
       percentage: soilType.percentage,
     })
   }
   return requests
 }
 
-const toLandUsageRequests = async (landUsages: LandUsage[]): Promise<BasinLandUsageRequest[]> => {
-  const options = await fetchLandUsageOptions()
+const toLandUsageRequests = (landUsages: LandUsage[]): BasinLandUsageRequest[] => {
   const requests: BasinLandUsageRequest[] = []
   for (const landUsage of landUsages) {
-    const option = options.find((item) => item.name === landUsage.name)
     requests.push({
-      uid: option ? option.uid : '',
+      uid: landUsage.uid || '',
       percentage: landUsage.percentage,
     })
   }
@@ -101,6 +97,7 @@ const loadBasin = async () => {
   if (!basinId) return
   try {
     isFetching.value = true
+    loadError.value = false
     const data = await fetchBasin(basinId)
 
     if (data) {
@@ -116,8 +113,8 @@ const loadBasin = async () => {
       form.avgElevation = data.avgElevation || 0
       form.slopePercentage = data.slopePercentage || 0
       form.polygons = data.polygons || []
-      form.soilTypes = await toSoilTypeRequests(data.soilTypes || [])
-      form.landUsages = await toLandUsageRequests(data.landUsages || [])
+      form.soilTypes = toSoilTypeRequests(data.soilTypes || [])
+      form.landUsages = toLandUsageRequests(data.landUsages || [])
       if (data.parameters) {
         Object.assign(form.baseParameters, data.parameters)
       }
@@ -125,6 +122,8 @@ const loadBasin = async () => {
     }
   } catch (error) {
     console.error('Failed to load basin data:', error)
+    loadError.value = true
+    addToast('Failed to load basin details. Please try again.', 'danger', 5000)
   } finally {
     isFetching.value = false
   }
@@ -199,6 +198,14 @@ const handleSubmit = async () => {
     </PageHeader>
 
     <div v-if="isFetching" class="p-8 text-center text-gray-500">Loading basin details...</div>
+
+    <div v-else-if="loadError" class="flex flex-col items-center gap-3 p-8 text-center">
+      <p class="text-destructive">Could not load this basin, so it can't be edited right now.</p>
+      <div class="flex gap-2">
+        <BaseButton label="Back to Basins" color="muted" :as-link="true" :to="'/basins'" />
+        <BaseButton label="Try Again" color="primary" @click="loadBasin" />
+      </div>
+    </div>
 
     <!-- Basin Edit Form -->
     <form v-else @submit.prevent="handleSubmit" class="basin-form">
