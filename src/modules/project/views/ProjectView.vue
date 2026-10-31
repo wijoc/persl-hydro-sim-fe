@@ -15,6 +15,7 @@ import DataTable from '@/core/components/organisms/DataTable.vue'
 import {
   PROJECT_STATUS_OPTIONS,
   PROJECT_TABLE_HEADERS,
+  getProjectStatusVariant,
   type TableHeader,
 } from '@/modules/project/types/constants'
 import {
@@ -194,21 +195,6 @@ onMounted(() => {
   loadSummary()
 })
 
-const getStatusVariant = (status: string) => {
-  const statusMap: Record<
-    string,
-    'success' | 'warning' | 'danger' | 'info' | 'primary' | 'secondary' | 'accent'
-  > = {
-    active: 'success',
-    ready: 'success',
-    completed: 'success',
-    draft: 'warning',
-    waiting_dataset: 'warning',
-    running: 'info',
-    failed: 'danger',
-  }
-  return statusMap[status] || 'secondary'
-}
 
 const getMethodLabel = (method: Methods | string): string => {
   return METHOD_LABELS[method as Methods] || method
@@ -308,7 +294,7 @@ const getMethodList = (row: ProjectOverview): (Methods | string)[] => {
         @page-change="handlePageChange"
       >
         <template #cell-status="{ row }">
-          <BaseBadge :variant="getStatusVariant(row.status)" :text="row.status" />
+          <BaseBadge :variant="getProjectStatusVariant(row.status)" :text="row.status" />
         </template>
 
         <template #cell-parent="{ row }">

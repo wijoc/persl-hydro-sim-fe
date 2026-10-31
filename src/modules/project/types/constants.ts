@@ -1,4 +1,4 @@
-import type { TableHeader } from '@/core/types/type_common'
+import type { TableHeader, variant } from '@/core/types/type_common'
 import type { SelectOption } from '@/core/types/api_common'
 import type { Methods } from '@/core/types/constant'
 import type { RegressionMetricKey } from './api'
@@ -173,6 +173,8 @@ export interface ProjectParameterField {
   unit: string
   /** Extra explanation shown under the input */
   hint?: string
+  /** What the parameter means, shown as a tooltip on read-only views */
+  description?: string
 }
 
 /** Parameter sections, same as Create Project step 4 (calibration form, simulation parameters).
@@ -197,6 +199,8 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     min: 0,
     max: 1,
     unit: '',
+    description:
+      'Share of the water surplus that infiltrates into the soil instead of running off.',
   },
   {
     key: 'runoffCoefficient',
@@ -206,6 +210,7 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     min: 0,
     max: 1,
     unit: '',
+    description: 'Share of rainfall that becomes direct surface runoff.',
   },
   {
     key: 'soilMoistureCapacity',
@@ -216,6 +221,7 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     minExclusive: true,
     decimals: 2,
     unit: 'mm',
+    description: 'Maximum amount of water the soil can hold; any excess becomes water surplus.',
   },
   {
     key: 'baseflowFactor',
@@ -225,6 +231,7 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     min: 0,
     max: 1,
     unit: '',
+    description: 'How quickly groundwater storage drains into the river as baseflow.',
   },
   {
     key: 'exposedSurfaceFactor',
@@ -234,6 +241,8 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     min: 0,
     max: 1,
     unit: '',
+    description:
+      'Share of the basin surface not covered by vegetation, used to limit evapotranspiration.',
   },
   {
     key: 'soilHeatFluxDensity',
@@ -241,6 +250,8 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     group: 'catchment',
     placeholder: 'e.g. 0.1',
     unit: '',
+    description:
+      'Heat flowing into the soil (G) in the evapotranspiration equation; usually close to 0 for daily steps.',
   },
   {
     key: 'shortcutConstant',
@@ -249,6 +260,7 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     placeholder: 'e.g. 1.0',
     min: 0,
     unit: '',
+    description: 'Empirical constant used in the evapotranspiration calculation.',
   },
   {
     key: 'correctionFactor',
@@ -257,6 +269,8 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     placeholder: 'e.g. 1.0',
     min: 0,
     unit: '',
+    description:
+      'Adjustment applied to the calculated evapotranspiration for local weather conditions.',
   },
   {
     key: 'aerodynamicRoughnessMultiplier',
@@ -265,6 +279,7 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     placeholder: 'e.g. 1.0',
     min: 0,
     unit: '',
+    description: 'Scales the aerodynamic (wind) term of the evapotranspiration equation.',
   },
   {
     key: 'staticBuoyancyConstant',
@@ -273,6 +288,7 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     placeholder: 'e.g. 1.0',
     min: 0,
     unit: '',
+    description: 'Empirical constant for atmospheric stability in the aerodynamic term.',
   },
   {
     key: 'windSensitivityScalingFactor',
@@ -281,6 +297,7 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     placeholder: 'e.g. 1.0',
     min: 0,
     unit: '',
+    description: 'Scales how strongly wind speed affects evapotranspiration.',
   },
   {
     key: 'angstromRegressionConstant',
@@ -290,6 +307,8 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     min: 0,
     max: 1,
     unit: '',
+    description:
+      'Angstrom coefficient relating sunshine duration to the solar radiation reaching the surface.',
   },
   {
     key: 'albedo',
@@ -299,6 +318,7 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     min: 0,
     max: 1,
     unit: '',
+    description: 'Fraction of solar radiation reflected by the surface (about 0.23 for grass).',
   },
   {
     key: 'initialSoilMoisture',
@@ -317,6 +337,20 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     unit: '',
   },
 ]
+
+/** Badge colour for a project status */
+export const getProjectStatusVariant = (status: string): variant => {
+  const statusMap: Record<string, variant> = {
+    active: 'success',
+    ready: 'success',
+    completed: 'success',
+    draft: 'warning',
+    waiting_dataset: 'warning',
+    running: 'info',
+    failed: 'danger',
+  }
+  return statusMap[status] || 'secondary'
+}
 
 /** All project parameters can be overridden in a calibration run */
 export type CalibrationParameters = ProjectParameters

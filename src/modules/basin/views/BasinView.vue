@@ -20,7 +20,11 @@ import {
   type BasinOverviewRequest,
   type BasinSummaryResponse,
 } from '@/modules/basin/types/api'
-import { BASIN_STATUS_OPTIONS, type BasinViewProps } from '@/modules/basin/types/constants'
+import {
+  BASIN_STATUS_OPTIONS,
+  getBasinStatusVariant,
+  type BasinViewProps,
+} from '@/modules/basin/types/constants'
 
 import type { BasinStatus, BasinOverview } from '@/modules/basin/types/basin'
 import type { SelectOption } from '@/core/types/api_common'
@@ -291,13 +295,7 @@ onMounted(() => {
 
         <template #cell-status="{ row }">
           <BaseBadge
-            :variant="
-              row.status === 'active'
-                ? 'primary'
-                : row.status === 'inactive'
-                  ? 'danger'
-                  : 'secondary'
-            "
+            :variant="getBasinStatusVariant(row.status)"
             :text="row.status"
           />
         </template>

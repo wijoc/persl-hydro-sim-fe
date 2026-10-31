@@ -62,6 +62,7 @@ export interface BasinDetail {
   lastUpdatedAt?: string | null
   parameters: BasinParameters
   landUseDistributions: LandUsage[]
+  soilTypeDistributions: SoilType[]
   centerCoordinate: {
     centerLatitude: string
     centerLongitude: string

@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import BaseCheckbox from '@/core/components/atoms/BaseCheckbox.vue'
+
 import { useBasinStore, type BasinOptionItem } from '@/modules/basin/stores/BasinStore'
 import type { BasinDetail } from '@/modules/basin/types/basin'
 import { fetchBasin } from '@/modules/basin/types/api'
 import { mapToBasinDetail } from '@/modules/basin/types/mapper'
+import BasinGisMap from '@/modules/basin/components/organisms/BasinGisMap.vue'
+
 import { fetchProjects } from '@/modules/project/types/api'
 import type { ProjectOverview } from '@/modules/project/types/project'
-import BasinGisMap from '@/modules/basin/components/organisms/BasinGisMap.vue'
 
 interface Props {
   title?: string
@@ -32,6 +36,7 @@ withDefaults(defineProps<Props>(), {
   description: 'Spatial analysis and map visualization',
 })
 
+const route = useRoute()
 const basinStore = useBasinStore()
 const basinOptions = computed<BasinOptionItem[]>(() => basinStore.options)
 
@@ -83,6 +88,11 @@ const loadBasinOptions = async () => {
 }
 
 onMounted(() => {
+  /** Get id from query params /maps?basin=<uid> */
+  const basinFromQuery = route.query.basin
+  if (typeof basinFromQuery === 'string' && basinFromQuery) {
+    selectBasin(basinFromQuery)
+  }
   loadBasinOptions()
 })
 
@@ -93,9 +103,8 @@ const formatBasinSubtext = (basinItem: BasinOptionItem): string => {
   let areaText = ''
   if (basinItem.area !== undefined && basinItem.area !== null && basinItem.area !== '') {
     const numArea = Number(basinItem.area)
-    areaText = !isNaN(numArea) && numArea > 0
-      ? `${numArea.toLocaleString()} m²`
-      : `${basinItem.area} m²`
+    areaText =
+      !isNaN(numArea) && numArea > 0 ? `${numArea.toLocaleString()} m²` : `${basinItem.area} m²`
   }
 
   if (location && areaText) {
@@ -165,9 +174,7 @@ const basinInfoList = computed<BasinInfoItem[]>(() => {
     ]
   }
 
-  const formattedArea = basin.value.area
-    ? `${Number(basin.value.area).toLocaleString()} m²`
-    : '-'
+  const formattedArea = basin.value.area ? `${Number(basin.value.area).toLocaleString()} m²` : '-'
   const formattedRiverLength = basin.value.riverLength
     ? `${Number(basin.value.riverLength).toLocaleString()} km`
     : '-'
@@ -213,7 +220,9 @@ const activeLayers = ref<Record<string, boolean>>({
             <div class="flex items-center justify-between gap-1">
               <span
                 class="text-sm font-medium truncate"
-                :class="selectedBasin === basinItem.value ? 'text-primary font-semibold' : 'text-gray-900'"
+                :class="
+                  selectedBasin === basinItem.value ? 'text-primary font-semibold' : 'text-gray-900'
+                "
               >
                 {{ basinItem.label }}
               </span>
@@ -269,7 +278,9 @@ const activeLayers = ref<Record<string, boolean>>({
         <div class="flex flex-col gap-3">
           <div class="flex items-center justify-between">
             <h4>Basin Information</h4>
-            <span v-if="isLoadingBasinDetail" class="text-xs text-primary animate-pulse font-normal">Loading...</span>
+            <span v-if="isLoadingBasinDetail" class="text-xs text-primary animate-pulse font-normal"
+              >Loading...</span
+            >
           </div>
           <div class="flex flex-col gap-2">
             <div
@@ -316,7 +327,12 @@ const activeLayers = ref<Record<string, boolean>>({
             @click="closeBasinModal"
           >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
@@ -330,7 +346,9 @@ const activeLayers = ref<Record<string, boolean>>({
               placeholder="Search by name, country, or region..."
               class="w-full pl-9 pr-4 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-gray-400"
             />
-            <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
+            <div
+              class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400"
+            >
               <BaseIcon name="search" :width="16" :height="16" />
             </div>
           </div>
@@ -371,12 +389,7 @@ const activeLayers = ref<Record<string, boolean>>({
               >
                 Selected
               </span>
-              <span
-                v-else
-                class="text-xs text-gray-400 font-medium"
-              >
-                Select
-              </span>
+              <span v-else class="text-xs text-gray-400 font-medium"> Select </span>
             </div>
           </div>
 

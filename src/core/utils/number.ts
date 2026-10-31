@@ -31,3 +31,16 @@ export const peakOf = (values: (number | null)[]): number | null => {
   const present = presentValues(values)
   return present.length ? Math.max(...present) : null
 }
+
+/** Thousand separators and at most `maxDecimals` decimals ("12,500.5"),
+ * return "—" for a missing value
+ *
+ * Utils for formatting numbers in polygons and coordinates dataa */
+export const formatLocaleNumber = (value: number | null, maxDecimals = 2): string =>
+  value === null ? '—' : value.toLocaleString('en-US', { maximumFractionDigits: maxDecimals })
+
+/** Latitude/longitude with the 6 decimals from the API response (~0.11 m):
+ * -7 to "-7.000000"
+ * return "—" when missing */
+export const formatCoordinate = (value?: number | string | null): string =>
+  formatNumber(toNumber(value), 6)

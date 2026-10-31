@@ -45,7 +45,8 @@ export const mapToBasinDetail = (data: BasinDetailResponse): BasinDetail => {
       angstromRegressionConstant: data.parameters?.angstromRegressionConstant || 0,
       albedo: data.parameters?.albedo || 0,
     },
-    landUseDistributions: data.landUsages as any,
+    landUseDistributions: data.landUsages || [],
+    soilTypeDistributions: data.soilTypes || [],
     centerCoordinate: {
       centerLatitude: data.centerCoordinate?.centerLatitude?.toString() || '-',
       centerLongitude: data.centerCoordinate?.centerLongitude?.toString() || '-',
