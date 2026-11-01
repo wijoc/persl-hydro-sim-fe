@@ -22,6 +22,8 @@ interface Props {
   totalItems?: number
   /** Shows a loading row instead of the data */
   loading?: boolean
+  /** Used with the `row-detail` slot : return true to show the detail row under that row */
+  isRowExpanded?: (row: any, index: number) => boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -70,24 +72,28 @@ const handlePageChange = (page: number) => {
         <tr v-if="loading">
           <td :colspan="headers.length" class="text-center p-4 text-gray-500">Loading...</td>
         </tr>
-        <tr
-          v-else
-          v-for="(row, rowIndex) in data"
-          :key="rowIndex"
-          class="hover:bg-gray-50 transition-colors"
-        >
-          <td
-            class="border-r border-b border-gray-200 last:border-r-0 p-2"
-            :class="header.class"
-            v-for="(header, colIndex) in headers"
-            :key="colIndex"
-          >
-            <!-- Scoped slot for custom cell rendering, falls back to raw data -->
-            <slot :name="'cell-' + header.key" :row="row" :index="rowIndex">
-              {{ row[header.key] }}
-            </slot>
-          </td>
-        </tr>
+        <template v-else v-for="(row, rowIndex) in data" :key="rowIndex">
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td
+              class="border-r border-b border-gray-200 last:border-r-0 p-2"
+              :class="header.class"
+              v-for="(header, colIndex) in headers"
+              :key="colIndex"
+            >
+              <!-- Scoped slot for custom cell rendering, falls back to raw data -->
+              <slot :name="'cell-' + header.key" :row="row" :index="rowIndex">
+                {{ row[header.key] }}
+              </slot>
+            </td>
+          </tr>
+
+          <!-- Optional : full-width detail row under a row, shown while isRowExpanded returns true -->
+          <tr v-if="$slots['row-detail'] && isRowExpanded?.(row, rowIndex)">
+            <td :colspan="headers.length" class="border-b border-gray-200 bg-gray-50 p-0">
+              <slot name="row-detail" :row="row" :index="rowIndex" />
+            </td>
+          </tr>
+        </template>
         <tr v-if="!loading && data.length === 0">
           <td :colspan="headers.length" class="text-center p-4 text-gray-500">No data available</td>
         </tr>

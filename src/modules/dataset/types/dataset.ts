@@ -20,17 +20,32 @@ export interface MetricStats {
   avg: number | null
 }
 
+/** One tile in the expanded climate panel */
+export interface ClimateItem {
+  label: string
+  unit: string
+  value: string
+  /** "min – max" when the file gave both, otherwise empty */
+  range: string
+}
+
 export interface DatasetTimeSeries {
-  uid: string
+  uid?: string
   date: string
   rainfallInMm: number | null
   evapotranspirationInMm: number | null
+
+  /** Climate data is only stored for Penman datasets; null for Manual */
+  temperature: MetricStats | null
   humidity: MetricStats | null
-  windspeed: MetricStats | null
+  windSpeed: MetricStats | null
   pressure: MetricStats | null
-  solarRadiation: MetricStats | null
-  sunlightFraction: MetricStats | null
-  sunshineHours: MetricStats | null
+
+  /** Radiation : one of these three is filled, as given in the uploaded file */
+  solarRadiation: number | null
+  sunlightFraction: number | null
+  sunShineHours: number | null
+
   observedDischargeQ: number | null
   status: string
 }

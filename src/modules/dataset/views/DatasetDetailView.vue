@@ -2,10 +2,22 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 
+import type { SelectOption } from '@/core/types/api_common'
+import { ET_SOURCE } from '@/core/types/constant'
+
+import BaseButton from '@/core/components/atoms/BaseButton.vue'
+import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
+import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
+import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
+
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 
-import type { SelectOption } from '@/core/types/api_common'
-import type { DatasetDetail } from '@/modules/dataset/types/dataset'
+import type {
+  ClimateItem,
+  DatasetDetail,
+  DatasetTimeSeries,
+  MetricStats,
+} from '@/modules/dataset/types/dataset'
 import {
   getStatusVariant,
   getEtSourceVariant,
@@ -13,13 +25,6 @@ import {
 } from '@/modules/dataset/types/constants'
 import { fetchDataset } from '@/modules/dataset/types/api'
 import { mapToDatasetDetail } from '@/modules/dataset/types/mapper'
-
-import BaseButton from '@/core/components/atoms/BaseButton.vue'
-import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
-
-import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
-import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
-
 import DatasetDetailRaw from '@/modules/dataset/components/organisms/DatasetDetailRaw.vue'
 import DatasetDetailNormalized from '@/modules/dataset/components/organisms/DatasetDetailNormalized.vue'
 
@@ -95,15 +100,68 @@ const loadBasinOptions = async () => {
   }
 }
 
+/** Manual datasets carry ET directly; Penman datasets carry the climate data ET is calculated from */
+const isPenmanDataset = computed(() => {
+  return dataset.value?.etSource !== undefined && dataset.value.etSource !== ET_SOURCE.MANUAL
+})
+
 const tableHeaders = [
   { text: 'Date', key: 'date' },
-  { text: 'Rainfall', key: 'rainfall' },
-  { text: 'ET', key: 'et' },
-  { text: 'Temperature', key: 'temperature' },
-  { text: 'Observed Discharge', key: 'observedDischarge' },
+  { text: 'Rainfall (mm)', key: 'rainfall' },
+  { text: 'ET (mm)', key: 'et' },
+  { text: 'Observed Discharge (m³/s)', key: 'observedDischarge' },
   { text: 'Status', key: 'status' },
   { text: 'Action', key: 'action' },
 ]
+
+const isEmpty = (value: unknown): boolean => {
+  return value === null || value === undefined || value === ''
+}
+
+/** Main value of a min / max / avg column : the average, or the middle of min and max */
+const metricValue = (metric: MetricStats | null): string => {
+  if (!metric) {
+    return '-'
+  }
+  if (!isEmpty(metric.avg)) {
+    return String(metric.avg)
+  }
+  if (!isEmpty(metric.min) && !isEmpty(metric.max)) {
+    return ((Number(metric.min) + Number(metric.max)) / 2).toFixed(2)
+  }
+  return '-'
+}
+
+/** Small line under the value, only when the file gave min and max */
+const metricRange = (metric: MetricStats | null): string => {
+  if (!metric || isEmpty(metric.min) || isEmpty(metric.max)) {
+    return ''
+  }
+  return `${metric.min} – ${metric.max}`
+}
+
+/** A single value column (no min / max), e.g. solar radiation */
+const singleItem = (label: string, unit: string, value: number | null): ClimateItem => {
+  return { label, unit, value: isEmpty(value) ? '-' : String(value), range: '' }
+}
+
+const metricItem = (label: string, unit: string, metric: MetricStats | null): ClimateItem => {
+  return { label, unit, value: metricValue(metric), range: metricRange(metric) }
+}
+
+/** Climate data of a row, for any ET source. Always the same tiles in the same order,
+ * so rows are easy to compare; values that were not provided show "-" */
+const climateItems = (item: DatasetTimeSeries): ClimateItem[] => {
+  return [
+    metricItem('Temperature', '°C', item.temperature),
+    metricItem('Humidity', '%', item.humidity),
+    metricItem('Wind Speed', 'm/s', item.windSpeed),
+    metricItem('Pressure', 'kPa', item.pressure),
+    singleItem('Solar Radiation', 'MJ/m²', item.solarRadiation),
+    singleItem('Sunlight Fraction', '%', item.sunlightFraction),
+    singleItem('Sunshine Hours', 'h', item.sunShineHours),
+  ]
+}
 
 const timeseriesTableData = computed(() => {
   if (!dataset.value?.timeseries?.length) {
@@ -114,10 +172,12 @@ const timeseriesTableData = computed(() => {
     uid: item.uid,
     date: item.date,
     rainfall: item.rainfallInMm ?? '-',
-    et: item.evapotranspirationInMm ?? '-',
-    temperature: '-',
+    /** Penman datasets have no raw ET; it is calculated during normalization */
+    et: isPenmanDataset.value ? 'Calculated' : (item.evapotranspirationInMm ?? '-'),
+    isEtCalculated: isPenmanDataset.value,
     observedDischarge: item.observedDischargeQ ?? '-',
     status: item.status,
+    climate: climateItems(item),
     rainfallInMm: item.rainfallInMm,
     evapotranspirationInMm: item.evapotranspirationInMm,
     observedDischargeQ: item.observedDischargeQ,

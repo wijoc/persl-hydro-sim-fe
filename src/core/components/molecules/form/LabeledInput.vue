@@ -3,8 +3,10 @@ import { computed } from 'vue'
 import BaseInput from '@/core/components/atoms/BaseInput.vue'
 
 interface Props {
-  modelValue: string | number
-  type?: 'text' | 'password' | 'email' | 'number' | 'search' | 'tel' | 'url' | 'month' | 'year'
+  /** null shows an empty input,
+   * example : an optional number that is not filled in */
+  modelValue: string | number | null
+  type?: 'text' | 'password' | 'email' | 'number' | 'search' | 'tel' | 'url' | 'date' | 'month' | 'year'
   attributes?: object
   size?: 'sm' | 'md' | 'lg' | 'fit'
   inputClass?: string
@@ -67,7 +69,7 @@ const handleInput = (value: string) => {
       <span :class="labelClasses"> : </span>
     </template>
     <BaseInput
-      :model-value="String(modelValue)"
+      :model-value="modelValue === null ? '' : String(modelValue)"
       :type="type"
       :class-name="inputClasses"
       v-bind="inputAttributes"

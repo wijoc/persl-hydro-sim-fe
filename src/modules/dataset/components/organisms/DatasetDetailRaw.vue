@@ -28,6 +28,24 @@ const localDateRange = computed({
   set: (val) => emit('update:dateRange', val),
 })
 
+/** Rows can be expanded to show their climate data; keyed by date */
+const expandedDates = ref<Set<string>>(new Set())
+
+const isRowExpanded = (row: any): boolean => {
+  return expandedDates.value.has(row.date)
+}
+
+const toggleRow = (row: any) => {
+  /** Replace the Set so Vue notices the change */
+  const next = new Set(expandedDates.value)
+  if (next.has(row.date)) {
+    next.delete(row.date)
+  } else {
+    next.add(row.date)
+  }
+  expandedDates.value = next
+}
+
 const getStatusVariant = (status: string) => {
   const statusMap: Record<
     string,
@@ -145,9 +163,8 @@ const monthlyStats = computed(() => {
 
 const getStatusCount = (statusValue: string) => {
   if (!statusValue) return monthlyTableData.value.length
-  return monthlyTableData.value.filter(
-    (d) => d.status?.toLowerCase() === statusValue.toLowerCase(),
-  ).length
+  return monthlyTableData.value.filter((d) => d.status?.toLowerCase() === statusValue.toLowerCase())
+    .length
 }
 
 const getActiveFilterClass = (status: string) => {
@@ -167,7 +184,9 @@ const getInactiveFilterClass = (status: string) => {
     invalid: 'bg-rose-50/70 text-rose-800 border-rose-200/70 hover:bg-rose-100/80',
     pending: 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/70',
   }
-  return map[status.toLowerCase()] || 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200/70'
+  return (
+    map[status.toLowerCase()] || 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200/70'
+  )
 }
 
 const getStatusDotClass = (status: string, isActive: boolean) => {
@@ -189,7 +208,7 @@ const getStatusDotClass = (status: string, isActive: boolean) => {
         <!-- Sub-Section Title -->
         <SectionHeader
           title="Raw Time-Series Data"
-          description="Daily observed rainfall, evapotranspiration, temperature, and discharge measurements"
+          description="Daily rainfall, evapotranspiration, climate, and discharge measurements"
           icon="database"
           badge-text="Raw Data"
           variant="primary"
@@ -327,14 +346,35 @@ const getStatusDotClass = (status: string, isActive: boolean) => {
             :headers="tableHeaders"
             :data="filteredTableData"
             :show-pagination="false"
+            :is-row-expanded="isRowExpanded"
             :class="availableMonths.length > 0 ? 'rounded-t-none rounded-b-none' : ''"
           >
+            <template #cell-et="{ row }">
+              <span v-if="row.isEtCalculated" class="text-sm italic text-gray-500">{{
+                row.et
+              }}</span>
+              <span v-else>{{ row.et }}</span>
+            </template>
+
             <template #cell-status="{ row }">
               <BaseBadge :variant="getStatusVariant(row.status)" :text="row.status" />
             </template>
 
             <template #cell-action="{ row }">
               <div class="flex gap-1 items-center">
+                <!-- Filled while open, outlined while closed; same round style as Edit / Delete -->
+                <BaseButton
+                  :color="isRowExpanded(row) ? 'primary' : 'outline-primary'"
+                  icon="cloud-rain-alt"
+                  :icon-size="{ width: 17, height: 20 }"
+                  class-name="rounded-full px-1.5 py-1 h-fit"
+                  :title="isRowExpanded(row) ? 'Hide climate data' : 'Show climate data'"
+                  :attributes="{
+                    'aria-expanded': isRowExpanded(row),
+                    'aria-label': isRowExpanded(row) ? 'Hide climate data' : 'Show climate data',
+                  }"
+                  @click="toggleRow(row)"
+                />
                 <BaseButton
                   color="outline-warning"
                   icon="pencil"
@@ -349,6 +389,36 @@ const getStatusDotClass = (status: string, isActive: boolean) => {
                   class-name="rounded-full px-1.5 py-1 h-fit"
                   title="Delete"
                 />
+              </div>
+            </template>
+
+            <!-- Expanded : the climate data ET is calculated from -->
+            <template #row-detail="{ row }">
+              <div class="grid grid-cols-2 gap-3 p-3 sm:grid-cols-4 xl:grid-cols-7">
+                <div
+                  v-for="item in row.climate"
+                  :key="item.label"
+                  class="rounded-lg border px-3 py-2"
+                  :class="
+                    item.value === '-'
+                      ? 'border-dashed border-gray-200 bg-gray-50'
+                      : 'border-gray-200 bg-white'
+                  "
+                >
+                  <div class="text-xs text-gray-500">{{ item.label }}</div>
+                  <div
+                    class="font-semibold"
+                    :class="item.value === '-' ? 'text-gray-400' : 'text-gray-900'"
+                  >
+                    {{ item.value }}
+                    <span v-if="item.value !== '-'" class="text-xs font-normal text-gray-500">
+                      {{ item.unit }}
+                    </span>
+                  </div>
+                  <div v-if="item.range" class="text-xs text-gray-500">
+                    Min – max: {{ item.range }}
+                  </div>
+                </div>
               </div>
             </template>
           </DataTable>

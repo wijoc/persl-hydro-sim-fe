@@ -46,6 +46,7 @@ export const DATASET_ENDPOINTS = {
   UPDATE: (id: string | number) => `${API_VERSION}/datasets/${id}`,
   DELETE: (id: string | number) => `${API_VERSION}/datasets/${id}`,
   SUMMARY: `${API_VERSION}/datasets/summary`,
+  INPUT_ROW: (id: string | number) => `${API_VERSION}/datasets/${id}/input-row`,
 }
 
 export const SIMULATION_ENDPOINTS = {

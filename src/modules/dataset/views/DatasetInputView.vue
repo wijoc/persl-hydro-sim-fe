@@ -1,83 +1,132 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { isAxiosError } from 'axios'
+
+import { useToast } from '@/core/composables/useToast'
+import { ET_SOURCE } from '@/core/types/constant'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
-import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 
-// Mock Dataset Context (In a real app, this would be fetched from an API/Store)
-const dataset = ref({
-  id: 'dataset-uuid-1',
-  name: 'Citarum 1990-2020',
-  startDate: '1990-01-01',
-  endDate: '2020-12-31',
-  inputResolution: 'daily', // 'daily', 'biweekly', 'monthly'
-  etSource: 'penman_mod', // 'manual', 'penman_mod'
+import type { DatasetDetail } from '@/modules/dataset/types/dataset'
+import type { DatasetTimeseriesInputRequest, PenmanMetricInput } from '@/modules/dataset/types/api'
+import { fetchDataset, fetchInputDatasetRow } from '@/modules/dataset/types/api'
+import { mapToDatasetDetail } from '@/modules/dataset/types/mapper'
+
+const route = useRoute()
+const router = useRouter()
+const { addToast } = useToast()
+
+const datasetId = route.params.id as string
+const datasetDetailUrl = `/datasets/${datasetId}`
+
+/** The dataset decides which fields are required (resolution) and which ET block is shown */
+const datasetDetail = ref<DatasetDetail | null>(null)
+const isLoadingDataset = ref(true)
+const loadError = ref('')
+
+onMounted(async () => {
+  try {
+    const data = await fetchDataset(datasetId)
+    datasetDetail.value = mapToDatasetDetail(data)
+  } catch (error) {
+    console.error('Failed to load dataset:', error)
+    loadError.value = 'Failed to load the dataset. Please go back and try again.'
+  } finally {
+    isLoadingDataset.value = false
+  }
 })
 
-// Options for testing the view
-const resolutionOptions = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'biweekly', label: 'Biweekly' },
-  { value: 'monthly', label: 'Monthly' },
-]
+/** Shape the template uses; filled from the loaded dataset */
+const dataset = computed(() => {
+  return {
+    name: datasetDetail.value?.name ?? '',
+    startDate: datasetDetail.value?.dateRange?.start ?? '',
+    endDate: datasetDetail.value?.dateRange?.end ?? '',
+    inputResolution: datasetDetail.value?.resolution ?? 'daily',
+    etSource: datasetDetail.value?.etSource ?? ET_SOURCE.MANUAL,
+  }
+})
 
-const etSourceOptions = [
-  { value: 'manual', label: 'Manual' },
-  { value: 'penman_mod', label: 'Penman Mod' },
-]
+const ET_SOURCE_LABELS: Record<string, string> = {
+  [ET_SOURCE.MANUAL]: 'Manual',
+  [ET_SOURCE.PENMAN_MOD]: 'Penman Mod',
+  [ET_SOURCE.PENMAN_MONTITH]: 'Penman Montith',
+}
+const etSourceLabel = computed(
+  () => ET_SOURCE_LABELS[dataset.value.etSource] ?? dataset.value.etSource,
+)
+
+const emptyMetric = (): PenmanMetricInput => {
+  return { mode: 'avg', avg: null, min: null, max: null }
+}
 
 const formData = ref({
   date: '',
   periodIndex: 1,
   rainyDays: 0,
-  rainfallInMm: 0,
+  rainfallInMm: null as number | null,
   observedDischarge: null as number | null,
 
-  // Manual ET
+  /** Manual ET */
   evapotranspirationInMm: null as number | null,
 
-  // Penman Mod
+  /** Penman methods */
   penman: {
-    temperature: {
-      mode: 'avg',
-      avg: null as number | null,
-      min: null as number | null,
-      max: null as number | null,
-    },
-    humidity: {
-      mode: 'avg',
-      avg: null as number | null,
-      min: null as number | null,
-      max: null as number | null,
-    },
-    windSpeed: {
-      mode: 'avg',
-      avg: null as number | null,
-      min: null as number | null,
-      max: null as number | null,
-    },
-    pressure: {
-      mode: 'avg',
-      avg: null as number | null,
-      min: null as number | null,
-      max: null as number | null,
-    },
-    solarRadiation: {
-      mode: 'avg',
-      avg: null as number | null,
-      min: null as number | null,
-      max: null as number | null,
-    },
+    temperature: emptyMetric(),
+    humidity: emptyMetric(),
+    windSpeed: emptyMetric(),
+    pressure: emptyMetric(),
+    solarRadiation: emptyMetric(),
+    sunlightFraction: emptyMetric(),
+    sunshineHours: emptyMetric(),
   },
+  windSpeedHeight: null as number | null,
 })
+
+/** The min / max / avg fields of a Penman row, shown in this order */
+type PenmanMetricKey =
+  | 'temperature'
+  | 'humidity'
+  | 'windSpeed'
+  | 'pressure'
+  | 'solarRadiation'
+  | 'sunlightFraction'
+  | 'sunshineHours'
+
+interface PenmanField {
+  key: PenmanMetricKey
+  label: string
+  unit: string
+  /** Smallest allowed value, when negative values make no sense */
+  min?: string
+}
+
+/** Always required for Penman */
+const PENMAN_REQUIRED_FIELDS: PenmanField[] = [
+  { key: 'temperature', label: 'Temperature', unit: '°C' },
+  { key: 'humidity', label: 'Humidity', unit: '%', min: '0' },
+  { key: 'windSpeed', label: 'Wind Speed', unit: 'm/s', min: '0' },
+  { key: 'pressure', label: 'Pressure', unit: 'kPa', min: '0' },
+]
+
+/** Radiation source : at least one of these is required */
+const PENMAN_RADIATION_FIELDS: PenmanField[] = [
+  { key: 'solarRadiation', label: 'Solar Radiation', unit: 'MJ/m²/day', min: '0' },
+  { key: 'sunlightFraction', label: 'Sunlight Fraction', unit: '%', min: '0' },
+  { key: 'sunshineHours', label: 'Sunshine Hours', unit: 'h', min: '0' },
+]
 
 const isDaily = computed(() => dataset.value.inputResolution === 'daily')
 const isBiweekly = computed(() => dataset.value.inputResolution === 'biweekly')
 const isMonthly = computed(() => dataset.value.inputResolution === 'monthly')
-const isManualET = computed(() => dataset.value.etSource === 'manual')
+const isManualET = computed(() => dataset.value.etSource === ET_SOURCE.MANUAL)
+
+/** Daily / biweekly rows need rainfall, and Penman always needs it */
+const isRainfallRequired = computed(() => !isMonthly.value || !isManualET.value)
 
 const periodIndexOptions = [
   { value: 1, label: 'First Half (1-15)' },
@@ -92,7 +141,7 @@ const maxRainyDays = computed(() => {
   return 31
 })
 
-// Auto-calculate logic
+// Daily rows : a day with rainfall counts as a rainy day
 watch(
   () => formData.value.rainfallInMm,
   (newVal) => {
@@ -102,46 +151,177 @@ watch(
   },
 )
 
-watch(
-  () => dataset.value.inputResolution,
-  (newRes) => {
-    if (newRes !== 'biweekly') {
-      formData.value.periodIndex = 1
-    }
-    // Reset rainy days if changing resolution
-    formData.value.rainyDays = 0
-  },
-)
-
 const modeOptions = [
   { value: 'avg', label: 'Average' },
-  { value: 'minmax', label: 'Min & Max' },
+  { value: 'min_max', label: 'Min & Max' },
 ]
 
-const submitForm = () => {
-  // Date formatting based on resolution
-  let finalDate = formData.value.date
-  if (isMonthly.value && finalDate) {
-    // Ensure YYYY-MM-01 format for monthly
-    finalDate = `${finalDate}-01`
+/** v-model.number gives '' for a cleared input; the API wants null */
+const toNumberOrNull = (value: unknown): number | null => {
+  if (value === '' || value === null || value === undefined) {
+    return null
   }
-
-  const payload = {
-    ...formData.value,
-    date: finalDate,
-  }
-
-  console.log('Submitting Data Point:', payload)
-  alert('Data point submitted successfully!')
+  const number = Number(value)
+  return Number.isNaN(number) ? null : number
 }
 
-const renderPenmanField = (
-  key: keyof typeof formData.value.penman,
-  label: string,
-  unit: string,
-) => {
-  const field = formData.value.penman[key]
-  return field
+/** A metric counts as filled when any of the values for its mode is entered */
+const isMetricFilled = (metric: PenmanMetricInput): boolean => {
+  if (metric.mode === 'avg') {
+    return toNumberOrNull(metric.avg) !== null
+  }
+  return toNumberOrNull(metric.min) !== null || toNumberOrNull(metric.max) !== null
+}
+
+const cleanMetric = (metric: PenmanMetricInput): PenmanMetricInput => {
+  return {
+    mode: metric.mode,
+    avg: metric.mode === 'avg' ? toNumberOrNull(metric.avg) : null,
+    min: metric.mode === 'min_max' ? toNumberOrNull(metric.min) : null,
+    max: metric.mode === 'min_max' ? toNumberOrNull(metric.max) : null,
+  }
+}
+
+const buildPayload = (): DatasetTimeseriesInputRequest => {
+  const form = formData.value
+  const penman = form.penman
+  return {
+    /** The month input already gives YYYY-MM, which is what monthly datasets need */
+    date: form.date,
+    periodIndex: isBiweekly.value ? form.periodIndex : 1,
+    rainyDays: toNumberOrNull(form.rainyDays) ?? 0,
+    rainfallInMm: toNumberOrNull(form.rainfallInMm),
+    observedDischarge: toNumberOrNull(form.observedDischarge),
+    evapotranspirationInMm: isManualET.value ? toNumberOrNull(form.evapotranspirationInMm) : null,
+    penman: isManualET.value
+      ? null
+      : {
+          temperature: cleanMetric(penman.temperature),
+          humidity: cleanMetric(penman.humidity),
+          windSpeed: cleanMetric(penman.windSpeed),
+          pressure: cleanMetric(penman.pressure),
+          /** Radiation sources that were left empty are sent as null */
+          solarRadiation: isMetricFilled(penman.solarRadiation)
+            ? cleanMetric(penman.solarRadiation)
+            : null,
+          sunlightFraction: isMetricFilled(penman.sunlightFraction)
+            ? cleanMetric(penman.sunlightFraction)
+            : null,
+          sunshineHours: isMetricFilled(penman.sunshineHours)
+            ? cleanMetric(penman.sunshineHours)
+            : null,
+          windSpeedHeight: toNumberOrNull(form.windSpeedHeight),
+        },
+  }
+}
+
+/** Checks one min / max / avg value; returns the problem, or '' when fine */
+const validateMetric = (field: PenmanField, metric: PenmanMetricInput): string => {
+  if (metric.mode === 'avg' && metric.avg === null) {
+    return `Average ${field.label} is required`
+  }
+  if (metric.mode === 'min_max') {
+    if (metric.min === null || metric.max === null) {
+      return `Min and max ${field.label} are required`
+    }
+    if (metric.min > metric.max) {
+      return `Min ${field.label} cannot be higher than max`
+    }
+  }
+  return ''
+}
+
+/** Same rules as the request format; returns the first problem, or '' when valid */
+const validatePayload = (payload: DatasetTimeseriesInputRequest): string => {
+  if (!payload.date) {
+    return 'Date is required'
+  }
+  /** Compare as text : YYYY-MM-DD and YYYY-MM both sort correctly as strings */
+  const rangeStart = isMonthly.value ? dataset.value.startDate.slice(0, 7) : dataset.value.startDate
+  const rangeEnd = isMonthly.value ? dataset.value.endDate.slice(0, 7) : dataset.value.endDate
+  if (payload.date < rangeStart || payload.date > rangeEnd) {
+    return `Date must be between ${rangeStart} and ${rangeEnd}`
+  }
+  if (isBiweekly.value && ![1, 2].includes(payload.periodIndex)) {
+    return 'Period index must be 1 or 2 for biweekly datasets'
+  }
+  if (isRainfallRequired.value && payload.rainfallInMm === null) {
+    return 'Rainfall is required'
+  }
+  if (isMonthly.value && payload.observedDischarge === null) {
+    return 'Observed discharge is required for monthly datasets'
+  }
+  if (isManualET.value && payload.evapotranspirationInMm === null) {
+    return 'Evapotranspiration is required for manual ET datasets'
+  }
+
+  if (payload.penman) {
+    const penman = payload.penman
+    for (const field of PENMAN_REQUIRED_FIELDS) {
+      const problem = validateMetric(field, penman[field.key] as PenmanMetricInput)
+      if (problem) {
+        return problem
+      }
+    }
+
+    /** Radiation : at least one source, and every source that was started must be complete */
+    let filledRadiationCount = 0
+    for (const field of PENMAN_RADIATION_FIELDS) {
+      const metric = penman[field.key]
+      if (metric) {
+        filledRadiationCount++
+        const problem = validateMetric(field, metric)
+        if (problem) {
+          return problem
+        }
+      }
+    }
+    if (filledRadiationCount === 0) {
+      return 'Fill in at least one of Solar Radiation, Sunlight Fraction or Sunshine Hours'
+    }
+  }
+  return ''
+}
+
+/** Prefer the backend's own message */
+const getApiErrorMessage = (error: unknown): string => {
+  if (isAxiosError(error) && error.response?.data) {
+    const data = error.response.data
+    if (data.errors) {
+      const firstFieldErrors = Object.values(data.errors)[0] as string[] | undefined
+      if (firstFieldErrors && firstFieldErrors.length > 0) {
+        return firstFieldErrors[0]!
+      }
+    }
+    if (data.message) {
+      return data.message
+    }
+  }
+  return 'Failed to save the data point. Please try again.'
+}
+
+const isSubmitting = ref(false)
+
+const submitForm = async () => {
+  const payload = buildPayload()
+  const validationError = validatePayload(payload)
+  if (validationError) {
+    addToast(validationError, 'danger', 5000)
+    return
+  }
+
+  try {
+    isSubmitting.value = true
+    await fetchInputDatasetRow(datasetId, payload)
+    /** The toast container lives in App.vue, so the toast stays visible after navigating */
+    addToast(`Data point for ${payload.date} saved.`, 'success')
+    router.push(datasetDetailUrl)
+  } catch (error) {
+    console.error('Failed to save data point:', error)
+    addToast(getApiErrorMessage(error), 'danger', 5000)
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 
@@ -153,38 +333,17 @@ const renderPenmanField = (
       page-title-class="gap-1"
     />
 
-    <!-- Developer Mock Tools (Remove in production) -->
-    <section class="mb-4">
-      <Card class-name="bg-blue-50 border-blue-200">
-        <template #header>
-          <div class="flex items-center gap-2">
-            <h3 class="text-sm font-semibold text-blue-800">Developer Testing Tools</h3>
-            <BaseBadge text="Mock Data" variant="info" />
-          </div>
-        </template>
-        <template #body>
-          <div class="flex w-full gap-4 p-2">
-            <LabeledSelect
-              label="Simulate Resolution"
-              v-model="dataset.inputResolution"
-              :options="resolutionOptions"
-              wrapper-class="w-full"
-              input-class="w-full"
-            />
-            <LabeledSelect
-              label="Simulate ET Source"
-              v-model="dataset.etSource"
-              :options="etSourceOptions"
-              wrapper-class="w-full"
-              input-class="w-full"
-            />
-          </div>
-        </template>
-      </Card>
-    </section>
+    <!-- Loading / error state -->
+    <Card v-if="isLoadingDataset || loadError" class-name="p-4">
+      <template #body>
+        <p class="p-2 text-sm" :class="loadError ? 'text-red-600' : 'text-gray-500'">
+          {{ loadError || 'Loading dataset...' }}
+        </p>
+      </template>
+    </Card>
 
     <!-- Main Form -->
-    <form @submit.prevent="submitForm">
+    <form v-else @submit.prevent="submitForm">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Left Column: Core Data -->
         <div class="lg:col-span-5 flex flex-col gap-6">
@@ -207,7 +366,7 @@ const renderPenmanField = (
                     min: isMonthly ? dataset.startDate.substring(0, 7) : dataset.startDate,
                     max: isMonthly ? dataset.endDate.substring(0, 7) : dataset.endDate,
                   }"
-                  :description="`Valid range: ${dataset.startDate} to ${dataset.endDate}`"
+                  :hint="`Valid range: ${dataset.startDate} to ${dataset.endDate}`"
                 />
 
                 <!-- Period Index -->
@@ -234,7 +393,7 @@ const renderPenmanField = (
                   type="number"
                   label="Rainfall (mm)"
                   v-model.number="formData.rainfallInMm"
-                  required
+                  :required="isRainfallRequired"
                   wrapper-class="w-full"
                   input-class="w-full"
                   :input-attributes="{ step: '0.01', min: '0' }"
@@ -250,7 +409,7 @@ const renderPenmanField = (
                   wrapper-class="w-full"
                   input-class="w-full"
                   :input-attributes="{ min: '0', max: maxRainyDays.toString() }"
-                  :description="`Number of rainy days in this period (Max ${maxRainyDays})`"
+                  :hint="`Number of rainy days in this period (Max ${maxRainyDays})`"
                 />
                 <div v-else>
                   <label class="block text-sm font-medium text-gray-700 mb-1">Rainy Days</label>
@@ -267,10 +426,15 @@ const renderPenmanField = (
                   type="number"
                   label="Observed Discharge (m³/s)"
                   v-model.number="formData.observedDischarge"
+                  :required="isMonthly"
                   wrapper-class="w-full"
                   input-class="w-full"
                   :input-attributes="{ step: '0.01' }"
-                  description="Optional. Used for calibration validation."
+                  :hint="
+                    isMonthly
+                      ? 'Required for monthly datasets.'
+                      : 'Optional. Used for calibration validation.'
+                  "
                 />
               </div>
             </template>
@@ -286,7 +450,7 @@ const renderPenmanField = (
                 {{
                   isManualET
                     ? 'Enter manual ET values.'
-                    : 'Enter climatological data for Penman Mod calculation.'
+                    : `Enter climatological data for ${etSourceLabel} calculation.`
                 }}
               </p>
             </template>
@@ -311,11 +475,12 @@ const renderPenmanField = (
                   />
                 </div>
 
-                <!-- Penman Mod -->
+                <!-- Penman methods -->
                 <div v-else class="flex flex-col gap-6">
                   <div class="bg-indigo-50 border border-indigo-200 rounded-md p-4 mb-2">
                     <p class="text-sm text-indigo-800 mb-1">
-                      Dataset is configured to use <strong>Penman Mod</strong>.
+                      Dataset is configured to use <strong>{{ etSourceLabel }}</strong
+                      >.
                     </p>
                     <p class="text-xs text-indigo-600">
                       For each parameter, select whether to input an Average value or Min & Max
@@ -323,10 +488,16 @@ const renderPenmanField = (
                     </p>
                   </div>
 
-                  <!-- Temperature -->
-                  <div class="border border-gray-100 rounded-lg p-4 bg-gray-50/50 shadow-sm">
+                  <!-- Required climate data -->
+                  <div
+                    v-for="field in PENMAN_REQUIRED_FIELDS"
+                    :key="field.key"
+                    class="border border-gray-100 rounded-lg p-4 bg-gray-50/50 shadow-sm"
+                  >
                     <div class="flex justify-between items-center mb-4">
-                      <h4 class="font-medium text-gray-900">Temperature (°C)</h4>
+                      <h4 class="font-medium text-gray-900">
+                        {{ field.label }} ({{ field.unit }})
+                      </h4>
                       <div class="flex gap-2">
                         <label
                           v-for="opt in modeOptions"
@@ -335,7 +506,7 @@ const renderPenmanField = (
                         >
                           <input
                             type="radio"
-                            v-model="formData.penman.temperature.mode"
+                            v-model="formData.penman[field.key].mode"
                             :value="opt.value"
                             class="form-radio h-4 w-4 text-primary"
                           />
@@ -343,43 +514,57 @@ const renderPenmanField = (
                         </label>
                       </div>
                     </div>
-                    <div v-if="formData.penman.temperature.mode === 'avg'">
+                    <div v-if="formData.penman[field.key].mode === 'avg'">
                       <LabeledInput
                         type="number"
-                        label="Average Temperature"
-                        v-model.number="formData.penman.temperature.avg"
+                        :label="`Average ${field.label}`"
+                        v-model.number="formData.penman[field.key].avg"
                         input-class="w-full"
                         wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01' }"
-                        required
+                        :input-attributes="{ step: '0.01', min: field.min }"
+                        :required="true"
                       />
                     </div>
                     <div v-else class="grid grid-cols-2 gap-4">
                       <LabeledInput
                         type="number"
-                        label="Min Temperature"
-                        v-model.number="formData.penman.temperature.min"
+                        :label="`Min ${field.label}`"
+                        v-model.number="formData.penman[field.key].min"
                         input-class="w-full"
                         wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01' }"
-                        required
+                        :input-attributes="{ step: '0.01', min: field.min }"
+                        :required="true"
                       />
                       <LabeledInput
                         type="number"
-                        label="Max Temperature"
-                        v-model.number="formData.penman.temperature.max"
+                        :label="`Max ${field.label}`"
+                        v-model.number="formData.penman[field.key].max"
                         input-class="w-full"
                         wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01' }"
-                        required
+                        :input-attributes="{ step: '0.01', min: field.min }"
+                        :required="true"
                       />
                     </div>
                   </div>
 
-                  <!-- Humidity -->
-                  <div class="border border-gray-100 rounded-lg p-4 bg-gray-50/50 shadow-sm">
+                  <!-- Radiation source : at least one -->
+                  <div class="flex flex-col gap-1">
+                    <h4 class="font-medium text-gray-900">
+                      Radiation <span class="text-destructive">*</span>
+                    </h4>
+                    <p class="text-xs text-gray-500">
+                      Fill in at least one of these. Leave the others empty.
+                    </p>
+                  </div>
+                  <div
+                    v-for="field in PENMAN_RADIATION_FIELDS"
+                    :key="field.key"
+                    class="border border-gray-100 rounded-lg p-4 bg-gray-50/50 shadow-sm"
+                  >
                     <div class="flex justify-between items-center mb-4">
-                      <h4 class="font-medium text-gray-900">Humidity (%)</h4>
+                      <h4 class="font-medium text-gray-900">
+                        {{ field.label }} ({{ field.unit }})
+                      </h4>
                       <div class="flex gap-2">
                         <label
                           v-for="opt in modeOptions"
@@ -388,7 +573,7 @@ const renderPenmanField = (
                         >
                           <input
                             type="radio"
-                            v-model="formData.penman.humidity.mode"
+                            v-model="formData.penman[field.key].mode"
                             :value="opt.value"
                             class="form-radio h-4 w-4 text-primary"
                           />
@@ -396,197 +581,49 @@ const renderPenmanField = (
                         </label>
                       </div>
                     </div>
-                    <div v-if="formData.penman.humidity.mode === 'avg'">
+                    <div v-if="formData.penman[field.key].mode === 'avg'">
                       <LabeledInput
                         type="number"
-                        label="Average Humidity"
-                        v-model.number="formData.penman.humidity.avg"
+                        :label="`Average ${field.label}`"
+                        v-model.number="formData.penman[field.key].avg"
                         input-class="w-full"
                         wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01', min: '0', max: '100' }"
-                        required
+                        :input-attributes="{ step: '0.01', min: field.min }"
+                        :required="false"
                       />
                     </div>
                     <div v-else class="grid grid-cols-2 gap-4">
                       <LabeledInput
                         type="number"
-                        label="Min Humidity"
-                        v-model.number="formData.penman.humidity.min"
+                        :label="`Min ${field.label}`"
+                        v-model.number="formData.penman[field.key].min"
                         input-class="w-full"
                         wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01', min: '0', max: '100' }"
-                        required
+                        :input-attributes="{ step: '0.01', min: field.min }"
+                        :required="false"
                       />
                       <LabeledInput
                         type="number"
-                        label="Max Humidity"
-                        v-model.number="formData.penman.humidity.max"
+                        :label="`Max ${field.label}`"
+                        v-model.number="formData.penman[field.key].max"
                         input-class="w-full"
                         wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01', min: '0', max: '100' }"
-                        required
+                        :input-attributes="{ step: '0.01', min: field.min }"
+                        :required="false"
                       />
                     </div>
                   </div>
 
-                  <!-- Wind Speed -->
-                  <div class="border border-gray-100 rounded-lg p-4 bg-gray-50/50 shadow-sm">
-                    <div class="flex justify-between items-center mb-4">
-                      <h4 class="font-medium text-gray-900">Wind Speed (m/s)</h4>
-                      <div class="flex gap-2">
-                        <label
-                          v-for="opt in modeOptions"
-                          :key="opt.value"
-                          class="inline-flex items-center cursor-pointer"
-                        >
-                          <input
-                            type="radio"
-                            v-model="formData.penman.windSpeed.mode"
-                            :value="opt.value"
-                            class="form-radio h-4 w-4 text-primary"
-                          />
-                          <span class="ml-2 text-sm text-gray-700">{{ opt.label }}</span>
-                        </label>
-                      </div>
-                    </div>
-                    <div v-if="formData.penman.windSpeed.mode === 'avg'">
-                      <LabeledInput
-                        type="number"
-                        label="Average Wind Speed"
-                        v-model.number="formData.penman.windSpeed.avg"
-                        input-class="w-full"
-                        wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01', min: '0' }"
-                        required
-                      />
-                    </div>
-                    <div v-else class="grid grid-cols-2 gap-4">
-                      <LabeledInput
-                        type="number"
-                        label="Min Wind Speed"
-                        v-model.number="formData.penman.windSpeed.min"
-                        input-class="w-full"
-                        wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01', min: '0' }"
-                        required
-                      />
-                      <LabeledInput
-                        type="number"
-                        label="Max Wind Speed"
-                        v-model.number="formData.penman.windSpeed.max"
-                        input-class="w-full"
-                        wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01', min: '0' }"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <!-- Pressure -->
-                  <div class="border border-gray-100 rounded-lg p-4 bg-gray-50/50 shadow-sm">
-                    <div class="flex justify-between items-center mb-4">
-                      <h4 class="font-medium text-gray-900">Pressure (hPa)</h4>
-                      <div class="flex gap-2">
-                        <label
-                          v-for="opt in modeOptions"
-                          :key="opt.value"
-                          class="inline-flex items-center cursor-pointer"
-                        >
-                          <input
-                            type="radio"
-                            v-model="formData.penman.pressure.mode"
-                            :value="opt.value"
-                            class="form-radio h-4 w-4 text-primary"
-                          />
-                          <span class="ml-2 text-sm text-gray-700">{{ opt.label }}</span>
-                        </label>
-                      </div>
-                    </div>
-                    <div v-if="formData.penman.pressure.mode === 'avg'">
-                      <LabeledInput
-                        type="number"
-                        label="Average Pressure"
-                        v-model.number="formData.penman.pressure.avg"
-                        input-class="w-full"
-                        wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01', min: '0' }"
-                        required
-                      />
-                    </div>
-                    <div v-else class="grid grid-cols-2 gap-4">
-                      <LabeledInput
-                        type="number"
-                        label="Min Pressure"
-                        v-model.number="formData.penman.pressure.min"
-                        input-class="w-full"
-                        wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01', min: '0' }"
-                        required
-                      />
-                      <LabeledInput
-                        type="number"
-                        label="Max Pressure"
-                        v-model.number="formData.penman.pressure.max"
-                        input-class="w-full"
-                        wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01', min: '0' }"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <!-- Solar Radiation -->
-                  <div class="border border-gray-100 rounded-lg p-4 bg-gray-50/50 shadow-sm">
-                    <div class="flex justify-between items-center mb-4">
-                      <h4 class="font-medium text-gray-900">Solar Radiation (MJ/m²/day)</h4>
-                      <div class="flex gap-2">
-                        <label
-                          v-for="opt in modeOptions"
-                          :key="opt.value"
-                          class="inline-flex items-center cursor-pointer"
-                        >
-                          <input
-                            type="radio"
-                            v-model="formData.penman.solarRadiation.mode"
-                            :value="opt.value"
-                            class="form-radio h-4 w-4 text-primary"
-                          />
-                          <span class="ml-2 text-sm text-gray-700">{{ opt.label }}</span>
-                        </label>
-                      </div>
-                    </div>
-                    <div v-if="formData.penman.solarRadiation.mode === 'avg'">
-                      <LabeledInput
-                        type="number"
-                        label="Average Solar Radiation"
-                        v-model.number="formData.penman.solarRadiation.avg"
-                        input-class="w-full"
-                        wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01', min: '0' }"
-                        required
-                      />
-                    </div>
-                    <div v-else class="grid grid-cols-2 gap-4">
-                      <LabeledInput
-                        type="number"
-                        label="Min Solar Radiation"
-                        v-model.number="formData.penman.solarRadiation.min"
-                        input-class="w-full"
-                        wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01', min: '0' }"
-                        required
-                      />
-                      <LabeledInput
-                        type="number"
-                        label="Max Solar Radiation"
-                        v-model.number="formData.penman.solarRadiation.max"
-                        input-class="w-full"
-                        wrapper-class="w-full"
-                        :input-attributes="{ step: '0.01', min: '0' }"
-                        required
-                      />
-                    </div>
-                  </div>
+                  <!-- Optional -->
+                  <LabeledInput
+                    type="number"
+                    label="Wind Speed Height (m)"
+                    v-model.number="formData.windSpeedHeight"
+                    wrapper-class="w-full"
+                    input-class="w-full"
+                    :input-attributes="{ step: '0.01', min: '0' }"
+                    hint="Optional. Height the wind speed was measured at."
+                  />
                 </div>
               </div>
             </template>
@@ -596,8 +633,20 @@ const renderPenmanField = (
 
       <!-- Footer Actions -->
       <div class="flex justify-end gap-3 mt-6">
-        <BaseButton type="button" color="secondary" label="Cancel" class-name="w-32 bg-white" />
-        <BaseButton type="submit" color="primary" label="Save Data Point" class-name="w-48" />
+        <BaseButton
+          color="secondary"
+          label="Cancel"
+          class-name="w-32 bg-white"
+          :as-link="true"
+          :to="datasetDetailUrl"
+        />
+        <BaseButton
+          type="submit"
+          color="primary"
+          :label="isSubmitting ? 'Saving...' : 'Save Data Point'"
+          :disabled="isSubmitting"
+          class-name="w-48"
+        />
       </div>
     </form>
   </div>

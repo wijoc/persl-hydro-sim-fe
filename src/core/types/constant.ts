@@ -30,13 +30,15 @@ export const METHOD_COLORS: Record<Methods, string> = {
   nreca: '#d97706',
 }
 
-export type EtSource = 'penman-mod' | 'penman-montith' | 'manual'
+export type EtSource = 'penman-mod' | 'penman-montheit' | 'manual'
 
 export type NormalizationMode = 'manual' | 'automatic'
 
+/** IMPORTANT NOTE :
+ * Spelling must match the backend ETSource enum */
 export const ET_SOURCE = {
   PENMAN_MOD: 'penman-mod',
-  PENMAN_MONTITH: 'penman-montith',
+  PENMAN_MONTITH: 'penman-montheit',
   MANUAL: 'manual',
 } as const
 

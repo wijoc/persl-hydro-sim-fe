@@ -1,23 +1,29 @@
 <script setup lang="ts">
-import type { EtSource } from '@/core/types/constant'
-import { ET_SOURCE, NORMALIZATION_MODE } from '@/core/types/constant'
 import { ref, computed, onMounted } from 'vue'
-import { useToast } from '@/core/composables/useToast'
-import { useBasinStore } from '@/modules/basin/stores/BasinStore'
+import { useRouter } from 'vue-router'
+import { isAxiosError } from 'axios'
+
+import type { EtSource } from '@/core/types/constant'
 import type { SelectOption } from '@/core/types/api_common'
+import type { ValidationRule } from '@/core/utils/validators'
+import { ET_SOURCE, NORMALIZATION_MODE } from '@/core/types/constant'
+import { validators, validateForm } from '@/core/utils/validators'
+
+import { useToast } from '@/core/composables/useToast'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
-import StepperIcon from '@/modules/basin/components/molecules/StepperIcon.vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
-import DatasetNavigation from '../components/organisms/DatasetNavigation.vue'
 
-import { DATASET_RESOLUTION_OPTIONS } from '@/modules/dataset/types/constants'
+import { useBasinStore } from '@/modules/basin/stores/BasinStore'
+import StepperIcon from '@/modules/basin/components/molecules/StepperIcon.vue'
+
 import type { DatasetStep, DatasetForm } from '@/modules/dataset/types/dataset'
-import { validators, validateForm } from '@/core/utils/validators'
-import type { ValidationRule } from '@/core/utils/validators'
+import { DATASET_RESOLUTION_OPTIONS } from '@/modules/dataset/types/constants'
+import { fetchCreateDataset } from '@/modules/dataset/types/api'
+import DatasetNavigation from '@/modules/dataset/components/organisms/DatasetNavigation.vue'
 
 const stepperList = ref<DatasetStep[]>([
   {
@@ -60,35 +66,45 @@ const formData = ref<DatasetForm>({
 
 const isDragging = ref(false)
 
+/** Only one CSV file per dataset for now */
+const MAX_FILE_SIZE_MB = 10
+
 const openFileDialog = () => {
   fileInput.value?.click()
 }
 
 const processFile = (file: File) => {
   if (!file.name.toLowerCase().endsWith('.csv')) {
-    alert('Please upload a CSV file')
+    addToast('Please upload a CSV file', 'danger')
     return
   }
 
-  // Optional size validation
-  const maxSizeMb = 10
-
-  if (file.size > maxSizeMb * 1024 * 1024) {
-    alert(`File size cannot exceed ${maxSizeMb} MB`)
+  if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+    addToast(`File size cannot exceed ${MAX_FILE_SIZE_MB} MB`, 'danger')
     return
   }
 
   formData.value.file = file
+  errors.value.file = undefined
+}
+
+/** Show the selected file size in KB or MB */
+const formatFileSize = (bytes: number): string => {
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 const handleFileSelect = (event: Event) => {
   const target = event.target as HTMLInputElement
 
-  if (!target.files?.length) {
+  const file = target.files?.[0]
+  if (!file) {
     return
   }
 
-  processFile(target.files[0])
+  processFile(file)
 
   // Allows selecting the same file again
   target.value = ''
@@ -99,7 +115,12 @@ const handleDragOver = (event: DragEvent) => {
   isDragging.value = true
 }
 
-const handleDragLeave = () => {
+const handleDragLeave = (event: DragEvent) => {
+  /** Moving over text or the button inside the box also fires dragleave; ignore it */
+  const dropArea = event.currentTarget as HTMLElement
+  if (dropArea.contains(event.relatedTarget as Node | null)) {
+    return
+  }
   isDragging.value = false
 }
 
@@ -109,12 +130,16 @@ const handleDrop = (event: DragEvent) => {
   isDragging.value = false
 
   const files = event.dataTransfer?.files
-
-  if (!files?.length) {
+  if (!files || files.length === 0) {
     return
   }
 
-  processFile(files[0])
+  if (files.length > 1) {
+    addToast('Only one file can be uploaded. Please drop a single CSV file.', 'danger')
+    return
+  }
+
+  processFile(files[0]!)
 }
 
 const removeFile = () => {
@@ -134,6 +159,59 @@ onMounted(async () => {
     console.error('Failed to fetch basin options:', error)
   }
 })
+
+/** Development only : Vite sets this to false in production builds,
+ * so the button and the test data file are both left out of the bundle */
+const isDev = import.meta.env.DEV
+const isFillingTestData = ref(false)
+
+const fillTestData = async () => {
+  if (!import.meta.env.DEV) {
+    return
+  }
+  try {
+    isFillingTestData.value = true
+    const { createDatasetTestData } = await import('@/modules/dataset/dev/datasetTestData')
+    const basins = await basinStore.getBasinOptions()
+    formData.value = createDatasetTestData(basins)
+    errors.value = {}
+  } catch (error) {
+    console.error('Failed to fill test data:', error)
+    addToast('Failed to fill test data. Is the API running and is there a basin?', 'danger', 5000)
+  } finally {
+    isFillingTestData.value = false
+  }
+}
+
+/** Per ET source : its sample file (public/samples/dataset) and what the data must contain.
+ * Rules follow the backend upload validation (dataset_timeseries_service.py) */
+const ET_SOURCE_UPLOAD_INFO: Record<
+  EtSource,
+  { label: string; sampleFile: string; requirement: string }
+> = {
+  [ET_SOURCE.MANUAL]: {
+    label: 'Manual',
+    sampleFile: 'dataset-sample-manual.csv',
+    requirement: 'Every row needs an Evapotranspiration value.',
+  },
+  [ET_SOURCE.PENMAN_MOD]: {
+    label: 'Penman Mod',
+    sampleFile: 'dataset-sample-penman-mod.csv',
+    requirement:
+      'ET is calculated with the Penman Mod method. Every row needs Rainfall, Temperature, Humidity, Wind speed, Pressure and one of Solar Radiation, Sunlight Fraction or Sunshine Hours.',
+  },
+  [ET_SOURCE.PENMAN_MONTITH]: {
+    label: 'Penman Montith',
+    sampleFile: 'dataset-sample-penman-monteith.csv',
+    requirement:
+      'ET is calculated with the Penman Montith method. Every row needs Rainfall, Temperature, Humidity, Wind speed, Pressure and one of Solar Radiation, Sunlight Fraction or Sunshine Hours.',
+  },
+}
+
+const selectedEtUploadInfo = computed(() => ET_SOURCE_UPLOAD_INFO[formData.value.etSource])
+const sampleCsvUrl = computed(
+  () => `${import.meta.env.BASE_URL}samples/dataset/${selectedEtUploadInfo.value.sampleFile}`,
+)
 
 const resolutionOptions = DATASET_RESOLUTION_OPTIONS
 
@@ -209,12 +287,64 @@ const prevStep = () => {
   }
 }
 
-const submitForm = () => {
-  if (validateStep(currentStep.value)) {
-    console.log('Submitting Form Data:', formData.value)
-    // TODO: Add actual API call here
-  } else {
+/** The form uses month inputs (YYYY-MM), the API needs full dates */
+const firstDayOfMonth = (month: string): string => {
+  return `${month}-01`
+}
+
+const lastDayOfMonth = (month: string): string => {
+  const [year, monthNumber] = month.split('-').map(Number)
+  /** Day 0 of the next month is the last day of this month */
+  const lastDay = new Date(year!, monthNumber!, 0).getDate()
+  return `${month}-${String(lastDay).padStart(2, '0')}`
+}
+
+/** Prefer the backend's own message, e.g. "Cannot upload monthly file to daily dataset" */
+const getApiErrorMessage = (error: unknown): string => {
+  if (isAxiosError(error) && error.response?.data) {
+    const data = error.response.data
+    if (data.errors) {
+      const firstFieldErrors = Object.values(data.errors)[0] as string[] | undefined
+      if (firstFieldErrors && firstFieldErrors.length > 0) {
+        return firstFieldErrors[0]!
+      }
+    }
+    if (data.message) {
+      return data.message
+    }
+  }
+  return 'Failed to create dataset. Please try again.'
+}
+
+const router = useRouter()
+const isSubmitting = ref(false)
+
+const submitForm = async () => {
+  if (!validateStep(currentStep.value)) {
     showErrorToast()
+    return
+  }
+
+  try {
+    isSubmitting.value = true
+    const createdDataset = await fetchCreateDataset({
+      name: formData.value.name,
+      basinId: String(formData.value.basin),
+      startDate: firstDayOfMonth(formData.value.startDate),
+      endDate: lastDayOfMonth(formData.value.endDate),
+      resolution: formData.value.resolution,
+      normalizationMode: formData.value.normalizationMode,
+      etSource: formData.value.etSource,
+      file: formData.value.file,
+    })
+    /** The toast container lives in App.vue, so the toast stays visible after navigating */
+    addToast(`Dataset "${createdDataset.name}" created successfully.`, 'success')
+    router.push(`/datasets/${createdDataset.uid}`)
+  } catch (error) {
+    console.error('Failed to create dataset:', error)
+    addToast(getApiErrorMessage(error), 'danger', 5000)
+  } finally {
+    isSubmitting.value = false
   }
 }
 </script>
@@ -428,31 +558,73 @@ const submitForm = () => {
 
             <div class="relative">
               <div
-                @click="openFileDialog"
                 @dragover.prevent="handleDragOver"
                 @dragleave="handleDragLeave"
                 @drop.prevent="handleDrop"
                 :class="[
-                  'border-2 border-dashed rounded-lg py-12 px-6 flex flex-col items-center justify-center transition-colors cursor-pointer',
-                  isDragging
-                    ? 'border-blue-500 bg-blue-50'
-                    : 'border-gray-300 bg-white hover:bg-gray-50',
+                  'rounded-lg border-2 border-dashed transition-colors',
+                  isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-white',
                 ]"
               >
-                <BaseIcon name="arrow-to-top" class="text-gray-400 mb-4" :size="48" />
+                <!-- No file yet : the whole area opens the file picker -->
+                <div
+                  v-if="!formData.file"
+                  class="flex cursor-pointer flex-col items-center justify-center px-6 py-12 hover:bg-gray-50"
+                  @click="openFileDialog"
+                >
+                  <BaseIcon name="arrow-to-top" class="mb-4 text-gray-400" :size="48" />
 
-                <div class="font-medium text-gray-900 text-lg mb-1">Upload CSV File</div>
+                  <div class="mb-1 text-lg font-medium text-gray-900">
+                    {{ isDragging ? 'Drop your CSV file here' : 'Upload a CSV file' }}
+                  </div>
 
-                <div class="text-sm text-gray-500 mb-6">
-                  Required columns: Date, Rainfall, ET, Temperature
+                  <div class="mb-6 text-sm text-gray-500">
+                    Drag and drop one file here, or click to browse. CSV only, max
+                    {{ MAX_FILE_SIZE_MB }} MB.
+                  </div>
+
+                  <BaseButton
+                    type="button"
+                    color="primary"
+                    label="Select File"
+                    @click.stop="openFileDialog"
+                  />
                 </div>
 
-                <BaseButton
-                  type="button"
-                  color="primary"
-                  label="Select File"
-                  @click.stop="openFileDialog"
-                />
+                <!-- File selected : show it in place of the drop prompt -->
+                <div v-else class="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
+                  <div class="flex min-w-0 flex-1 items-center gap-3">
+                    <BaseIcon name="file-detail" class="shrink-0 text-primary" :size="36" />
+                    <div class="min-w-0">
+                      <div class="truncate font-medium text-gray-900">
+                        {{ formData.file.name }}
+                      </div>
+                      <div class="text-sm text-gray-500">
+                        {{ formatFileSize(formData.file.size) }} · Ready to upload
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-4 text-sm">
+                    <button
+                      id="btn-replace-dataset-file"
+                      type="button"
+                      class="font-medium text-primary hover:underline"
+                      @click="openFileDialog"
+                    >
+                      Replace
+                    </button>
+                    <button
+                      id="btn-remove-dataset-file"
+                      type="button"
+                      class="flex items-center gap-1 font-medium text-gray-500 hover:text-red-500"
+                      @click="removeFile"
+                    >
+                      <BaseIcon name="trash" :size="18" />
+                      Remove
+                    </button>
+                  </div>
+                </div>
               </div>
               <span
                 v-if="errors.file"
@@ -465,22 +637,29 @@ const submitForm = () => {
             <div class="bg-gray-50 rounded-lg p-5">
               <h4 class="font-semibold text-gray-900 mb-3">CSV Format Requirements</h4>
               <ul class="text-sm text-gray-600 space-y-1.5 mb-3">
-                <li>• Date format: YYYY-MM-DD or DD/MM/YYYY</li>
-                <li>• Rainfall: numeric (mm)</li>
-                <li>• Evapotranspiration (ET): numeric (mm)</li>
-                <li>• Temperature: numeric (°C)</li>
-                <li>• Optional: Observed discharge for calibration validation</li>
+                <li>• Two header rows: column names, then min / max / avg for grouped columns</li>
+                <li>• Date: YYYY-MM-DD, one row per day</li>
+                <li>• Period index, Rainy Days (0 or 1), Rainfall: numeric</li>
+                <li>• Evapotranspiration: numeric (mm), needed when ET Source is Manual</li>
+                <li>
+                  • Temperature (°C), Humidity (%), Wind speed (m/s), Pressure (kPa), Solar
+                  Radiation (MJ/m2), Sunlight Fraction (%), Sunshine Hours: fill min and max, or
+                  avg. Needed when ET Source is Penman
+                </li>
+                <li>• Windspeed Height (m): numeric</li>
+                <li>• Optional: Observed Discharge (m3/s) for calibration validation</li>
+                <li>• Empty cells are allowed for values that are not available</li>
               </ul>
 
-              <BaseButton
-                type="button"
-                color="accent"
-                label="Download CSV Template"
-                size="sm"
-                icon="download"
-                icon-position="start"
-                class-name="gap-1"
-              />
+              <a
+                id="btn-download-dataset-sample"
+                :href="sampleCsvUrl"
+                :download="selectedEtUploadInfo.sampleFile"
+                class="flex w-fit items-center gap-1 text-sm text-primary hover:underline"
+              >
+                <BaseIcon name="download" :size="18" />
+                Download CSV Template ({{ selectedEtUploadInfo.label }})
+              </a>
             </div>
 
             <!-- Resolution Check Info -->
@@ -493,22 +672,11 @@ const submitForm = () => {
                   <span class="font-semibold capitalize">{{ formData.resolution }}</span
                   >. Your data must match or will be aggregated accordingly.
                 </div>
-                <div
-                  class="text-sm text-blue-700"
-                  v-if="formData.etSource.toLowerCase() === 'manual'"
-                >
+                <div class="text-sm text-blue-700">
                   Selected ET Source:
-                  <span class="font-semibold capitalize">{{ formData.etSource }}</span>
-                  . Your data must contain the ET Actual values.
-                </div>
-                <div
-                  class="text-sm text-blue-700"
-                  v-if="formData.etSource.toLowerCase() === 'penman_mod'"
-                >
-                  Selected ET Source:
-                  <span class="font-semibold capitalize">{{ formData.etSource }}</span>
-                  . Please input data accordingly, ET will be calculated automatically using the
-                  Penman Mod method.
+                  <span class="font-semibold">{{ selectedEtUploadInfo.label }}</span
+                  >.
+                  {{ selectedEtUploadInfo.requirement }}
                 </div>
               </div>
             </div>
@@ -527,16 +695,34 @@ const submitForm = () => {
               />
             </div>
 
-            <div class="w-24">
+            <div class="flex items-center gap-2">
               <BaseButton
-                v-if="currentStep < 3"
+                v-if="isDev && currentStep === 1"
                 type="button"
-                color="primary"
-                @click="nextStep"
-                label="Next"
-                class-name="w-full"
+                color="accent"
+                :label="isFillingTestData ? 'Filling...' : 'Fill test data'"
+                :disabled="isFillingTestData"
+                :attributes="{ id: 'btn-fill-test-dataset' }"
+                @click="fillTestData"
               />
-              <BaseButton v-else type="submit" color="primary" label="Submit" class-name="w-full" />
+              <div class="w-24">
+                <BaseButton
+                  v-if="currentStep < 3"
+                  type="button"
+                  color="primary"
+                  @click="nextStep"
+                  label="Next"
+                  class-name="w-full"
+                />
+                <BaseButton
+                  v-else
+                  type="submit"
+                  color="primary"
+                  :label="isSubmitting ? 'Submitting...' : 'Submit'"
+                  :disabled="isSubmitting"
+                  class-name="w-full"
+                />
+              </div>
             </div>
           </div>
         </template>

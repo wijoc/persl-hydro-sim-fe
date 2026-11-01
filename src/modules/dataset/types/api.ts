@@ -35,9 +35,12 @@ export interface DatasetOverviewResponse {
 
 export interface DatasetCreateRequest {
   name: string
-  basin_id: string
+  basinId: string
+
+  /** Full dates, YYYY-MM-DD */
   startDate: string
   endDate: string
+
   resolution: InputResolution
   normalizationMode: NormalizationMode
   etSource: EtSource
@@ -47,6 +50,55 @@ export interface DatasetCreateRequest {
 export interface DatasetCreateResponse {
   uid: string
   name: string
+}
+
+/** Climate value of a manually added row : either an average, or min and max */
+export interface PenmanMetricInput {
+  mode: 'avg' | 'min_max'
+  avg: number | null
+  min: number | null
+  max: number | null
+}
+
+export interface PenmanInput {
+  temperature: PenmanMetricInput
+  humidity: PenmanMetricInput
+  windSpeed: PenmanMetricInput
+  pressure: PenmanMetricInput
+
+  /** Radiation source : at least one of these three is required, the others may be null */
+  solarRadiation: PenmanMetricInput | null
+  sunlightFraction: PenmanMetricInput | null
+  sunshineHours: PenmanMetricInput | null
+
+  /** Optional, in metres */
+  windSpeedHeight: number | null
+}
+
+/** One time-series row added by hand (POST datasets/{id}/input-row) */
+export interface DatasetTimeseriesInputRequest {
+  /** YYYY-MM-DD for daily / biweekly, YYYY-MM for monthly */
+  date: string
+
+  /** Required for biweekly 1 or 2 :
+   * - 1 = days 1-15,
+   * - 2 = day 16 to end of month */
+  periodIndex: number
+
+  /** Required for daily */
+  rainyDays: number
+
+  /** Required for daily / biweekly, and for Penman ET sources */
+  rainfallInMm: number | null
+
+  /** Required for monthly */
+  observedDischarge: number | null
+
+  /** Required when the ET source is manual */
+  evapotranspirationInMm: number | null
+
+  /** Required when the ET source is a Penman method; null for manual */
+  penman: PenmanInput | null
 }
 
 export interface NormalizedDataRecordResponse {
@@ -64,16 +116,22 @@ export interface NormalizedDataRecordResponse {
 }
 
 export interface DatasetTimeseriesResponse {
-  uid: string
+  uid?: string
   date: string
   rainfallInMm: number | null
   evapotranspirationInMm: number | null
+
+  /** Climate data is only stored for Penman datasets; null for Manual */
+  temperature: MetricStats | null
   humidity: MetricStats | null
-  windspeed: MetricStats | null
+  windSpeed: MetricStats | null
   pressure: MetricStats | null
-  solarRadiation: MetricStats | null
-  sunlightFraction: MetricStats | null
-  sunshineHours: MetricStats | null
+
+  /** Radiation : one of these three is filled, as given in the uploaded file */
+  solarRadiation: number | null
+  sunlightFraction: number | null
+  sunShineHours: number | null
+
   observedDischargeQ: number | null
   status: string
 }
@@ -170,6 +228,18 @@ export const fetchCreateDataset = async (
   return (
     response.data?.data || (Array.isArray(response.data) ? (response.data as any) : ({} as any))
   )
+}
+
+export const fetchInputDatasetRow = async (
+  id: string,
+  request: DatasetTimeseriesInputRequest,
+): Promise<DatasetCreateResponse> => {
+  const response = await apiConfig.post<SuccessResponse<DatasetCreateResponse>>(
+    DATASET_ENDPOINTS.INPUT_ROW(id),
+    request,
+  )
+
+  return response.data.data
 }
 
 export const fetchDataset = async (id: string): Promise<DatasetDetailResponse> => {
