@@ -10,12 +10,8 @@ export const DATASET_STATUS_OPTIONS: SelectOption<DatasetStatus>[] = [
     label: 'Ready to use',
   },
   {
-    value: 'validating',
-    label: 'Validating',
-  },
-  {
     value: 'draft',
-    label: 'Draft',
+    label: 'Draft (no data yet)',
   },
   {
     value: 'pending',
@@ -27,15 +23,11 @@ export const DATASET_STATUS_OPTIONS: SelectOption<DatasetStatus>[] = [
   },
   {
     value: 'invalid',
-    label: 'Invalid',
+    label: 'Invalid (rows missing or invalid)',
   },
   {
     value: 'normalizing',
     label: 'Normalizing',
-  },
-  {
-    value: 'on-queue-validation',
-    label: 'On Queue Validation',
   },
   {
     value: 'on-queue-normalization',
@@ -80,14 +72,11 @@ export const DATASET_RESOLUTION_OPTIONS: SelectOption<InputResolution>[] = [
 
 export const DATASET_STATUS_VARIANT_MAP: Record<string, variant> = {
   normalized: 'success',
-  validating: 'secondary',
   pending: 'secondary',
   valid: 'accent',
   invalid: 'danger',
   normalizing: 'warning',
-  'on-queue-validation': 'secondary',
   'on-queue-normalization': 'secondary',
-  'validation-error': 'danger',
   'normalization-error': 'danger',
 }
 
@@ -95,6 +84,26 @@ export const DATASET_ET_SOURCE_VARIANT_MAP: Record<string, variant> = {
   manual: 'warning',
   penman: 'accent',
 }
+
+/** IF the dataset status is in one of these,
+ * API rejects request to input-timeseries and upload-timeseries writes with a 409
+ *
+ * Should not show input row or upload timeseries button*/
+export const DATASET_LOCKED_STATUSES: DatasetStatus[] = [
+  'on-queue-normalization',
+  'normalizing',
+  'normalized',
+]
+
+export const isDatasetLocked = (status: DatasetStatus | undefined): boolean => {
+  if (!status) {
+    return false
+  }
+  return DATASET_LOCKED_STATUSES.includes(status)
+}
+
+export const DATASET_LOCKED_MESSAGE =
+  'This dataset is being normalized or is already normalized, so its time-series can no longer be changed.'
 
 export const getStatusVariant = (status: string): variant => {
   return DATASET_STATUS_VARIANT_MAP[status.toLowerCase()] || 'secondary'

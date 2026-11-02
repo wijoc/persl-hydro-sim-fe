@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import Swal from 'sweetalert2'
+
+import { useToast } from '@/core/composables/useToast'
 
 import type { SelectOption } from '@/core/types/api_common'
 import { ET_SOURCE } from '@/core/types/constant'
 
-import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
@@ -22,8 +24,14 @@ import {
   getStatusVariant,
   getEtSourceVariant,
   DATASET_TIMESERIES_STATUS_OPTIONS,
+  DATASET_LOCKED_MESSAGE,
+  isDatasetLocked,
 } from '@/modules/dataset/types/constants'
-import { fetchDataset } from '@/modules/dataset/types/api'
+import {
+  fetchDataset,
+  fetchDeleteDatasetTimeseries,
+  isDatasetLockedError,
+} from '@/modules/dataset/types/api'
 import { mapToDatasetDetail } from '@/modules/dataset/types/mapper'
 import DatasetDetailRaw from '@/modules/dataset/components/organisms/DatasetDetailRaw.vue'
 import DatasetDetailNormalized from '@/modules/dataset/components/organisms/DatasetDetailNormalized.vue'
@@ -32,6 +40,7 @@ const route = useRoute()
 const id = (route.params.id as string) || '1'
 
 const dataset = ref<DatasetDetail | null>(null)
+const { addToast } = useToast()
 
 const loadDataset = async () => {
   try {
@@ -63,26 +72,12 @@ const props = withDefaults(defineProps<Props>(), {
 
 const pageTitle = computed(() => dataset.value?.name || props.title)
 
-const buttonGroup = [
-  {
-    label: 'Download Template',
-    color: 'outline-secondary',
-    size: 'md',
-    icon: 'download',
-    iconPosition: 'start',
-    type: 'button',
-  },
-  {
-    label: 'Upload CSV',
-    color: 'primary',
-    size: 'md',
-    icon: 'upload',
-    iconPosition: 'start',
-    type: 'button',
-    asLink: true,
-    to: `/datasets/${id}/upload`,
-  },
-]
+/** Time-series can't be added or uploaded once normalization has started,
+ * so the table's add / upload buttons are hidden and a notice explains why */
+const isLocked = computed(() => isDatasetLocked(dataset.value?.status))
+
+/** Only once the dataset has loaded, so the add / upload buttons don't flash and then vanish */
+const canEditTimeseries = computed(() => dataset.value !== null && !isLocked.value)
 
 const timeseriesStatusOptions = DATASET_TIMESERIES_STATUS_OPTIONS
 
@@ -184,6 +179,41 @@ const timeseriesTableData = computed(() => {
   }))
 })
 
+/** The backend updates the dataset status after each write, so reload afterwards */
+const handleDeleteRow = async (row: { uid: string; date: string }) => {
+  /** The API sends "YYYY-MM-DD 00:00:00" */
+  const date = row.date.slice(0, 10)
+  const result = await Swal.fire({
+    title: 'Delete this row?',
+    text: `The data for ${date} will be removed from this dataset.`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes, delete it',
+    cancelButtonText: 'Cancel',
+    customClass: {
+      confirmButton: 'btn btn-danger mx-1',
+      cancelButton: 'btn btn-secondary mx-1',
+    },
+    buttonsStyling: false,
+  })
+  if (!result.isConfirmed) {
+    return
+  }
+
+  try {
+    await fetchDeleteDatasetTimeseries(id, row.uid)
+    addToast(`Data for ${date} deleted.`, 'success')
+  } catch (error) {
+    console.error('Failed to delete row:', error)
+    if (isDatasetLockedError(error)) {
+      addToast(DATASET_LOCKED_MESSAGE, 'danger', 5000)
+    } else {
+      addToast('Failed to delete the row. Please try again.', 'danger', 5000)
+    }
+  }
+  await loadDataset()
+}
+
 const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
 </script>
 
@@ -200,20 +230,26 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
           >
         </div>
       </template>
-      <template #actions>
-        <BaseButton v-for="(button, index) in buttonGroup" :key="index" v-bind="button" />
-      </template>
     </PageHeader>
+
+    <p
+      v-if="isLocked"
+      class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700"
+    >
+      {{ DATASET_LOCKED_MESSAGE }}
+    </p>
 
     <!-- Raw Data Section -->
     <section>
       <DatasetDetailRaw
         :dataset-id="id"
+        :can-edit="canEditTimeseries"
         :status-options="timeseriesStatusOptions"
         :basin-options="basinOptions"
         :table-headers="tableHeaders"
         :table-data="timeseriesTableData"
         v-model:date-range="dateRange"
+        @delete="handleDeleteRow"
       />
     </section>
 

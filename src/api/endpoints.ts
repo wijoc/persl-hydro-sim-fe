@@ -48,6 +48,9 @@ export const DATASET_ENDPOINTS = {
   SUMMARY: `${API_VERSION}/datasets/summary`,
   INPUT_TIMESERIES: (id: string | number) => `${API_VERSION}/datasets/${id}/input-timeseries`,
   UPLOAD_TIMESERIES: (id: string | number) => `${API_VERSION}/datasets/${id}/upload-timeseries`,
+  /** Placeholder : the backend endpoint doesn't exist yet */
+  DELETE_TIMESERIES: (id: string | number, timeseriesId: string | number) =>
+    `${API_VERSION}/datasets/${id}/timeseries/${timeseriesId}`,
 }
 
 export const SIMULATION_ENDPOINTS = {

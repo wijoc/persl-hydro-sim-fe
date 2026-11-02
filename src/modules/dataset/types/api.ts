@@ -4,6 +4,7 @@ import type { MetaResponse, SuccessResponse } from '@/core/types/api_common'
 
 import type { DatasetStatus, MetricStats } from '@/modules/dataset/types/dataset'
 
+import { isAxiosError } from 'axios'
 import { api as apiConfig } from '@/api/config'
 import { mapToDatasetOverview } from '@/modules/dataset/types/mapper'
 
@@ -75,7 +76,7 @@ export interface PenmanInput {
   windSpeedHeight: number | null
 }
 
-/** One time-series row added by hand (POST datasets/{id}/input-row) */
+/** One time-series row added by hand (PUT datasets/{id}/input-timeseries) */
 export interface DatasetTimeseriesInputRequest {
   /** YYYY-MM-DD for daily / biweekly, YYYY-MM for monthly */
   date: string
@@ -134,6 +135,12 @@ export interface DatasetTimeseriesResponse {
 
   observedDischargeQ: number | null
   status: string
+
+  /** Needed to pre-fill the edit form. Optional until the backend returns them;
+   * when missing, the form falls back to its defaults */
+  periodIndex?: number
+  rainyDays?: number
+  windSpeedHeight?: number | null
 }
 
 export interface NormalizedTimeseriesResponse {
@@ -230,11 +237,17 @@ export const fetchCreateDataset = async (
   )
 }
 
+/** input-timeseries and upload-timeseries return 409 when the dataset is
+ * on-queue-normalization, normalizing or normalized */
+export const isDatasetLockedError = (error: unknown): boolean => {
+  return isAxiosError(error) && error.response?.status === 409
+}
+
 export const fetchInputDatasetRow = async (
   id: string,
   request: DatasetTimeseriesInputRequest,
 ): Promise<DatasetCreateResponse> => {
-  const response = await apiConfig.post<SuccessResponse<DatasetCreateResponse>>(
+  const response = await apiConfig.put<SuccessResponse<DatasetCreateResponse>>(
     DATASET_ENDPOINTS.INPUT_TIMESERIES(id),
     request,
   )
@@ -249,7 +262,7 @@ export const fetchUploadDatasetTimeseries = async (
   const formData = new FormData()
   formData.append('file', file)
 
-  const response = await apiConfig.post<SuccessResponse<DatasetCreateResponse>>(
+  const response = await apiConfig.patch<SuccessResponse<DatasetCreateResponse>>(
     DATASET_ENDPOINTS.UPLOAD_TIMESERIES(id),
     formData,
     {
@@ -260,6 +273,14 @@ export const fetchUploadDatasetTimeseries = async (
   )
 
   return response.data.data
+}
+
+/** Placeholder : the backend endpoint doesn't exist yet. Returns 409 like the other writes when locked */
+export const fetchDeleteDatasetTimeseries = async (
+  id: string,
+  timeseriesId: string,
+): Promise<void> => {
+  await apiConfig.delete(DATASET_ENDPOINTS.DELETE_TIMESERIES(id, timeseriesId))
 }
 
 export const fetchDataset = async (id: string): Promise<DatasetDetailResponse> => {

@@ -11,6 +11,8 @@ import SectionHeader from '@/core/components/molecules/page/SectionHeader.vue'
 
 interface Props {
   datasetId: string
+  /** False while loading or once normalization has started : add / edit / delete row buttons are hidden */
+  canEdit?: boolean
   statusOptions: Array<{ label: string; value: string }>
   basinOptions?: Array<{ label: string; value: string }>
   tableHeaders: Array<{ text: string; key: string }>
@@ -21,6 +23,8 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'update:dateRange', value: { start: string; end: string }): void
+  /** The parent confirms, calls the API and reloads the dataset */
+  (e: 'delete', row: any): void
 }>()
 
 const localDateRange = computed({
@@ -308,7 +312,7 @@ const getStatusDotClass = (status: string, isActive: boolean) => {
           </div>
 
           <!-- Right: Actions -->
-          <div class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+          <div v-if="canEdit" class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
             <BaseButton
               label="Add Row"
               color="outline-secondary"
@@ -318,12 +322,15 @@ const getStatusDotClass = (status: string, isActive: boolean) => {
               :as-link="true"
               :to="`/datasets/${datasetId}/input`"
             />
+            <!-- The upload page has the CSV template for this dataset's ET source -->
             <BaseButton
-              label="Save Changes"
+              label="Upload CSV"
               color="primary"
-              icon="save"
+              icon="upload"
               icon-position="start"
               size="md"
+              :as-link="true"
+              :to="`/datasets/${datasetId}/upload`"
             />
           </div>
         </div>
@@ -375,19 +382,28 @@ const getStatusDotClass = (status: string, isActive: boolean) => {
                   }"
                   @click="toggleRow(row)"
                 />
+                <!-- Hidden once normalization has started : rows can't change then.
+                     Edit works on missing rows too : the input endpoint is an upsert by date -->
                 <BaseButton
+                  v-if="canEdit"
                   color="outline-warning"
                   icon="pencil"
                   :icon-size="{ width: 17, height: 20 }"
                   class-name="rounded-full px-1.5 py-1 h-fit"
                   title="Edit"
+                  :as-link="true"
+                  :to="`/datasets/${datasetId}/input?date=${row.date.slice(0, 10)}`"
                 />
+                <!-- Disabled until the backend sends a uid per row and has the delete endpoint -->
                 <BaseButton
+                  v-if="canEdit"
                   color="outline-danger"
                   icon="trash"
                   :icon-size="{ width: 17, height: 20 }"
                   class-name="rounded-full px-1.5 py-1 h-fit"
-                  title="Delete"
+                  :title="row.uid ? 'Delete' : 'Delete is not available yet'"
+                  :attributes="{ disabled: !row.uid }"
+                  @click="emit('delete', row)"
                 />
               </div>
             </template>

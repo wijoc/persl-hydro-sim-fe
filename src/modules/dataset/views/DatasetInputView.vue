@@ -11,10 +11,15 @@ import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 
-import type { DatasetDetail } from '@/modules/dataset/types/dataset'
+import type { DatasetDetail, DatasetTimeSeries, MetricStats } from '@/modules/dataset/types/dataset'
 import type { DatasetTimeseriesInputRequest, PenmanMetricInput } from '@/modules/dataset/types/api'
-import { fetchDataset, fetchInputDatasetRow } from '@/modules/dataset/types/api'
+import {
+  fetchDataset,
+  fetchInputDatasetRow,
+  isDatasetLockedError,
+} from '@/modules/dataset/types/api'
 import { mapToDatasetDetail } from '@/modules/dataset/types/mapper'
+import { DATASET_LOCKED_MESSAGE, isDatasetLocked } from '@/modules/dataset/types/constants'
 
 const route = useRoute()
 const router = useRouter()
@@ -23,12 +28,17 @@ const { addToast } = useToast()
 const datasetId = route.params.id as string
 const datasetDetailUrl = `/datasets/${datasetId}`
 
+/** ?date=YYYY-MM-DD opens the form in edit mode for that row. The PUT endpoint
+ * is an upsert by date, so saving replaces the row (or fills a missing one) */
+const editDate = typeof route.query.date === 'string' ? route.query.date : ''
+const isEditMode = editDate !== ''
+
 /** The dataset decides which fields are required (resolution) and which ET block is shown */
 const datasetDetail = ref<DatasetDetail | null>(null)
 const isLoadingDataset = ref(true)
 const loadError = ref('')
 
-onMounted(async () => {
+const loadDataset = async () => {
   try {
     const data = await fetchDataset(datasetId)
     datasetDetail.value = mapToDatasetDetail(data)
@@ -38,7 +48,11 @@ onMounted(async () => {
   } finally {
     isLoadingDataset.value = false
   }
-})
+}
+
+
+/** Normalization has started : API rejects writes, so the form is disabled */
+const isLocked = computed(() => isDatasetLocked(datasetDetail.value?.status))
 
 /** Shape the template uses; filled from the loaded dataset */
 const dataset = computed(() => {
@@ -85,6 +99,60 @@ const formData = ref({
     sunshineHours: emptyMetric(),
   },
   windSpeedHeight: null as number | null,
+})
+
+/** A stored min / max / avg value back into the form's shape */
+const toMetricInput = (metric: MetricStats | null): PenmanMetricInput => {
+  if (!metric) {
+    return emptyMetric()
+  }
+  if (metric.avg !== null) {
+    return { mode: 'avg', avg: metric.avg, min: null, max: null }
+  }
+  if (metric.min !== null || metric.max !== null) {
+    return { mode: 'min_max', avg: null, min: metric.min, max: metric.max }
+  }
+  return emptyMetric()
+}
+
+/** Radiation is stored as a single number */
+const toSingleMetricInput = (value: number | null): PenmanMetricInput => {
+  return { mode: 'avg', avg: value, min: null, max: null }
+}
+
+const fillFormFromRow = (row: DatasetTimeSeries) => {
+  formData.value = {
+    /** The API sends "YYYY-MM-DD 00:00:00"; the date input needs YYYY-MM-DD, the month input YYYY-MM */
+    date: isMonthly.value ? row.date.slice(0, 7) : row.date.slice(0, 10),
+    periodIndex: row.periodIndex ?? 1,
+    rainyDays: row.rainyDays ?? 0,
+    rainfallInMm: row.rainfallInMm,
+    observedDischarge: row.observedDischargeQ,
+    evapotranspirationInMm: row.evapotranspirationInMm,
+    penman: {
+      temperature: toMetricInput(row.temperature),
+      humidity: toMetricInput(row.humidity),
+      windSpeed: toMetricInput(row.windSpeed),
+      pressure: toMetricInput(row.pressure),
+      solarRadiation: toSingleMetricInput(row.solarRadiation),
+      sunlightFraction: toSingleMetricInput(row.sunlightFraction),
+      sunshineHours: toSingleMetricInput(row.sunShineHours),
+    },
+    windSpeedHeight: row.windSpeedHeight ?? null,
+  }
+}
+
+onMounted(async () => {
+  await loadDataset()
+  if (!isEditMode || !datasetDetail.value) {
+    return
+  }
+  const row = datasetDetail.value.timeseries.find((item) => item.date.slice(0, 10) === editDate)
+  if (!row) {
+    loadError.value = 'This row no longer exists. Please go back and try again.'
+    return
+  }
+  fillFormFromRow(row)
 })
 
 /** The min / max / avg fields of a Penman row, shown in this order */
@@ -314,10 +382,15 @@ const submitForm = async () => {
     isSubmitting.value = true
     await fetchInputDatasetRow(datasetId, payload)
     /** The toast container lives in App.vue, so the toast stays visible after navigating */
-    addToast(`Data point for ${payload.date} saved.`, 'success')
+    addToast(`Data point for ${payload.date} ${isEditMode ? 'updated' : 'saved'}.`, 'success')
     router.push(datasetDetailUrl)
   } catch (error) {
     console.error('Failed to save data point:', error)
+    if (isDatasetLockedError(error)) {
+      addToast(DATASET_LOCKED_MESSAGE, 'danger', 5000)
+      await loadDataset()
+      return
+    }
     addToast(getApiErrorMessage(error), 'danger', 5000)
   } finally {
     isSubmitting.value = false
@@ -328,10 +401,22 @@ const submitForm = async () => {
 <template>
   <div class="dashboard-content">
     <PageHeader
-      title="Add Time Series Data"
-      :description="`Add a new data point for dataset: ${dataset.name}`"
+      :title="isEditMode ? 'Edit Time Series Data' : 'Add Time Series Data'"
+      :description="
+        isEditMode
+          ? `Edit the data point for ${formData.date} in dataset: ${dataset.name}`
+          : `Add a new data point for dataset: ${dataset.name}`
+      "
       page-title-class="gap-1"
     />
+
+    <!-- False while loading, since there is no status yet -->
+    <p
+      v-if="isLocked"
+      class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700"
+    >
+      {{ DATASET_LOCKED_MESSAGE }}
+    </p>
 
     <!-- Loading / error state -->
     <Card v-if="isLoadingDataset || loadError" class-name="p-4">
@@ -365,8 +450,13 @@ const submitForm = async () => {
                   :input-attributes="{
                     min: isMonthly ? dataset.startDate.substring(0, 7) : dataset.startDate,
                     max: isMonthly ? dataset.endDate.substring(0, 7) : dataset.endDate,
+                    readonly: isEditMode,
                   }"
-                  :hint="`Valid range: ${dataset.startDate} to ${dataset.endDate}`"
+                  :hint="
+                    isEditMode
+                      ? 'The date identifies the row and cannot be changed'
+                      : `Valid range: ${dataset.startDate} to ${dataset.endDate}`
+                  "
                 />
 
                 <!-- Period Index -->
@@ -375,6 +465,7 @@ const submitForm = async () => {
                   label="Period Index"
                   v-model="formData.periodIndex"
                   :options="periodIndexOptions"
+                  :disabled="isEditMode"
                   wrapper-class="w-full"
                   input-class="w-full"
                   required
@@ -643,8 +734,8 @@ const submitForm = async () => {
         <BaseButton
           type="submit"
           color="primary"
-          :label="isSubmitting ? 'Saving...' : 'Save Data Point'"
-          :disabled="isSubmitting"
+          :label="isSubmitting ? 'Saving...' : isEditMode ? 'Update Data Point' : 'Save Data Point'"
+          :disabled="isSubmitting || isLocked"
           class-name="w-48"
         />
       </div>

@@ -3,13 +3,11 @@ import type { NormalizedTimeseriesResponse } from '@/modules/dataset/types/api'
 
 export type DatasetStatus =
   | 'normalized'
-  | 'validating'
   | 'draft'
   | 'pending'
   | 'valid'
   | 'invalid'
   | 'normalizing'
-  | 'on-queue-validation'
   | 'on-queue-normalization'
 
 export type DatasetTimeseriesStatus = 'missing' | 'valid' | 'invalid' | 'pending'
@@ -48,6 +46,11 @@ export interface DatasetTimeSeries {
 
   observedDischargeQ: number | null
   status: string
+
+  /** Optional until the backend returns them; used to pre-fill the edit form */
+  periodIndex?: number
+  rainyDays?: number
+  windSpeedHeight?: number | null
 }
 
 export interface DatasetOverview {

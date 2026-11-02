@@ -10,8 +10,13 @@ import Card from '@/core/components/molecules/display/Card.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 
 import type { DatasetDetail } from '@/modules/dataset/types/dataset'
-import { fetchDataset, fetchUploadDatasetTimeseries } from '@/modules/dataset/types/api'
+import {
+  fetchDataset,
+  fetchUploadDatasetTimeseries,
+  isDatasetLockedError,
+} from '@/modules/dataset/types/api'
 import { mapToDatasetDetail } from '@/modules/dataset/types/mapper'
+import { DATASET_LOCKED_MESSAGE, isDatasetLocked } from '@/modules/dataset/types/constants'
 import DatasetNavigation from '@/modules/dataset/components/organisms/DatasetNavigation.vue'
 import DatasetCsvUpload from '@/modules/dataset/components/organisms/DatasetCsvUpload.vue'
 
@@ -27,7 +32,7 @@ const dataset = ref<DatasetDetail | null>(null)
 const isLoadingDataset = ref(true)
 const loadError = ref('')
 
-onMounted(async () => {
+const loadDataset = async () => {
   try {
     const data = await fetchDataset(datasetId)
     dataset.value = mapToDatasetDetail(data)
@@ -37,7 +42,12 @@ onMounted(async () => {
   } finally {
     isLoadingDataset.value = false
   }
-})
+}
+
+onMounted(loadDataset)
+
+/** Normalization has started : API rejects writes, so the form is disabled */
+const isLocked = computed(() => isDatasetLocked(dataset.value?.status))
 
 const pageDescription = computed(() => {
   if (!dataset.value) {
@@ -83,6 +93,11 @@ const submitForm = async () => {
     router.push(datasetDetailUrl)
   } catch (error) {
     console.error('Failed to upload file:', error)
+    if (isDatasetLockedError(error)) {
+      addToast(DATASET_LOCKED_MESSAGE, 'danger', 5000)
+      await loadDataset()
+      return
+    }
     addToast(getApiErrorMessage(error), 'danger', 5000)
   } finally {
     isSubmitting.value = false
@@ -103,7 +118,14 @@ const submitForm = async () => {
       </template>
     </Card>
 
-    <section v-else-if="dataset">
+    <section v-else-if="dataset" class="flex flex-col gap-4">
+      <p
+        v-if="isLocked"
+        class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700"
+      >
+        {{ DATASET_LOCKED_MESSAGE }}
+      </p>
+
       <form @submit.prevent="submitForm">
         <Card class-name="p-2 rounded">
           <template #header>
@@ -137,7 +159,7 @@ const submitForm = async () => {
                 icon="upload"
                 icon-position="start"
                 class-name="w-36"
-                :disabled="isSubmitting"
+                :disabled="isSubmitting || isLocked"
               />
             </div>
           </template>
