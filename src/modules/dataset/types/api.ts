@@ -235,8 +235,28 @@ export const fetchInputDatasetRow = async (
   request: DatasetTimeseriesInputRequest,
 ): Promise<DatasetCreateResponse> => {
   const response = await apiConfig.post<SuccessResponse<DatasetCreateResponse>>(
-    DATASET_ENDPOINTS.INPUT_ROW(id),
+    DATASET_ENDPOINTS.INPUT_TIMESERIES(id),
     request,
+  )
+
+  return response.data.data
+}
+
+export const fetchUploadDatasetTimeseries = async (
+  id: string,
+  file: File,
+): Promise<DatasetCreateResponse> => {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const response = await apiConfig.post<SuccessResponse<DatasetCreateResponse>>(
+    DATASET_ENDPOINTS.UPLOAD_TIMESERIES(id),
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    },
   )
 
   return response.data.data

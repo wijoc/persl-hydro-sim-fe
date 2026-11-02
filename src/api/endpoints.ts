@@ -46,7 +46,8 @@ export const DATASET_ENDPOINTS = {
   UPDATE: (id: string | number) => `${API_VERSION}/datasets/${id}`,
   DELETE: (id: string | number) => `${API_VERSION}/datasets/${id}`,
   SUMMARY: `${API_VERSION}/datasets/summary`,
-  INPUT_ROW: (id: string | number) => `${API_VERSION}/datasets/${id}/input-row`,
+  INPUT_TIMESERIES: (id: string | number) => `${API_VERSION}/datasets/${id}/input-timeseries`,
+  UPLOAD_TIMESERIES: (id: string | number) => `${API_VERSION}/datasets/${id}/upload-timeseries`,
 }
 
 export const SIMULATION_ENDPOINTS = {
