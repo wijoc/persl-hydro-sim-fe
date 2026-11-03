@@ -11,6 +11,7 @@ export const mapToDatasetOverview = (data: DatasetOverviewResponse[] = []): Data
       start: item.dateRange?.start || '-',
       end: item.dateRange?.end || '-',
     },
+    normalizationMode: item.normalizationMode,
     resolution: item.resolution,
     status: item.status,
     basin: item.basin,

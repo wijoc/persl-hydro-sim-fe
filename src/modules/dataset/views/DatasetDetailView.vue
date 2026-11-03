@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Swal from 'sweetalert2'
 
@@ -9,6 +9,7 @@ import type { SelectOption } from '@/core/types/api_common'
 import { ET_SOURCE } from '@/core/types/constant'
 
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
+import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
 
@@ -26,6 +27,8 @@ import {
   DATASET_TIMESERIES_STATUS_OPTIONS,
   DATASET_LOCKED_MESSAGE,
   isDatasetLocked,
+  canValidateDataset,
+  canNormalizeDataset,
 } from '@/modules/dataset/types/constants'
 import {
   fetchDataset,
@@ -35,16 +38,19 @@ import {
 import { mapToDatasetDetail } from '@/modules/dataset/types/mapper'
 import DatasetDetailRaw from '@/modules/dataset/components/organisms/DatasetDetailRaw.vue'
 import DatasetDetailNormalized from '@/modules/dataset/components/organisms/DatasetDetailNormalized.vue'
+import { useDatasetActions } from '@/modules/dataset/composables/useDatasetActions'
 
 const route = useRoute()
-const id = (route.params.id as string) || '1'
+
+/** Computed, not read once : duplicating navigates to another dataset on this same page */
+const id = computed(() => route.params.id as string)
 
 const dataset = ref<DatasetDetail | null>(null)
 const { addToast } = useToast()
 
 const loadDataset = async () => {
   try {
-    const data = await fetchDataset(id)
+    const data = await fetchDataset(id.value)
     if (data) {
       dataset.value = mapToDatasetDetail(data)
       // console.log(dataset)
@@ -59,6 +65,20 @@ onMounted(() => {
   loadBasinOptions()
   loadDataset()
 })
+
+/** Vue reuses this page when going from one dataset to another, so reload on id change */
+watch(id, () => {
+  dataset.value = null
+  loadDataset()
+})
+
+const { busyAction, duplicateDataset, validateDataset, normalizeDataset } = useDatasetActions()
+
+/** For the dataset actions : reload, then report the new status */
+const reloadDataset = async () => {
+  await loadDataset()
+  return dataset.value?.status
+}
 
 interface Props {
   title?: string
@@ -201,7 +221,7 @@ const handleDeleteRow = async (row: { uid: string; date: string }) => {
   }
 
   try {
-    await fetchDeleteDatasetTimeseries(id, row.uid)
+    await fetchDeleteDatasetTimeseries(id.value, row.uid)
     addToast(`Data for ${date} deleted.`, 'success')
   } catch (error) {
     console.error('Failed to delete row:', error)
@@ -229,6 +249,39 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
             <span class="font-bold italic">{{ dataset.dateRange?.year }}</span></span
           >
         </div>
+      </template>
+      <!-- Allowed in every status : duplicating is how a locked dataset gets changed -->
+      <template v-if="dataset" #actions>
+        <!-- Duplicate : any status, it's how a locked dataset gets changed -->
+        <BaseButton
+          :label="busyAction === 'duplicate' ? 'Duplicating...' : 'Duplicate'"
+          color="outline-secondary"
+          size="md"
+          icon="copy"
+          icon-position="start"
+          :disabled="busyAction !== ''"
+          @click="duplicateDataset(dataset)"
+        />
+        <BaseButton
+          v-if="canValidateDataset(dataset.status)"
+          :label="busyAction === 'validate' ? 'Validating...' : 'Validate'"
+          color="primary"
+          size="md"
+          icon="check"
+          icon-position="start"
+          :disabled="busyAction !== ''"
+          @click="validateDataset(dataset, reloadDataset)"
+        />
+        <BaseButton
+          v-if="canNormalizeDataset(dataset.status)"
+          :label="busyAction === 'normalize' ? 'Starting...' : 'Normalize'"
+          color="primary"
+          size="md"
+          icon="play"
+          icon-position="start"
+          :disabled="busyAction !== ''"
+          @click="normalizeDataset(dataset, reloadDataset)"
+        />
       </template>
     </PageHeader>
 

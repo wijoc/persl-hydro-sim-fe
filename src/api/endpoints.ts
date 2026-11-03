@@ -46,9 +46,11 @@ export const DATASET_ENDPOINTS = {
   UPDATE: (id: string | number) => `${API_VERSION}/datasets/${id}`,
   DELETE: (id: string | number) => `${API_VERSION}/datasets/${id}`,
   SUMMARY: `${API_VERSION}/datasets/summary`,
+  DUPLICATE: (id: string | number) => `${API_VERSION}/datasets/${id}/duplicate`,
+  VALIDATE: (id: string | number) => `${API_VERSION}/datasets/${id}/validate`, // Validate dataset
+  NORMALIZE: (id: string | number) => `${API_VERSION}/datasets/${id}/normalize`, // Normalize dataset for normalizating process
   INPUT_TIMESERIES: (id: string | number) => `${API_VERSION}/datasets/${id}/input-timeseries`,
   UPLOAD_TIMESERIES: (id: string | number) => `${API_VERSION}/datasets/${id}/upload-timeseries`,
-  /** Placeholder : the backend endpoint doesn't exist yet */
   DELETE_TIMESERIES: (id: string | number, timeseriesId: string | number) =>
     `${API_VERSION}/datasets/${id}/timeseries/${timeseriesId}`,
 }

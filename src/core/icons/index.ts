@@ -50,6 +50,7 @@ import ClockDashedIcon from './ClockDashedIcon.vue'
 import InfoCircleIcon from './InfoCircleIcon.vue'
 import ArrowToTopIcon from './ArrowToTopIcon.vue'
 import CloudRainAltIcon from './CloudRainAltIcon.vue'
+import CopyIcon from './CopyIcon.vue'
 
 export const icons = {
   analyze: AnalyzeIcon,
@@ -107,6 +108,7 @@ export const icons = {
   'info-circle': InfoCircleIcon,
   'arrow-to-top': ArrowToTopIcon,
   'cloud-rain-alt': CloudRainAltIcon,
+  copy: CopyIcon,
 } as const
 
 export type IconName = keyof typeof icons

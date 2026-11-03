@@ -11,11 +11,15 @@ import {
   DATASET_TABLE_HEADERS,
   getStatusVariant,
   getEtSourceVariant,
+  getNormalizationModeVariant,
+  canValidateDataset,
+  canNormalizeDataset,
 } from '@/modules/dataset/types/constants'
 import {
   fetchDatasets,
   fetchDatasetSummary,
-  type DatasetOverviewRequest,
+  fetchDeleteDataset,
+  type DatasetFilterRequest,
   type DatasetSummaryResponse,
 } from '@/modules/dataset/types/api'
 import type { DatasetOverview, DatasetStatus } from '@/modules/dataset/types/dataset'
@@ -31,6 +35,8 @@ import TableRowActions from '@/core/components/molecules/table/TableRowActions.v
 import DataTable from '@/core/components/organisms/DataTable.vue'
 
 import Swal from 'sweetalert2'
+
+import { useDatasetActions } from '@/modules/dataset/composables/useDatasetActions'
 
 interface props {
   title: string
@@ -113,7 +119,7 @@ const totalPages = ref(1)
 const totalItems = ref(0)
 const isLoading = ref(false)
 
-const request = ref<DatasetOverviewRequest>({
+const request = ref<DatasetFilterRequest>({
   page: 1,
   limit: 10,
   search: '',
@@ -148,6 +154,15 @@ const loadSummary = async () => {
   }
 }
 
+const { busyAction, duplicateDataset, validateDataset, normalizeDataset } = useDatasetActions()
+
+/** For the dataset actions : reload the table and summary, then report the row's new status
+ * (undefined if a filter now hides the row) */
+const reloadAfterAction = async (uid: string) => {
+  await Promise.all([loadDatasets(), loadSummary()])
+  return tableData.value.find((item) => item.uid === uid)?.status
+}
+
 const handleDelete = async (row: DatasetOverview) => {
   const result = await Swal.fire({
     title: 'Are you sure?',
@@ -163,27 +178,27 @@ const handleDelete = async (row: DatasetOverview) => {
     buttonsStyling: false,
   })
 
-  // if (result.isConfirmed) {
-  //   try {
-  //     await fetchDeleteDataset(row.uid)
-  //     await Swal.fire({
-  //       title: 'Deleted!',
-  //       text: 'Dataset has been deleted successfully.',
-  //       icon: 'success',
-  //       timer: 1500,
-  //       showConfirmButton: false,
-  //     })
-  //     loadDatasets()
-  //     loadSummary()
-  //   } catch (error) {
-  //     console.error('Failed to delete dataset:', error)
-  //     Swal.fire({
-  //       title: 'Error!',
-  //       text: 'Failed to delete dataset.',
-  //       icon: 'error',
-  //     })
-  //   }
-  // }
+  if (result.isConfirmed) {
+    try {
+      await fetchDeleteDataset(row.uid)
+      await Swal.fire({
+        title: 'Deleted!',
+        text: 'Dataset has been deleted successfully.',
+        icon: 'success',
+        timer: 1500,
+        showConfirmButton: false,
+      })
+      loadDatasets()
+      loadSummary()
+    } catch (error) {
+      console.error('Failed to delete dataset:', error)
+      Swal.fire({
+        title: 'Error!',
+        text: 'Failed to delete dataset.',
+        icon: 'error',
+      })
+    }
+  }
 }
 
 const handlePageChange = (page: number) => {
@@ -315,18 +330,38 @@ onMounted(() => {
         :total-items="totalItems"
         @page-change="handlePageChange"
       >
-        <template #cell-etSource="{ row }">
-          <BaseBadge :variant="getEtSourceVariant(row.etSource)" :text="row.etSource" />
-        </template>
-        <template #cell-timePeriod="{ row }">
-          <span class="text-sm italic">{{ row.dateRange?.start }} - {{ row.dateRange?.end }}</span>
+        <template #cell-name="{ row }">
+          <div class="flex flex-col min-w-0">
+            <span class="font-medium truncate" :title="row.name">{{ row.name }}</span>
+            <span class="text-xs text-gray-500 truncate">{{ row.basin?.name || 'No basin' }}</span>
+          </div>
         </template>
         <template #cell-status="{ row }">
           <BaseBadge :variant="getStatusVariant(row.status)" :text="row.status" />
         </template>
-        <template #cell-basin="{ row }">
-          <span v-if="row.basin">{{ row.basin?.name }}</span>
-          <span v-else>-</span>
+        <template #cell-timePeriod="{ row }">
+          <span class="text-sm">{{ row.dateRange?.start }} - {{ row.dateRange?.end }}</span>
+        </template>
+        <template #cell-resolution="{ row }">
+          <span class="text-sm capitalize">{{ row.resolution }}</span>
+        </template>
+        <!-- Each badge has a label : ET source and normalization mode can both be "manual" -->
+        <template #cell-processing="{ row }">
+          <div class="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 text-xs">
+            <span class="text-gray-500">ET Source</span>
+            <div>
+              <BaseBadge :variant="getEtSourceVariant(row.etSource)" :text="row.etSource" />
+            </div>
+            <span class="text-gray-500">Normalization</span>
+            <div>
+              <BaseBadge
+                v-if="row.normalizationMode"
+                :variant="getNormalizationModeVariant(row.normalizationMode)"
+                :text="row.normalizationMode"
+              />
+              <span v-else>-</span>
+            </div>
+          </div>
         </template>
 
         <template #cell-action="{ row }">
@@ -334,7 +369,39 @@ onMounted(() => {
             :view-to="`/datasets/${row.uid}`"
             :edit-to="`/datasets/${row.uid}/edit`"
             @delete="handleDelete(row)"
-          />
+          >
+            <template #append>
+              <BaseButton
+                color="outline-secondary"
+                icon="copy"
+                :icon-size="{ width: 17, height: 20 }"
+                class-name="rounded-full px-1.5 py-1 h-fit"
+                title="Duplicate"
+                :disabled="busyAction !== ''"
+                @click="duplicateDataset(row)"
+              />
+              <BaseButton
+                v-if="canValidateDataset(row.status)"
+                color="outline-success"
+                icon="check"
+                :icon-size="{ width: 17, height: 20 }"
+                class-name="rounded-full px-1.5 py-1 h-fit"
+                title="Validate"
+                :disabled="busyAction !== ''"
+                @click="validateDataset(row, () => reloadAfterAction(row.uid))"
+              />
+              <BaseButton
+                v-if="canNormalizeDataset(row.status)"
+                color="outline-primary"
+                icon="play"
+                :icon-size="{ width: 17, height: 20 }"
+                class-name="rounded-full px-1.5 py-1 h-fit"
+                title="Normalize"
+                :disabled="busyAction !== ''"
+                @click="normalizeDataset(row, () => reloadAfterAction(row.uid))"
+              />
+            </template>
+          </TableRowActions>
         </template>
       </DataTable>
     </section>

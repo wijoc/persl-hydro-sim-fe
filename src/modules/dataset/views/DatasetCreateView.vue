@@ -204,6 +204,16 @@ const getApiErrorMessage = (error: unknown): string => {
 const router = useRouter()
 const isSubmitting = ref(false)
 
+/** Without a time-series file the backend creates the dataset as a draft (no data yet) */
+const isDraft = computed(() => !formData.value.file)
+
+const submitLabel = computed(() => {
+  if (isSubmitting.value) {
+    return 'Saving...'
+  }
+  return isDraft.value ? 'Save as Draft' : 'Save Dataset'
+})
+
 const submitForm = async () => {
   if (!validateStep(currentStep.value)) {
     showErrorToast()
@@ -223,7 +233,14 @@ const submitForm = async () => {
       file: formData.value.file,
     })
     /** The toast container lives in App.vue, so the toast stays visible after navigating */
-    addToast(`Dataset "${createdDataset.name}" created successfully.`, 'success')
+    if (isDraft.value) {
+      addToast(
+        `Dataset "${createdDataset.name}" saved as draft. Add its time-series data next.`,
+        'success',
+      )
+    } else {
+      addToast(`Dataset "${createdDataset.name}" created successfully.`, 'success')
+    }
     router.push(`/datasets/${createdDataset.uid}`)
   } catch (error) {
     console.error('Failed to create dataset:', error)
@@ -453,7 +470,10 @@ const submitForm = async () => {
               />
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-3">
+              <span v-if="currentStep === 3 && isDraft" class="text-sm text-gray-500">
+                No file selected : you can add data later
+              </span>
               <BaseButton
                 v-if="isDev && currentStep === 1"
                 type="button"
@@ -463,7 +483,7 @@ const submitForm = async () => {
                 :attributes="{ id: 'btn-fill-test-dataset' }"
                 @click="fillTestData"
               />
-              <div class="w-24">
+              <div class="min-w-24">
                 <BaseButton
                   v-if="currentStep < 3"
                   type="button"
@@ -472,13 +492,16 @@ const submitForm = async () => {
                   label="Next"
                   class-name="w-full"
                 />
+                <!-- Outlined for a draft, filled once a file is selected -->
                 <BaseButton
                   v-else
                   type="submit"
-                  color="primary"
-                  :label="isSubmitting ? 'Submitting...' : 'Submit'"
+                  :color="isDraft ? 'outline-primary' : 'primary'"
+                  :label="submitLabel"
+                  :icon="isDraft ? 'save' : 'check'"
+                  icon-position="start"
                   :disabled="isSubmitting"
-                  class-name="w-full"
+                  class-name="w-full px-4 gap-1"
                 />
               </div>
             </div>

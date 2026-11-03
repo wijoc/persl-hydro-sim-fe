@@ -61,6 +61,7 @@ export interface DatasetOverview {
     start: string
     end: string
   }
+  normalizationMode: NormalizationMode
   resolution: InputResolution
   status: DatasetStatus
   basin: {

@@ -18,6 +18,15 @@ export interface DatasetOverviewRequest {
   status?: string | string[] | null
 }
 
+/** Filters of the dataset overview page. They are single selects, so search, status and basin
+ * always have a value (an empty value means "All"). Narrower than DatasetOverviewRequest so
+ * they fit the inputs, and can still be passed to fetchDatasets */
+export interface DatasetFilterRequest extends DatasetOverviewRequest {
+  search: string
+  status: string | null
+  basin: string
+}
+
 export interface DatasetOverviewResponse {
   uid: string
   name: string
@@ -26,6 +35,7 @@ export interface DatasetOverviewResponse {
     start: string
     end: string
   }
+  normalizationMode: NormalizationMode
   resolution: InputResolution
   status: DatasetStatus
   basin: {
@@ -175,6 +185,16 @@ export interface DatasetSummaryResponse {
   totalDatasetWithProject: number
 }
 
+export interface DuplicateDatasetRequest {
+  name?: string
+  includeTimeseries: boolean // Default is false
+}
+
+export interface ActionDatasetResponse {
+  uid: string
+  name: string
+}
+
 export const fetchDatasets = async (
   request: DatasetOverviewRequest = {
     page: 1,
@@ -283,6 +303,10 @@ export const fetchDeleteDatasetTimeseries = async (
   await apiConfig.delete(DATASET_ENDPOINTS.DELETE_TIMESERIES(id, timeseriesId))
 }
 
+export const fetchDeleteDataset = async (id: string): Promise<void> => {
+  await apiConfig.delete(DATASET_ENDPOINTS.DELETE(id))
+}
+
 export const fetchDataset = async (id: string): Promise<DatasetDetailResponse> => {
   const response = await apiConfig.get<SuccessResponse<DatasetDetailResponse>>(
     DATASET_ENDPOINTS.DETAIL(id),
@@ -296,6 +320,34 @@ export const fetchDataset = async (id: string): Promise<DatasetDetailResponse> =
 export const fetchDatasetSummary = async (): Promise<DatasetSummaryResponse> => {
   const response = await apiConfig.get<SuccessResponse<DatasetSummaryResponse>>(
     DATASET_ENDPOINTS.SUMMARY,
+  )
+
+  return response.data.data
+}
+
+export const fetchDuplicateDataset = async (
+  id: string,
+  request: DuplicateDatasetRequest,
+): Promise<ActionDatasetResponse> => {
+  const response = await apiConfig.post<SuccessResponse<ActionDatasetResponse>>(
+    DATASET_ENDPOINTS.DUPLICATE(id),
+    request,
+  )
+
+  return response.data.data
+}
+
+export const fetchValidateDataset = async (id: string): Promise<ActionDatasetResponse> => {
+  const response = await apiConfig.post<SuccessResponse<ActionDatasetResponse>>(
+    DATASET_ENDPOINTS.VALIDATE(id),
+  )
+
+  return response.data.data
+}
+
+export const fetchNormalizeDataset = async (id: string): Promise<ActionDatasetResponse> => {
+  const response = await apiConfig.post<SuccessResponse<ActionDatasetResponse>>(
+    DATASET_ENDPOINTS.NORMALIZE(id),
   )
 
   return response.data.data
