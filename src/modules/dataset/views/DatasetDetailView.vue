@@ -239,6 +239,7 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
 
 <template>
   <div class="dashboard-content">
+    <DatasetNavigation />
     <PageHeader :title="pageTitle" :description="dataset ? undefined : props.description">
       <template v-if="dataset" #meta>
         <div class="flex items-center gap-2 mt-1">

@@ -103,8 +103,9 @@ export interface DatasetStep {
 export interface DatasetForm {
   name: string
   basin: number | null
-  startDate: string
-  endDate: string
+  /** A dataset covers whole calendar years : 1 Jan of startYear to 31 Dec of endYear */
+  startYear: string
+  endYear: string
   resolution: InputResolution
   normalizationMode: NormalizationMode
   etSource: EtSource

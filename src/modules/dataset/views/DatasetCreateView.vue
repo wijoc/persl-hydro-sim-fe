@@ -13,6 +13,8 @@ import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
+import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
+import BaseYearPicker from '@/core/components/atoms/BaseYearPicker.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
@@ -53,8 +55,8 @@ const currentStep = ref(1)
 const formData = ref<DatasetForm>({
   name: '',
   basin: null as number | null,
-  startDate: '',
-  endDate: '',
+  startYear: '',
+  endYear: '',
   resolution: 'daily',
   normalizationMode: 'manual',
   etSource: 'manual',
@@ -102,6 +104,34 @@ const resolutionOptions = DATASET_RESOLUTION_OPTIONS
 
 const errors = ref<Partial<Record<keyof DatasetForm, string>>>({})
 
+/** Allowed range for the dataset years */
+const MIN_YEAR = 1900
+const MAX_YEAR = new Date().getFullYear()
+
+/** Max to x years of data in a dataset,
+ * including both start and end year */
+const MAX_YEAR_SPAN = 10
+
+/** The end year must be greater or equal to the start year or more than MAX_YEAR_SPAN years after it */
+const endYearMin = computed(() => {
+  return formData.value.startYear ? Number(formData.value.startYear) : MIN_YEAR
+})
+const endYearMax = computed(() => {
+  if (!formData.value.startYear) {
+    return MAX_YEAR
+  }
+  return Math.min(Number(formData.value.startYear) + MAX_YEAR_SPAN - 1, MAX_YEAR)
+})
+
+/** Picking a start year that makes the current end year invalid clears the end year */
+const handleStartYearChange = () => {
+  errors.value.startYear = undefined
+  const endYear = Number(formData.value.endYear)
+  if (formData.value.endYear && (endYear < endYearMin.value || endYear > endYearMax.value)) {
+    formData.value.endYear = ''
+  }
+}
+
 const validateStep = (step: number) => {
   let schema: Partial<Record<keyof DatasetForm, ValidationRule[]>> = {}
 
@@ -110,8 +140,8 @@ const validateStep = (step: number) => {
       name: [validators.required('Name is required')],
       basin: [validators.required('Basin is required')],
       resolution: [validators.required('Resolution is required')],
-      startDate: [validators.required('Start date is required')],
-      endDate: [validators.required('End date is required')],
+      startYear: [validators.required('Start year is required')],
+      endYear: [validators.required('End year is required')],
     }
   } else if (step === 2) {
     schema = {
@@ -130,11 +160,17 @@ const validateStep = (step: number) => {
 
   let customValid = true
   if (step === 1 && isValid) {
-    if (formData.value.startDate && formData.value.endDate) {
-      if (new Date(formData.value.startDate) > new Date(formData.value.endDate)) {
-        errors.value.endDate = 'End date must be after start date'
-        customValid = false
-      }
+    const startYear = Number(formData.value.startYear)
+    const endYear = Number(formData.value.endYear)
+    if (startYear < MIN_YEAR || startYear > MAX_YEAR) {
+      errors.value.startYear = `Pick a year between ${MIN_YEAR} and ${MAX_YEAR}`
+      customValid = false
+    } else if (endYear < startYear) {
+      errors.value.endYear = 'End year cannot be before start year'
+      customValid = false
+    } else if (endYear - startYear + 1 > MAX_YEAR_SPAN) {
+      errors.value.endYear = `A dataset can cover at most ${MAX_YEAR_SPAN} years`
+      customValid = false
     }
   }
 
@@ -170,18 +206,6 @@ const prevStep = () => {
     currentStep.value--
     updateStepperState()
   }
-}
-
-/** The form uses month inputs (YYYY-MM), the API needs full dates */
-const firstDayOfMonth = (month: string): string => {
-  return `${month}-01`
-}
-
-const lastDayOfMonth = (month: string): string => {
-  const [year, monthNumber] = month.split('-').map(Number)
-  /** Day 0 of the next month is the last day of this month */
-  const lastDay = new Date(year!, monthNumber!, 0).getDate()
-  return `${month}-${String(lastDay).padStart(2, '0')}`
 }
 
 /** Prefer the backend's own message, e.g. "Cannot upload monthly file to daily dataset" */
@@ -225,8 +249,9 @@ const submitForm = async () => {
     const createdDataset = await fetchCreateDataset({
       name: formData.value.name,
       basinId: String(formData.value.basin),
-      startDate: firstDayOfMonth(formData.value.startDate),
-      endDate: lastDayOfMonth(formData.value.endDate),
+      /** The form only asks for years; the dataset covers those whole years */
+      startDate: `${formData.value.startYear}-01-01`,
+      endDate: `${formData.value.endYear}-12-31`,
       resolution: formData.value.resolution,
       normalizationMode: formData.value.normalizationMode,
       etSource: formData.value.etSource,
@@ -329,22 +354,53 @@ const submitForm = async () => {
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <LabeledInput
-                type="month"
-                label="Start Date"
-                wrapper-class="w-full"
-                input-class="w-full"
-                v-model="formData.startDate"
-                :error="errors.startDate"
-              />
-              <LabeledInput
-                type="month"
-                label="End Date"
-                wrapper-class="w-full"
-                input-class="w-full"
-                v-model="formData.endDate"
-                :error="errors.endDate"
-              />
+              <!-- Year pickers, laid out like the other labeled fields -->
+              <div class="relative flex w-full flex-col gap-2">
+                <label class="text-sm font-medium text-gray-700">Start Year</label>
+                <BaseYearPicker
+                  v-model="formData.startYear"
+                  :min="MIN_YEAR"
+                  :max="MAX_YEAR"
+                  :invalid="Boolean(errors.startYear)"
+                  @update:model-value="handleStartYearChange"
+                />
+                <span
+                  v-if="errors.startYear"
+                  class="absolute -bottom-[18px] left-0 text-[11px] text-destructive leading-tight"
+                  >{{ errors.startYear }}</span
+                >
+              </div>
+
+              <div class="relative flex w-full flex-col gap-2">
+                <label class="text-sm font-medium text-gray-700">End Year</label>
+                <BaseYearPicker
+                  v-model="formData.endYear"
+                  :min="endYearMin"
+                  :max="endYearMax"
+                  :invalid="Boolean(errors.endYear)"
+                  @update:model-value="errors.endYear = undefined"
+                />
+                <span
+                  v-if="errors.endYear"
+                  class="absolute -bottom-[18px] left-0 text-[11px] text-destructive leading-tight"
+                  >{{ errors.endYear }}</span
+                >
+              </div>
+            </div>
+
+            <!-- Tip : why only years can be chosen -->
+            <div class="flex gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
+              <BaseIcon name="info-circle" class="mt-0.5 shrink-0 text-blue-500" :size="18" />
+              <p class="text-sm text-blue-700">
+                A dataset covers whole years, from 1 January of the start year to 31 December of the
+                end year, up to {{ MAX_YEAR_SPAN }} years.
+                <template v-if="formData.startYear && formData.endYear">
+                  This dataset will run from
+                  <span class="font-semibold">01-01-{{ formData.startYear }}</span> to
+                  <span class="font-semibold">31-12-{{ formData.endYear }}</span
+                  >.
+                </template>
+              </p>
             </div>
           </div>
 
