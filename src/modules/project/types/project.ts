@@ -102,6 +102,26 @@ export interface SimulationMethodPeriod {
   q80: number | null
 }
 
+/** Flow duration curve values of one method over the whole simulation */
+export interface SimulationFdc {
+  q20: number | null
+  q50: number | null
+  q80: number | null
+}
+
+/** A value and the period it happened in, e.g. 0.0120 at "Aug W2" */
+export interface PeriodValue {
+  value: number
+  label: string
+}
+
+/** Lowest, mean and highest of one series across all periods */
+export interface PeriodRangeSummary {
+  lowest: PeriodValue
+  mean: number
+  highest: PeriodValue
+}
+
 export interface SimulationPeriod {
   periodIndex: number
   label: string
@@ -123,6 +143,8 @@ export interface ProjectDetailSimulation {
   resolution: OutputResolution
   methods: Methods[]
   periods: SimulationPeriod[]
+  /** Only methods the API sent FDC values for */
+  fdc: Partial<Record<Methods, SimulationFdc>>
   /** Parameters the simulation ran with, null when the API doesn't send them (baseline) */
   parameters: ProjectParameters | null
 }

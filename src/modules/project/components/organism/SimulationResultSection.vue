@@ -4,7 +4,7 @@ import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
-import StatWidgetCard from '@/core/components/molecules/display/StatWidgetCard.vue'
+import SimulationFlowSummaryCard from '@/modules/project/components/molecules/SimulationFlowSummaryCard.vue'
 import DataTable from '@/core/components/organisms/DataTable.vue'
 import DischargeLineChart from '@/core/components/organisms/DischargeLineChart.vue'
 import type { ChartSeries } from '@/core/types/chart'
@@ -15,7 +15,11 @@ import {
   type Methods,
 } from '@/core/types/constant'
 import { formatNumber } from '@/core/utils/number'
-import type { ProjectDetailSimulation } from '@/modules/project/types/project'
+import type {
+  ProjectDetailSimulation,
+  PeriodRangeSummary,
+  PeriodValue,
+} from '@/modules/project/types/project'
 import {
   SIMULATION_RESULT_UNITS as UNITS,
   DEPENDABLE_FLOW_OPTIONS,
@@ -49,9 +53,10 @@ const isTableCollapsed = ref(false)
 
 // Exceedance level shown in the dependable flow chart, tiles and table
 const dependableFlowKey = ref<DependableFlowKey>('q80')
-const dependableFlowLabel = computed(
-  () => DEPENDABLE_FLOW_OPTIONS.find((o) => o.key === dependableFlowKey.value)?.label ?? '',
+const selectedFlowOption = computed(
+  () => DEPENDABLE_FLOW_OPTIONS.find((o) => o.key === dependableFlowKey.value)!,
 )
+const dependableFlowLabel = computed(() => selectedFlowOption.value.label)
 
 const visibleMethods = computed<Methods[]>(() => {
   const methods = props.simulationResult?.methods ?? []
@@ -60,29 +65,36 @@ const visibleMethods = computed<Methods[]>(() => {
 
 const periods = computed(() => props.simulationResult?.periods ?? [])
 
-/** Summarize Card */
-const summarize = (values: (number | null)[]) => {
-  const points = values
-    .map((value, i) => ({ value, label: periods.value[i]?.label ?? '' }))
-    .filter((p): p is { value: number; label: string } => p.value !== null)
+/** Summary Cards */
+
+/** Lowest / mean / highest of one value per period, skipping empty periods */
+const summarize = (values: (number | null)[]): PeriodRangeSummary | null => {
+  const points: PeriodValue[] = []
+  values.forEach((value, i) => {
+    if (value !== null) {
+      points.push({ value, label: periods.value[i]?.label ?? '' })
+    }
+  })
 
   if (!points.length) return null
 
   const sorted = [...points].sort((a, b) => a.value - b.value)
   return {
-    avg: points.reduce((sum, p) => sum + p.value, 0) / points.length,
-    min: sorted[0]!,
-    max: sorted[sorted.length - 1]!,
+    lowest: sorted[0]!,
+    mean: points.reduce((sum, p) => sum + p.value, 0) / points.length,
+    highest: sorted[sorted.length - 1]!,
   }
 }
 
 const observedSummary = computed(() => summarize(periods.value.map((p) => p.observedDischarge)))
 
+/** One card per method: FDC value of the whole simulation, then run-off and Q per period */
 const methodSummaries = computed(() =>
   visibleMethods.value.map((method) => ({
     method,
-    label: METHOD_LABELS[method],
-    stats: summarize(
+    fdcValue: props.simulationResult?.fdc[method]?.[dependableFlowKey.value] ?? null,
+    runOff: summarize(periods.value.map((p) => p.methods[method]?.totalRunOff ?? null)),
+    flowPerPeriod: summarize(
       periods.value.map((p) => p.methods[method]?.[dependableFlowKey.value] ?? null),
     ),
   })),
@@ -290,7 +302,7 @@ const exportToCsv = () => {
             </div>
 
             <div class="flex items-center gap-1 bg-gray-100 p-1 rounded-lg text-xs">
-              <span class="text-gray-500 px-1.5 font-medium">Dependable Flow:</span>
+              <span class="text-gray-500 px-1.5 font-medium">Flow Level:</span>
               <button
                 v-for="option in DEPENDABLE_FLOW_OPTIONS"
                 :key="option.key"
@@ -326,28 +338,52 @@ const exportToCsv = () => {
     </Card>
 
     <template v-else-if="simulationResult && periods.length">
-      <!-- Summary Tiles -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        <!-- Accent colour matches the series line in the chart -->
-        <StatWidgetCard
-          v-if="observedSummary"
-          label="Avg Observed Discharge"
-          :value="formatNumber(observedSummary.avg, DISCHARGE_DECIMALS)"
-          :unit="UNITS.observedDischarge"
-          :caption="`Peak ${formatNumber(observedSummary.max.value, DISCHARGE_DECIMALS)} at ${observedSummary.max.label}`"
-          :accent-color="OBSERVED_COLOR"
-        />
+      <!-- Summary Cards: whole simulation headline, lowest / mean / highest per period below -->
+      <div class="space-y-2">
+        <div>
+          <h4 class="text-sm font-bold text-gray-800">
+            Flow Summary
+            <span class="text-xs font-normal text-gray-400">· whole simulation</span>
+          </h4>
+          <p class="text-xs text-gray-500">
+            How much flow the river can be relied on, and its driest and wettest periods.
+          </p>
+        </div>
 
-        <template v-for="summary in methodSummaries" :key="summary.method">
-          <StatWidgetCard
-            v-if="summary.stats"
-            :label="`Avg ${summary.label} ${dependableFlowLabel}`"
-            :value="formatNumber(summary.stats.avg, DISCHARGE_DECIMALS)"
-            :unit="UNITS.dependableFlow"
-            :caption="`Min ${formatNumber(summary.stats.min.value, DISCHARGE_DECIMALS)} at ${summary.stats.min.label} · Max ${formatNumber(summary.stats.max.value, DISCHARGE_DECIMALS)} at ${summary.stats.max.label}`"
-            :accent-color="METHOD_COLORS[summary.method]"
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          <!-- Accent colour matches the series line in the chart -->
+          <SimulationFlowSummaryCard
+            title="Observed"
+            subtitle="Mean discharge · whole simulation"
+            :value="observedSummary?.mean ?? null"
+            :unit="UNITS.observedDischarge"
+            caption="Measured discharge, for comparison with the methods"
+            :rows="[{ label: `Discharge (${UNITS.observedDischarge})`, summary: observedSummary }]"
+            :accent-color="OBSERVED_COLOR"
+            :decimals="DISCHARGE_DECIMALS"
           />
-        </template>
+
+          <SimulationFlowSummaryCard
+            v-for="summary in methodSummaries"
+            :key="summary.method"
+            :title="METHOD_LABELS[summary.method]"
+            :subtitle="`${selectedFlowOption.name} (${dependableFlowLabel}) · whole simulation`"
+            :value="summary.fdcValue"
+            :unit="UNITS.dependableFlow"
+            :caption="selectedFlowOption.description"
+            :rows="[
+              { label: `Run-off (${UNITS.totalRunOff})`, summary: summary.runOff },
+              {
+                label: `${dependableFlowLabel} per period`,
+                summary: summary.flowPerPeriod,
+                // Average of per-period Q values is easy to confuse with the FDC headline
+                hideMean: true,
+              },
+            ]"
+            :accent-color="METHOD_COLORS[summary.method]"
+            :decimals="DISCHARGE_DECIMALS"
+          />
+        </div>
       </div>
 
       <!-- Chart Card -->
@@ -409,11 +445,12 @@ const exportToCsv = () => {
               <div>
                 <h4 class="text-sm font-bold text-gray-800 flex items-center gap-1.5">
                   <BaseIcon name="pulse" :size="16" class="text-primary" />
-                  Dependable Flow ({{ dependableFlowLabel }}) vs Observed Discharge
+                  {{ selectedFlowOption.name }} per Period ({{ dependableFlowLabel }}) vs Observed
+                  Discharge
                 </h4>
                 <p class="text-xs text-gray-500">
-                  Flow exceeded {{ dependableFlowLabel.slice(1) }}% of the time per period, against
-                  observed discharge
+                  {{ selectedFlowOption.description }} within each period (e.g.
+                  {{ periods[0]?.label }}), against observed discharge
                 </p>
               </div>
 

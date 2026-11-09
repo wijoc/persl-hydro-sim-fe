@@ -13,6 +13,7 @@ import type {
   ProjectDetailStructured,
   ProjectDetailSimulation,
   SimulationPeriod,
+  SimulationFdc,
   CalibrationOverview,
   CalibrationParameterChange,
   StructuredMethodMetrics,
@@ -192,6 +193,18 @@ export const mapToProjectDetailSimulation = (
       ),
     }))
 
+  const fdc: Partial<Record<Methods, SimulationFdc>> = {}
+  for (const method of methods) {
+    const values = data.fdc?.[method]
+    if (values) {
+      fdc[method] = {
+        q20: toNumber(values.q20),
+        q50: toNumber(values.q50),
+        q80: toNumber(values.q80),
+      }
+    }
+  }
+
   return {
     simulationUid: data.simulationUid || '',
     name: data.displayName || data.simulationName || '',
@@ -201,6 +214,7 @@ export const mapToProjectDetailSimulation = (
     resolution: data.resolution === 'biweekly' ? 'biweekly' : 'monthly',
     methods,
     periods,
+    fdc,
     parameters: data.parameters ? mapToProjectParameters(data.parameters) : null,
   }
 }

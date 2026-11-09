@@ -147,9 +147,15 @@ export const SIMULATION_RESULT_UNITS = {
 
 /** Flow exceedance probabilities returned per period (Q80 is the dependable flow standard) */
 export const DEPENDABLE_FLOW_OPTIONS = [
-  { key: 'q80', label: 'Q80', description: '80% exceedance' },
-  { key: 'q50', label: 'Q50', description: '50% exceedance' },
-  { key: 'q20', label: 'Q20', description: '20% exceedance' },
+  // `name` is the plain-language term shown next to the Q code
+  {
+    key: 'q80',
+    label: 'Q80',
+    name: 'Dependable Flow',
+    description: 'Flow available 80% of the time',
+  },
+  { key: 'q50', label: 'Q50', name: 'Median Flow', description: 'Flow available 50% of the time' },
+  { key: 'q20', label: 'Q20', name: 'High Flow', description: 'Flow available 20% of the time' },
 ] as const
 
 export type DependableFlowKey = (typeof DEPENDABLE_FLOW_OPTIONS)[number]['key']

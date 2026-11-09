@@ -187,6 +187,13 @@ export interface SimulationResultResponse {
   methods: Partial<Record<Methods, MethodCalculationResponse>>
 }
 
+/** Flow duration curve values of one method over the whole simulation */
+export interface FdcMetricResponse {
+  q20?: number | null
+  q50?: number | null
+  q80?: number | null
+}
+
 export interface ProjectDetailSimulationResponse {
   simulationUid: string
   simulationName: string
@@ -198,10 +205,15 @@ export interface ProjectDetailSimulationResponse {
   methods: Methods[]
   units: Record<string, string>
   results: SimulationResultResponse[]
+
   /** Keyed by method as the API sends it: 'fj-mock' | 'nreca' */
   metrics?: Partial<Record<Methods, SimulationMethodMetrics>>
+
   /** Values come as decimal strings (e.g. "0.4500"); null on /projects/{uid}/simulation (baseline) */
   parameters: Partial<Record<keyof ProjectParameters, string | number | null>> | null
+
+  /** One set of FDC values per method, keyed like `metrics` */
+  fdc?: Partial<Record<Methods, FdcMetricResponse>>
 }
 
 export interface CalibrationOverviewRequest {
