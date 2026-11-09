@@ -350,7 +350,7 @@ export const getProjectStatusVariant = (status: string): variant => {
     active: 'success',
     ready: 'success',
     completed: 'success',
-    draft: 'warning',
+    draft: 'secondary',
     waiting_dataset: 'warning',
     running: 'info',
     failed: 'danger',

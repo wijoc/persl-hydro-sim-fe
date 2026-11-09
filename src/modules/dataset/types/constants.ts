@@ -76,6 +76,7 @@ export const DATASET_RESOLUTION_OPTIONS: SelectOption<InputResolution>[] = [
 
 export const DATASET_STATUS_VARIANT_MAP: Record<string, variant> = {
   normalized: 'success',
+  draft: 'secondary',
   pending: 'secondary',
   valid: 'accent',
   invalid: 'danger',
