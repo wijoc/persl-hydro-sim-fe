@@ -253,6 +253,15 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
       </template>
       <!-- Allowed in every status : duplicating is how a locked dataset gets changed -->
       <template v-if="dataset" #actions>
+        <BaseButton
+          label="Edit"
+          color="outline-secondary"
+          size="md"
+          icon="edit"
+          icon-position="start"
+          :as-link="true"
+          :to="`/datasets/${dataset.uid}/edit`"
+        />
         <!-- Duplicate : any status, it's how a locked dataset gets changed -->
         <BaseButton
           :label="busyAction === 'duplicate' ? 'Duplicating...' : 'Duplicate'"

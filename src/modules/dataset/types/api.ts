@@ -168,6 +168,8 @@ export interface DatasetDetailResponse {
     year?: string
   }
   resolution: InputResolution
+  /** Optional : needed to pre-fill the edit form. When missing, the user picks it again */
+  normalizationMode?: NormalizationMode
   status: DatasetStatus
   basin: {
     uid: string
@@ -193,6 +195,25 @@ export interface DuplicateDatasetRequest {
 export interface ActionDatasetResponse {
   uid: string
   name: string
+}
+
+export interface DatasetEditRequest {
+  name: string
+  basinId: string
+
+  /** Full dates, YYYY-MM-DD */
+  startDate: string
+  endDate: string
+
+  resolution: InputResolution
+  normalizationMode: NormalizationMode
+  etSource: EtSource
+}
+
+export interface DatasetEditResponse {
+  uid: string
+  name: string
+  status: DatasetStatus
 }
 
 export const fetchDatasets = async (
@@ -261,6 +282,23 @@ export const fetchCreateDataset = async (
  * on-queue-normalization, normalizing or normalized */
 export const isDatasetLockedError = (error: unknown): boolean => {
   return isAxiosError(error) && error.response?.status === 409
+}
+
+/** Get response error message */
+export const getDatasetApiErrorMessage = (error: unknown, fallback: string): string => {
+  if (isAxiosError(error) && error.response?.data) {
+    const data = error.response.data
+    if (data.errors) {
+      const firstFieldErrors = Object.values(data.errors)[0] as string[] | undefined
+      if (firstFieldErrors && firstFieldErrors.length > 0) {
+        return firstFieldErrors[0]!
+      }
+    }
+    if (data.message) {
+      return data.message
+    }
+  }
+  return fallback
 }
 
 export const fetchInputDatasetRow = async (
@@ -348,6 +386,18 @@ export const fetchValidateDataset = async (id: string): Promise<ActionDatasetRes
 export const fetchNormalizeDataset = async (id: string): Promise<ActionDatasetResponse> => {
   const response = await apiConfig.post<SuccessResponse<ActionDatasetResponse>>(
     DATASET_ENDPOINTS.NORMALIZE(id),
+  )
+
+  return response.data.data
+}
+
+export const fetchEditDataset = async (
+  id: string,
+  request: DatasetEditRequest,
+): Promise<DatasetEditResponse> => {
+  const response = await apiConfig.patch<SuccessResponse<DatasetEditResponse>>(
+    DATASET_ENDPOINTS.UPDATE(id),
+    request,
   )
 
   return response.data.data

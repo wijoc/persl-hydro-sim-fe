@@ -102,7 +102,8 @@ export interface DatasetStep {
 
 export interface DatasetForm {
   name: string
-  basin: number | null
+  /** Basin uid; the basin options use uids as values */
+  basin: string | null
   /** A dataset covers whole calendar years : 1 Jan of startYear to 31 Dec of endYear */
   startYear: string
   endYear: string

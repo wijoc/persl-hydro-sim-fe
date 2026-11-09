@@ -15,6 +15,7 @@ import DatasetView from '@/modules/dataset/views/DatasetView.vue'
 import DatasetDetailView from '@/modules/dataset/views/DatasetDetailView.vue'
 import DatasetCreateView from '@/modules/dataset/views/DatasetCreateView.vue'
 import DatasetInputView from '@/modules/dataset/views/DatasetInputView.vue'
+import DatasetEditView from '@/modules/dataset/views/DatasetEditView.vue'
 import BasinDetailView from '@/modules/basin/views/BasinDetailView.vue'
 import ProjectDetailView from '@/modules/project/views/ProjectDetailView.vue'
 import DatasetUploadView from '@/modules/dataset/views/DatasetUploadView.vue'
@@ -102,6 +103,12 @@ const router = createRouter({
       path: '/datasets/:id',
       name: 'dataset-detail',
       component: DatasetDetailView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/datasets/:id/edit',
+      name: 'dataset-edit',
+      component: DatasetEditView,
       meta: { layout: DashboardLayout },
     },
     {
