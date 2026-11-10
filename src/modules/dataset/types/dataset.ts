@@ -9,6 +9,7 @@ export type DatasetStatus =
   | 'invalid'
   | 'normalizing'
   | 'on-queue-normalization'
+  | 'normalization-error'
 
 export type DatasetTimeseriesStatus = 'missing' | 'valid' | 'invalid' | 'pending'
 
@@ -68,6 +69,8 @@ export interface DatasetOverview {
     uid: string
     name: string
   } | null
+  /** Projects that use this dataset; a used dataset can't be deleted */
+  projectCount: number
 }
 
 export type NormalizedTimeSeries = NormalizedTimeseriesResponse

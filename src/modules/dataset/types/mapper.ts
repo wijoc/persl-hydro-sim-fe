@@ -15,6 +15,7 @@ export const mapToDatasetOverview = (data: DatasetOverviewResponse[] = []): Data
     resolution: item.resolution,
     status: item.status,
     basin: item.basin,
+    projectCount: item.projectCount ?? 0,
   }))
 }
 

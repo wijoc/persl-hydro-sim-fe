@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
+import { isAxiosError } from 'axios'
 
 import type { ButtonGroupItem, SummaryWidgetCardItem, TableHeader } from '@/core/types/type_common'
 import type { SelectOption } from '@/core/types/api_common'
@@ -14,11 +15,16 @@ import {
   getNormalizationModeVariant,
   canValidateDataset,
   canNormalizeDataset,
+  getDatasetDeleteBlockedReason,
+  formatProjectCount,
+  canEditDataset,
+  DATASET_EDIT_BLOCKED_MESSAGE,
 } from '@/modules/dataset/types/constants'
 import {
   fetchDatasets,
   fetchDatasetSummary,
   fetchDeleteDataset,
+  getDatasetApiErrorMessage,
   type DatasetFilterRequest,
   type DatasetSummaryResponse,
 } from '@/modules/dataset/types/api'
@@ -163,42 +169,75 @@ const reloadAfterAction = async (uid: string) => {
   return tableData.value.find((item) => item.uid === uid)?.status
 }
 
+/** Delete rules (from the API) :
+ * - not used by any project, any status except the two below : deleted
+ * - used by a project : 409
+ * - on-queue-normalization / normalizing : 409
+ * - unknown uid : 404
+ * The button is disabled for the 409 cases (see getDatasetDeleteBlockedReason). The API can
+ * still return a 409 if the dataset changed since the table loaded */
 const handleDelete = async (row: DatasetOverview) => {
+  if (getDatasetDeleteBlockedReason(row)) {
+    return
+  }
+
   const result = await Swal.fire({
-    title: 'Are you sure?',
-    text: `Do you really want to delete dataset "${row.name}"?`,
+    title: 'Delete dataset?',
+    text: `Do you really want to delete dataset "${row.name}"? This cannot be undone.`,
     icon: 'warning',
     showCancelButton: true,
     confirmButtonText: 'Yes, delete it!',
     cancelButtonText: 'Cancel',
     customClass: {
-      confirmButton: 'btn btn-primary mx-1',
+      confirmButton: 'btn btn-danger mx-1',
       cancelButton: 'btn btn-secondary mx-1',
     },
     buttonsStyling: false,
+    /** Deleting is destructive, so Cancel gets the focus */
+    focusCancel: true,
   })
 
-  if (result.isConfirmed) {
-    try {
-      await fetchDeleteDataset(row.uid)
-      await Swal.fire({
-        title: 'Deleted!',
-        text: 'Dataset has been deleted successfully.',
-        icon: 'success',
-        timer: 1500,
-        showConfirmButton: false,
-      })
-      loadDatasets()
-      loadSummary()
-    } catch (error) {
-      console.error('Failed to delete dataset:', error)
-      Swal.fire({
-        title: 'Error!',
-        text: 'Failed to delete dataset.',
-        icon: 'error',
-      })
-    }
+  if (!result.isConfirmed) {
+    return
   }
+
+  try {
+    await fetchDeleteDataset(row.uid)
+    await Swal.fire({
+      title: 'Deleted!',
+      text: 'Dataset has been deleted successfully.',
+      icon: 'success',
+      timer: 1500,
+      showConfirmButton: false,
+    })
+  } catch (error) {
+    console.error('Failed to delete dataset:', error)
+
+    let title = 'Error!'
+    let fallback = 'Failed to delete dataset. Please try again.'
+
+    if (isAxiosError(error) && error.response?.status === 409) {
+      title = 'Cannot delete dataset'
+      fallback =
+        'This dataset is used by a project or is being normalized, so it cannot be deleted.'
+    } else if (isAxiosError(error) && error.response?.status === 404) {
+      title = 'Dataset not found'
+      fallback = 'This dataset no longer exists. It may have already been deleted.'
+    }
+
+    /** Prefer the backend's own message (e.g. which project uses the dataset) */
+    const message = getDatasetApiErrorMessage(error, fallback)
+
+    Swal.fire({
+      title: title,
+      text: message,
+      icon: 'error',
+    })
+  }
+
+  /** Reload in every case : the row is gone, or its status changed since the table loaded */
+  loadDatasets()
+  loadSummary()
 }
 
 const handlePageChange = (page: number) => {
@@ -334,6 +373,10 @@ onMounted(() => {
           <div class="flex flex-col min-w-0">
             <span class="font-medium truncate" :title="row.name">{{ row.name }}</span>
             <span class="text-xs text-gray-500 truncate">{{ row.basin?.name || 'No basin' }}</span>
+            <!-- Only shown when used : it's why the dataset can't be deleted -->
+            <span v-if="row.projectCount > 0" class="text-xs text-gray-500">
+              Used by {{ formatProjectCount(row.projectCount) }}
+            </span>
           </div>
         </template>
         <template #cell-status="{ row }">
@@ -368,6 +411,10 @@ onMounted(() => {
           <TableRowActions
             :view-to="`/datasets/${row.uid}`"
             :edit-to="`/datasets/${row.uid}/edit`"
+            :edit-disabled="!canEditDataset(row.status)"
+            :edit-title="canEditDataset(row.status) ? 'Edit' : DATASET_EDIT_BLOCKED_MESSAGE"
+            :delete-disabled="getDatasetDeleteBlockedReason(row) !== ''"
+            :delete-title="getDatasetDeleteBlockedReason(row) || 'Delete'"
             @delete="handleDelete(row)"
           >
             <template #append>

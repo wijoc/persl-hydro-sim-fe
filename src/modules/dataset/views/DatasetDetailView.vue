@@ -29,6 +29,8 @@ import {
   isDatasetLocked,
   canValidateDataset,
   canNormalizeDataset,
+  canEditDataset,
+  DATASET_EDIT_BLOCKED_MESSAGE,
 } from '@/modules/dataset/types/constants'
 import {
   fetchDataset,
@@ -251,16 +253,18 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
           >
         </div>
       </template>
-      <!-- Allowed in every status : duplicating is how a locked dataset gets changed -->
       <template v-if="dataset" #actions>
+        <!-- Edit : disabled once normalization is queued, running or done -->
         <BaseButton
           label="Edit"
           color="outline-secondary"
           size="md"
           icon="edit"
           icon-position="start"
-          :as-link="true"
+          :as-link="canEditDataset(dataset.status)"
           :to="`/datasets/${dataset.uid}/edit`"
+          :disabled="!canEditDataset(dataset.status)"
+          :title="canEditDataset(dataset.status) ? 'Edit' : DATASET_EDIT_BLOCKED_MESSAGE"
         />
         <!-- Duplicate : any status, it's how a locked dataset gets changed -->
         <BaseButton

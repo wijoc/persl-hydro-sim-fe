@@ -10,7 +10,10 @@ import BaseYearPicker from '@/core/components/atoms/BaseYearPicker.vue'
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 
 import type { DatasetForm } from '@/modules/dataset/types/dataset'
-import { DATASET_RESOLUTION_OPTIONS } from '@/modules/dataset/types/constants'
+import {
+  DATASET_RESOLUTION_OPTIONS,
+  type DatasetEditableField,
+} from '@/modules/dataset/types/constants'
 import {
   DATASET_MIN_YEAR,
   DATASET_MAX_YEAR,
@@ -21,6 +24,18 @@ import {
 /** Name, basin, resolution and year range of a dataset. Shared by the create and edit pages */
 const form = defineModel<DatasetForm>({ required: true })
 const errors = defineModel<DatasetFormErrors>('errors', { required: true })
+
+/** Edit page only : the fields the dataset's status allows. Not set means every field is editable */
+const props = defineProps<{
+  editableFields?: DatasetEditableField[]
+}>()
+
+const isDisabled = (field: DatasetEditableField): boolean => {
+  if (!props.editableFields) {
+    return false
+  }
+  return !props.editableFields.includes(field)
+}
 
 const basinStore = useBasinStore()
 const basinOptions = computed<SelectOption<string>[]>(() => [
@@ -65,6 +80,7 @@ const handleStartYearChange = () => {
       input-class="w-full"
       v-model="form.name"
       :error="errors.name"
+      :input-attributes="{ disabled: isDisabled('name') }"
       required
     />
 
@@ -78,6 +94,7 @@ const handleStartYearChange = () => {
         wrapper-class="w-full"
         input-class="w-full"
         :error="errors.basin"
+        :disabled="isDisabled('basin')"
       />
 
       <LabeledSelect
@@ -89,6 +106,7 @@ const handleStartYearChange = () => {
         wrapper-class="w-full"
         input-class="w-full"
         :error="errors.resolution"
+        :disabled="isDisabled('resolution')"
       />
     </div>
 
@@ -101,6 +119,7 @@ const handleStartYearChange = () => {
           :min="DATASET_MIN_YEAR"
           :max="DATASET_MAX_YEAR"
           :invalid="Boolean(errors.startYear)"
+          :disabled="isDisabled('startYear')"
           @update:model-value="handleStartYearChange"
         />
         <span
@@ -117,6 +136,7 @@ const handleStartYearChange = () => {
           :min="endYearMin"
           :max="endYearMax"
           :invalid="Boolean(errors.endYear)"
+          :disabled="isDisabled('endYear')"
           @update:model-value="errors.endYear = undefined"
         />
         <span

@@ -42,6 +42,7 @@ export interface DatasetOverviewResponse {
     uid: string
     name: string
   } | null
+  projectCount: number
 }
 
 export interface DatasetCreateRequest {
@@ -197,17 +198,18 @@ export interface ActionDatasetResponse {
   name: string
 }
 
+/** PATCH : only the fields the dataset's status allows are sent */
 export interface DatasetEditRequest {
-  name: string
-  basinId: string
+  name?: string
+  basinId?: string
 
   /** Full dates, YYYY-MM-DD */
-  startDate: string
-  endDate: string
+  startDate?: string
+  endDate?: string
 
-  resolution: InputResolution
-  normalizationMode: NormalizationMode
-  etSource: EtSource
+  resolution?: InputResolution
+  normalizationMode?: NormalizationMode
+  etSource?: EtSource
 }
 
 export interface DatasetEditResponse {
@@ -333,7 +335,6 @@ export const fetchUploadDatasetTimeseries = async (
   return response.data.data
 }
 
-/** Placeholder : the backend endpoint doesn't exist yet. Returns 409 like the other writes when locked */
 export const fetchDeleteDatasetTimeseries = async (
   id: string,
   timeseriesId: string,
