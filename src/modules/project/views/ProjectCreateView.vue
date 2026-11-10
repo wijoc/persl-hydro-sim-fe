@@ -1,21 +1,40 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useBasinStore } from '@/modules/basin/stores/BasinStore'
-import { useProjectStore } from '@/modules/project/stores/ProjectStore'
+import { isAxiosError } from 'axios'
+
+import { useToast } from '@/core/composables/useToast'
+import { validateValue, validators } from '@/core/utils/validators'
 import type { SelectOption } from '@/core/types/api_common'
-import { fetchCreateProject, fetchProject, type ProjectCreateRequest } from '@/modules/project/types/api'
-import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
-import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
-import Card from '@/core/components/molecules/display/Card.vue'
-import StepperIcon from '@/modules/basin/components/molecules/StepperIcon.vue'
-import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
-import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
-import LabeledCheckbox from '@/core/components/molecules/form/LabeledCheckbox.vue'
-import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
+
 import BaseSearchSelect from '@/core/components/atoms/BaseSearchSelect.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
-import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
+import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
+import Card from '@/core/components/molecules/display/Card.vue'
+import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
+import LabeledCheckbox from '@/core/components/molecules/form/LabeledCheckbox.vue'
+
+import { useBasinStore } from '@/modules/basin/stores/BasinStore'
+import StepperIcon from '@/core/components/molecules/navigation/StepperIcon.vue'
+
+import { useProjectStore } from '@/modules/project/stores/ProjectStore'
+import {
+  fetchCreateProject,
+  fetchProject,
+  type ProjectCreateRequest,
+} from '@/modules/project/types/api'
+import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
+import ProjectFormResolution from '@/modules/project/components/organism/ProjectFormResolution.vue'
+import ProjectFormMethod from '@/modules/project/components/organism/ProjectFormMethod.vue'
+import ProjectFormParameters from '@/modules/project/components/organism/ProjectFormParameters.vue'
+import {
+  getFieldElementId,
+  getInvalidFieldsMessage,
+  scrollToFirstInvalidField,
+  validateProjectGeneral,
+  validateProjectParameters,
+  type ProjectFormErrors,
+} from '@/modules/project/utils/projectValidation'
 
 interface ProjectStep {
   id: string | number
@@ -155,6 +174,62 @@ const datasetOptions = [
   { value: 2, label: 'Climate Projection RCP4.5' },
 ]
 
+const { addToast } = useToast()
+
+/** Errors returned by the API (422), keyed by field */
+const serverErrors = ref<ProjectFormErrors>({})
+/** Steps the user tried to leave or submit; their errors are shown from then on */
+const checkedSteps = ref<number[]>([])
+
+const getStepErrors = (step: number): ProjectFormErrors => {
+  if (step === 1) {
+    return validateProjectGeneral(formData.value)
+  }
+
+  if (step === 4) {
+    const errors = validateProjectParameters(formData.value, formData.value.methods)
+    if (formData.value.methods.includes('nreca')) {
+      const cParameterError = validateValue(formData.value.cParameter, [
+        validators.required('cParameter is required'),
+        validators.numeric(),
+        validators.maxDecimals(4),
+      ])
+      if (cParameterError) {
+        errors.cParameter = cParameterError
+      }
+    }
+    return errors
+  }
+
+  /** Resolution and method always hold a value, dataset is optional */
+  return {}
+}
+
+/** What each input shows: the client-side error first, otherwise the API error */
+const errors = computed((): ProjectFormErrors => {
+  let result: ProjectFormErrors = { ...serverErrors.value }
+  for (const step of checkedSteps.value) {
+    result = { ...result, ...getStepErrors(step) }
+  }
+  return result
+})
+
+/** Start showing the errors of a step. Returns true when the step is valid */
+const checkStep = (step: number): boolean => {
+  if (!checkedSteps.value.includes(step)) {
+    checkedSteps.value.push(step)
+  }
+  return Object.keys(getStepErrors(step)).length === 0
+}
+
+/** Clear the API error of a field once the user edits it */
+const clearServerError = (key: string) => {
+  if (!serverErrors.value[key]) return
+  const remaining = { ...serverErrors.value }
+  delete remaining[key]
+  serverErrors.value = remaining
+}
+
 const updateStepperState = () => {
   stepperList.value.forEach((step) => {
     step.active = step.id === currentStep.value
@@ -162,7 +237,21 @@ const updateStepperState = () => {
   })
 }
 
+/** Name the invalid fields of a step and scroll to the first one */
+const showStepErrors = async (step: number) => {
+  const stepErrors = getStepErrors(step)
+  addToast(getInvalidFieldsMessage(stepErrors), 'danger')
+  /** Wait for the step to render before looking for its inputs */
+  await nextTick()
+  scrollToFirstInvalidField(stepErrors)
+}
+
 const nextStep = () => {
+  if (!checkStep(currentStep.value)) {
+    showStepErrors(currentStep.value)
+    return
+  }
+
   if (currentStep.value < 5) {
     currentStep.value++
     updateStepperState()
@@ -183,8 +272,24 @@ const isNextDisabled = computed(() => {
   return false
 })
 
+const isSubmitting = ref(false)
+
 const submitForm = async () => {
+  if (isSubmitting.value) return
+
+  /** Go back to the first step that still has errors */
+  for (const step of [1, 2, 3, 4, 5]) {
+    if (!checkStep(step)) {
+      currentStep.value = step
+      updateStepperState()
+      showStepErrors(step)
+      return
+    }
+  }
+
   try {
+    isSubmitting.value = true
+    serverErrors.value = {}
     await fetchCreateProject(formData.value)
     if (formData.value.isScenario && formData.value.parentProject) {
       router.push(`/projects/${formData.value.parentProject}`)
@@ -193,6 +298,20 @@ const submitForm = async () => {
     }
   } catch (error) {
     console.error('Failed to create project:', error)
+
+    /** 422: { message, errors: { runoffCoefficient: ['Input should be ...'] } } */
+    const responseData = isAxiosError(error) ? error.response?.data : undefined
+    const apiErrors: Record<string, string[]> = responseData?.errors || {}
+
+    const fieldErrors: ProjectFormErrors = {}
+    for (const [key, messages] of Object.entries(apiErrors)) {
+      fieldErrors[key] = messages[0] || 'Invalid value'
+    }
+    serverErrors.value = fieldErrors
+
+    addToast(responseData?.message || 'Failed to create project. Please try again.', 'danger', 5000)
+  } finally {
+    isSubmitting.value = false
   }
 }
 </script>
@@ -253,8 +372,11 @@ const submitForm = async () => {
               label="Project Name"
               wrapper-class="w-full"
               input-class="w-full"
+              :input-attributes="{ id: getFieldElementId('name') }"
               v-model="formData.name"
+              :error="errors.name"
               required
+              @update:model-value="clearServerError('name')"
             />
 
             <LabeledCheckbox
@@ -265,7 +387,11 @@ const submitForm = async () => {
               :disabled="isParentLocked"
             />
 
-            <div v-if="formData.isScenario" class="flex flex-col gap-2">
+            <div
+              v-if="formData.isScenario"
+              :id="getFieldElementId('parentProject')"
+              class="flex flex-col gap-2"
+            >
               <label class="text-sm font-medium text-gray-700">Parent Project</label>
               <BaseSearchSelect
                 v-model="formData.parentProject"
@@ -277,305 +403,43 @@ const submitForm = async () => {
               <span v-if="projectOptions.length === 0" class="text-xs text-destructive"
                 >No Project Data available! Please create project first!</span
               >
+              <span v-else-if="errors.parentProject" class="text-[11px] text-destructive">
+                {{ errors.parentProject }}
+              </span>
             </div>
 
-            <div v-else class="flex flex-col gap-2">
+            <div v-else :id="getFieldElementId('basin')" class="flex flex-col gap-2">
               <label class="text-sm font-medium text-gray-700">Basin</label>
               <BaseSearchSelect
                 v-model="formData.basin"
                 :options="basinOptions"
                 placeholder="Select Basin"
-                class-name="w-full"
+                :class-name="`w-full ${errors.basin ? 'invalid' : ''}`"
               />
+              <span v-if="errors.basin" class="text-[11px] text-destructive">
+                {{ errors.basin }}
+              </span>
             </div>
           </div>
 
           <!-- Step 2: Simulation Resolution -->
-          <div v-if="currentStep === 2" class="flex flex-col gap-5">
-            <!-- Info Alert -->
-            <div class="bg-blue-50 border border-blue-200 rounded-md p-4 flex gap-3">
-              <BaseIcon name="report" class="text-blue-500 mt-0.5" :size="20" />
-              <div>
-                <h4 class="font-semibold text-blue-800 text-sm mb-1">Resolution Rules</h4>
-                <ul class="list-disc list-inside text-xs text-blue-700 space-y-1">
-                  <li>Simulation resolution controls output resolution</li>
-                  <li>Biweekly projects accept daily or biweekly data</li>
-                  <li>Monthly projects can aggregate daily or biweekly data automatically</li>
-                  <li>Monthly → Biweekly conversion is NOT allowed due to data loss</li>
-                </ul>
-              </div>
-            </div>
-
-            <!-- Resolution Radio Cards -->
-            <div class="flex flex-col gap-3">
-              <div
-                class="border rounded-md p-4 cursor-pointer transition-colors"
-                :class="
-                  formData.resolution === 'biweekly'
-                    ? 'border-primary bg-primary/5'
-                    : 'border-gray-200 hover:border-primary/50'
-                "
-                @click="formData.resolution = 'biweekly'"
-              >
-                <div class="font-semibold text-base mb-1">Biweekly Resolution</div>
-                <div class="text-sm text-gray-600 mb-2">
-                  Semi-monthly simulation for half-month timestep analysis
-                </div>
-                <div class="text-xs text-gray-400">
-                  Accepts: Daily or biweekly data • Output: Biweekly discharge series
-                </div>
-              </div>
-
-              <div
-                class="border rounded-md p-4 cursor-pointer transition-colors"
-                :class="
-                  formData.resolution === 'monthly'
-                    ? 'border-primary bg-primary/5'
-                    : 'border-gray-200 hover:border-primary/50'
-                "
-                @click="formData.resolution = 'monthly'"
-              >
-                <div class="font-semibold text-base mb-1">Monthly Resolution</div>
-                <div class="text-sm text-gray-600 mb-2">
-                  Aggregated monthly simulation for long-term patterns
-                </div>
-                <div class="text-xs text-gray-400">
-                  Accepts: Daily or monthly data • Output: Monthly discharge series
-                </div>
-              </div>
-            </div>
+          <div v-if="currentStep === 2">
+            <ProjectFormResolution v-model="formData.resolution" />
           </div>
 
           <!-- Step 3: Simulation Method -->
-          <div v-if="currentStep === 3" class="flex flex-col gap-5">
-            <div class="flex flex-col gap-3">
-              <div
-                class="border rounded-md p-4 cursor-pointer transition-colors"
-                :class="
-                  formData.methods.length === 1 && formData.methods.includes('fj-mock')
-                    ? 'border-primary bg-primary/5'
-                    : 'border-gray-200 hover:border-primary/50'
-                "
-                @click="formData.methods = ['fj-mock']"
-              >
-                <div class="font-semibold text-base mb-1">FJ Mock</div>
-                <div class="text-sm text-gray-600">
-                  Standard FJ Mock rainfall-runoff simulation method.
-                </div>
-                <div class="flex gap-1 text-xs items-center">
-                  Parameters :
-                  <div class="flex justify-start items-center gap-2">
-                    <BaseBadge :text="'Soil Moisture'" variant="secondary" />
-                    <BaseBadge :text="'Infiltration'" variant="secondary" />
-                    <BaseBadge :text="'Baseflow'" variant="secondary" />
-                  </div>
-                </div>
-              </div>
-
-              <div
-                class="border rounded-md p-4 cursor-pointer transition-colors"
-                :class="
-                  formData.methods.length === 1 && formData.methods.includes('nreca')
-                    ? 'border-primary bg-primary/5'
-                    : 'border-gray-200 hover:border-primary/50'
-                "
-                @click="formData.methods = ['nreca']"
-              >
-                <div class="font-semibold text-base mb-1">NRECA</div>
-                <div class="text-sm text-gray-600">NRECA non-point source water balance model.</div>
-                <div class="flex justify-start items-center gap-2">
-                  <BaseBadge :text="'NOMINAL'" variant="secondary" />
-                  <BaseBadge :text="'PSUB'" variant="secondary" />
-                  <BaseBadge :text="'Groundwater'" variant="secondary" />
-                </div>
-              </div>
-
-              <div
-                class="border rounded-md p-4 cursor-pointer transition-colors"
-                :class="
-                  formData.methods.length === 2
-                    ? 'border-primary bg-primary/5'
-                    : 'border-gray-200 hover:border-primary/50'
-                "
-                @click="formData.methods = ['fj-mock', 'nreca']"
-              >
-                <div class="font-semibold text-base mb-1">Both Methods (Comparison)</div>
-                <div class="text-sm text-gray-600">
-                  Run both FJ Mock and NRECA methods simultaneously and compare the results.
-                </div>
-              </div>
-            </div>
+          <div v-if="currentStep === 3">
+            <ProjectFormMethod v-model="formData.methods" />
           </div>
 
           <!-- Step 4: Set Parameters -->
-          <div v-if="currentStep === 4" class="flex flex-col gap-5 pt-2">
-            <h4 class="font-semibold">Catchment Parameters :</h4>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <LabeledInput
-                type="number"
-                label="Infiltration Coefficient"
-                v-model.number="formData.infiltrationCoefficient"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 0.1',
-                  step: '0.01',
-                  min: '0',
-                }"
-              />
-              <LabeledInput
-                type="number"
-                label="Runoff Coefficient"
-                v-model.number="formData.runoffCoefficient"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 0.1',
-                  step: '0.01',
-                  min: '0',
-                }"
-              />
-              <LabeledInput
-                type="number"
-                label="Soil Moisture Capacity (mm)"
-                v-model.number="formData.soilMoistureCapacity"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 0.1',
-                  step: '0.01',
-                  min: '0',
-                }"
-              />
-              <LabeledInput
-                type="number"
-                label="Baseflow Factor"
-                v-model.number="formData.baseflowFactor"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 0.1',
-                  step: '0.01',
-                  min: '0',
-                }"
-              />
-              <LabeledInput
-                type="number"
-                label="Exposed Surface Factor"
-                v-model.number="formData.exposedSurfaceFactor"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 0.1',
-                  step: '0.01',
-                  min: '0',
-                }"
-              />
-              <LabeledInput
-                type="number"
-                label="Soil Heat Flux Density"
-                v-model.number="formData.soilHeatFluxDensity"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 0.1',
-                  step: '0.01',
-                }"
-              />
-              <LabeledInput
-                type="number"
-                label="Shortcut Constant"
-                v-model.number="formData.shortcutConstant"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 1.0',
-                  step: '0.01',
-                }"
-              />
-              <LabeledInput
-                type="number"
-                label="Correction Factor"
-                v-model.number="formData.correctionFactor"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 1.0',
-                  step: '0.01',
-                }"
-              />
-              <LabeledInput
-                type="number"
-                label="Aerodynamic Roughness Multiplier"
-                v-model.number="formData.aerodynamicRoughnessMultiplier"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 1.0',
-                  step: '0.01',
-                }"
-              />
-              <LabeledInput
-                type="number"
-                label="Static Buoyancy Constant"
-                v-model.number="formData.staticBuoyancyConstant"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 1.0',
-                  step: '0.01',
-                }"
-              />
-              <LabeledInput
-                type="number"
-                label="Wind Sensitivity Scaling Factor"
-                v-model.number="formData.windSensitivityScalingFactor"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 1.0',
-                  step: '0.01',
-                }"
-              />
-              <LabeledInput
-                type="number"
-                label="Angstrom Regression Constant"
-                v-model.number="formData.angstromRegressionConstant"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 0.25',
-                  step: '0.01',
-                }"
-              />
-              <LabeledInput
-                type="number"
-                label="Albedo"
-                v-model.number="formData.albedo"
-                input-class="w-full"
-                :input-attributes="{
-                  placeholder: 'e.g. 0.23',
-                  step: '0.01',
-                }"
-              />
-            </div>
-
-            <!-- Parameter for FJ Mock 1st month calculation -->
-            <div v-if="formData.methods.includes('fj-mock')">
-              <h4 class="font-semibold mb-3">FJ Mock Extra Parameters :</h4>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <LabeledInput
-                  type="number"
-                  label="Initial Soil Moisture"
-                  v-model.number="formData.initialSoilMoisture"
-                  input-class="w-full"
-                  :input-attributes="{
-                    placeholder: 'e.g. 0.1',
-                    step: '0.01',
-                    min: '0',
-                  }"
-                />
-                <LabeledInput
-                  type="number"
-                  label="Initial Groundwater Storage"
-                  v-model.number="formData.initialGroundwaterStorage"
-                  input-class="w-full"
-                  :input-attributes="{
-                    placeholder: 'e.g. 0.1',
-                    step: '0.01',
-                    min: '0',
-                  }"
-                />
-              </div>
-            </div>
+          <div v-if="currentStep === 4" class="flex flex-col gap-6 pt-2">
+            <ProjectFormParameters
+              v-model="formData"
+              :methods="formData.methods"
+              :errors="errors"
+              @field-input="clearServerError"
+            />
 
             <!-- Parameter for NRECA method -->
             <div v-if="formData.methods.includes('nreca')">
@@ -587,10 +451,13 @@ const submitForm = async () => {
                   v-model.number="formData.cParameter"
                   hint="c constant value to calculate NOMINAL"
                   input-class="w-full"
+                  :error="errors.cParameter"
                   :input-attributes="{
+                    id: getFieldElementId('cParameter'),
                     placeholder: 'e.g. 1.0',
-                    step: '0.01',
+                    step: '0.0001',
                   }"
+                  @update:model-value="clearServerError('cParameter')"
                 />
               </div>
             </div>
@@ -634,7 +501,14 @@ const submitForm = async () => {
                 class-name="w-full"
                 :disabled="isNextDisabled"
               />
-              <BaseButton v-else type="submit" color="primary" label="Submit" class-name="w-full" />
+              <BaseButton
+                v-else
+                type="submit"
+                color="primary"
+                :label="isSubmitting ? 'Saving...' : 'Submit'"
+                :disabled="isSubmitting"
+                class-name="w-full"
+              />
             </div>
           </div>
         </template>

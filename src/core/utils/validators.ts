@@ -132,6 +132,22 @@ export const validators = {
   },
 
   /**
+   * Value must have at most `maxPlaces` decimal places, e.g. 0.1234 passes maxDecimals(4).
+   */
+  maxDecimals: (maxPlaces: number, message?: string): ValidationRule => {
+    return (value: unknown) => {
+      if (value === null || value === undefined || value === '') return null
+      /** Tiny numbers turn into exponent form, e.g. 0.0000001 -> "1e-7", so count those too */
+      const [digits = '', exponent = '0'] = String(value).toLowerCase().split('e')
+      const decimals = (digits.split('.')[1] || '').length - Number(exponent)
+      if (decimals > maxPlaces) {
+        return message || `Max ${maxPlaces} decimal places`
+      }
+      return null
+    }
+  },
+
+  /**
    * Array must contain at least 1 item.
    */
   arrayNotEmpty: (message = 'At least one item is required'): ValidationRule => {

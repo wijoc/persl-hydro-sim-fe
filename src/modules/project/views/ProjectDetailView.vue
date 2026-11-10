@@ -49,6 +49,7 @@ import {
   STRUCTURE_TABLE_HEADERS,
   STRUCTURE_METRIC_KEYS,
   REGRESSION_METRIC_DECIMALS,
+  isProjectEditable,
 } from '@/modules/project/types/constants'
 
 import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
@@ -588,41 +589,49 @@ const scenarioCards = computed(() => {
   })
 })
 
-const buttonGroup = computed<ButtonGroupItem[]>(() => [
-  {
-    label: 'Create Calibration',
-    color: 'outline-secondary',
-    size: 'sm',
-    icon: 'scan',
-    iconPosition: 'start',
-    className: 'gap-2',
-    type: 'button',
-    asLink: true,
-    to: `/projects/${project.value?.uid}/calibrate`,
-  },
-  {
-    label: 'Create Scenarios',
-    color: 'outline-secondary',
-    size: 'sm',
-    icon: 'folder',
-    iconPosition: 'start',
-    className: 'gap-2',
-    type: 'button',
-    asLink: true,
-    to: `/projects/${project.value?.uid}/scenarios/create`,
-  },
-  {
-    label: 'Edit',
-    color: 'accent',
-    size: 'sm',
-    icon: 'pencil',
-    iconPosition: 'start',
-    className: 'gap-2',
-    type: 'button',
-    asLink: true,
-    to: `/projects/${project.value?.uid}/edit`,
-  },
-])
+const buttonGroup = computed<ButtonGroupItem[]>(() => {
+  const buttons: ButtonGroupItem[] = [
+    {
+      label: 'Create Calibration',
+      color: 'outline-secondary',
+      size: 'sm',
+      icon: 'scan',
+      iconPosition: 'start',
+      className: 'gap-2',
+      type: 'button',
+      asLink: true,
+      to: `/projects/${project.value?.uid}/calibrate`,
+    },
+    {
+      label: 'Create Scenarios',
+      color: 'outline-secondary',
+      size: 'sm',
+      icon: 'folder',
+      iconPosition: 'start',
+      className: 'gap-2',
+      type: 'button',
+      asLink: true,
+      to: `/projects/${project.value?.uid}/scenarios/create`,
+    },
+  ]
+
+  /** Ready, running, completed and archived projects are locked, so no Edit button */
+  if (isProjectEditable(project.value?.status)) {
+    buttons.push({
+      label: 'Edit',
+      color: 'accent',
+      size: 'sm',
+      icon: 'pencil',
+      iconPosition: 'start',
+      className: 'gap-2',
+      type: 'button',
+      asLink: true,
+      to: `/projects/${project.value?.uid}/edit`,
+    })
+  }
+
+  return buttons
+})
 
 const activeTab = ref('project-structure')
 const tabs = [

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import { defineProps, computed } from 'vue'
+
+import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 
 interface Props {
   divider: boolean

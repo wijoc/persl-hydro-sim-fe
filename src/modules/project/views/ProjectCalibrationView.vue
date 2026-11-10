@@ -26,6 +26,14 @@ import type { variant } from '@/core/types/type_common'
 import type { CalibrationOverview } from '@/modules/project/types/project'
 import { mapToProjectParameters } from '@/modules/project/types/mapper'
 import {
+  getFieldElementId,
+  getInvalidFieldKeys,
+  getInvalidFieldsMessage,
+  scrollToFirstInvalidField,
+  validateProjectParameters,
+  type ProjectFormErrors,
+} from '@/modules/project/utils/projectValidation'
+import {
   CALIBRATION_HISTORY_TABLE_HEADERS,
   PROJECT_PARAMETER_FIELDS,
   PROJECT_PARAMETER_GROUPS,
@@ -115,28 +123,14 @@ const resetAll = () => {
 /** Errors returned by the API (422), keyed by parameter */
 const serverErrors = ref<Record<string, string>>({})
 
-const countDecimals = (value: number) => {
-  const decimals = String(value).split('.')[1]
-  return decimals ? decimals.length : 0
-}
+/** Same rules as Create and Edit Project, so most mistakes are caught before submitting */
+const parameterErrors = computed((): ProjectFormErrors => {
+  if (!parameters.value) return {}
+  return validateProjectParameters(parameters.value, projectDetail.value?.methods || [])
+})
 
-/** Same rules as the API validation, so most mistakes are caught before submitting */
 const getFieldError = (field: ProjectParameterField): string => {
-  const value = parameters.value?.[field.key]
-
-  /** A cleared input holds '' instead of a number */
-  if (typeof value !== 'number' || Number.isNaN(value)) return 'Required'
-
-  if (field.min !== undefined) {
-    if (field.minExclusive && value <= field.min) return `Must be greater than ${field.min}`
-    if (!field.minExclusive && value < field.min) return `Must be at least ${field.min}`
-  }
-  if (field.max !== undefined && value > field.max) return `Must be at most ${field.max}`
-
-  const maxDecimals = field.decimals ?? 4
-  if (countDecimals(value) > maxDecimals) return `Max ${maxDecimals} decimal places`
-
-  return serverErrors.value[field.key] || ''
+  return parameterErrors.value[field.key] || serverErrors.value[field.key] || ''
 }
 
 /** Clear the API error of a field once the user edits it */
@@ -147,18 +141,29 @@ const clearServerError = (key: ProjectParameterField['key']) => {
   serverErrors.value = errors
 }
 
-const totalErrors = computed(() => {
-  let total = 0
+/** Every error the form shows, keyed by parameter */
+const fieldErrors = computed((): ProjectFormErrors => {
+  const result: ProjectFormErrors = {}
   for (const field of PROJECT_PARAMETER_FIELDS) {
-    if (getFieldError(field)) total++
+    const error = getFieldError(field)
+    if (error) {
+      result[field.key] = error
+    }
   }
-  return total
+  return result
 })
 
-const canRunCalibration = computed(() => totalChanged.value > 0 && totalErrors.value === 0)
+const invalidFields = computed(() => getInvalidFieldKeys(fieldErrors.value))
+
+const canRunCalibration = computed(() => totalChanged.value > 0 && invalidFields.value.length === 0)
+
+/** Stays clickable while there are errors, so a click can point to the invalid field */
+const isRunDisabled = computed(
+  () => isSubmitting.value || (totalChanged.value === 0 && invalidFields.value.length === 0),
+)
 
 const runCalibrationTitle = computed(() => {
-  if (totalErrors.value > 0) return 'Fix the highlighted parameters first'
+  if (invalidFields.value.length > 0) return getInvalidFieldsMessage(fieldErrors.value)
   if (totalChanged.value === 0) return 'Change at least one parameter to create a calibration'
   return 'Create a calibration with the changed parameters'
 })
@@ -168,7 +173,15 @@ const { addToast } = useToast()
 const isSubmitting = ref(false)
 
 const runCalibration = async () => {
-  if (!parameters.value || !canRunCalibration.value || isSubmitting.value) return
+  if (!parameters.value || isSubmitting.value) return
+
+  if (invalidFields.value.length > 0) {
+    addToast(getInvalidFieldsMessage(fieldErrors.value), 'danger')
+    scrollToFirstInvalidField(fieldErrors.value)
+    return
+  }
+
+  if (!canRunCalibration.value) return
 
   isSubmitting.value = true
   serverErrors.value = {}
@@ -375,8 +388,8 @@ const loadCalibrations = async (page: number) => {
                   color="primary"
                   size="sm"
                   icon-position="start"
-                  :class-name="`gap-1.5 ${!canRunCalibration || isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`"
-                  :disabled="!canRunCalibration || isSubmitting"
+                  :class-name="`gap-1.5 ${isRunDisabled ? 'opacity-50 cursor-not-allowed' : ''}`"
+                  :disabled="isRunDisabled"
                   :title="runCalibrationTitle"
                   @click="runCalibration"
                 />
@@ -411,7 +424,7 @@ const loadCalibrations = async (page: number) => {
                   <div v-for="field in group.fields" :key="field.key" class="flex flex-col gap-1">
                     <div class="flex items-center justify-between gap-2">
                       <label
-                        :for="`param-${field.key}`"
+                        :for="getFieldElementId(field.key)"
                         class="text-xs font-medium text-gray-600 truncate"
                         :title="field.label"
                       >
@@ -429,7 +442,7 @@ const loadCalibrations = async (page: number) => {
 
                     <div class="relative">
                       <input
-                        :id="`param-${field.key}`"
+                        :id="getFieldElementId(field.key)"
                         v-model.number="parameters[field.key]"
                         type="number"
                         step="0.01"

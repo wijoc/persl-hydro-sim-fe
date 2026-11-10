@@ -8,7 +8,7 @@ import Card from '@/core/components/molecules/display/Card.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
-import StepperIcon from '@/modules/basin/components/molecules/StepperIcon.vue'
+import StepperIcon from '@/core/components/molecules/navigation/StepperIcon.vue'
 
 import type { DatasetStep, DatasetForm } from '@/modules/dataset/types/dataset'
 import { fetchCreateDataset, getDatasetApiErrorMessage } from '@/modules/dataset/types/api'

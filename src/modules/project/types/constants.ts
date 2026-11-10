@@ -38,6 +38,14 @@ export const PROJECT_STATUS_OPTIONS: SelectOption<ProjectStatus>[] = [
   },
 ]
 
+/** Statuses where the project can still be edited. A ready, running, completed or archived
+ * project is locked so its settings keep matching the simulations already made from it */
+export const EDITABLE_PROJECT_STATUSES: ProjectStatus[] = ['draft', 'waiting_dataset', 'failed']
+
+export const isProjectEditable = (status: string | null | undefined): boolean => {
+  return EDITABLE_PROJECT_STATUSES.includes(status as ProjectStatus)
+}
+
 export const PROJECT_TABLE_HEADERS: TableHeader[] = [
   { text: 'Project Name', key: 'name' },
   { text: 'Parent Project', key: 'parent' },
@@ -263,8 +271,10 @@ export const PROJECT_PARAMETER_FIELDS: ProjectParameterField[] = [
     key: 'shortcutConstant',
     label: 'Shortcut Constant',
     group: 'catchment',
-    placeholder: 'e.g. 1.0',
+    placeholder: 'e.g. 0.000665',
     min: 0,
+    /** Typical values are tiny, e.g. 0.000665 */
+    decimals: 6,
     unit: '',
     description: 'Empirical constant used in the evapotranspiration calculation.',
   },

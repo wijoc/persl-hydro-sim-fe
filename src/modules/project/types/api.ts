@@ -270,6 +270,50 @@ export interface ProjectSummaryResponse {
   totalFailed: number
 }
 
+/** Body of PATCH /projects/{uid}. Parameters are decimals with up to 4 decimal places */
+export interface ProjectUpdateRequest {
+  name: string
+  isScenario: boolean
+  basinId?: string
+  parentProject?: string
+  resolution: OutputResolution
+  methods: Methods[]
+
+  /** value : 0 - 1 */
+  infiltrationCoefficient: number
+  runoffCoefficient: number
+  baseflowFactor: number
+  exposedSurfaceFactor: number
+
+  /** value : gt 0 */
+  soilMoistureCapacity: number
+
+  /** value : 0 - soilMoistureCapacity */
+  initialSoilMoisture: number
+
+  /** value : gte 0 */
+  initialGroundwaterStorage: number
+
+  /** ET Constant */
+  soilHeatFluxDensity: number
+  shortcutConstant: number
+  correctionFactor: number
+  aerodynamicRoughnessMultiplier: number
+  staticBuoyancyConstant: number
+  windSensitivityScalingFactor: number
+  angstromRegressionConstant: number
+  albedo: number
+
+  /** Dataset */
+  datasetId?: string
+}
+
+export interface ProjectUpdateResponse {
+  uid: string
+  name: string
+  status: ProjectStatus
+}
+
 export const fetchProjects = async (
   request: ProjectOverviewRequest = {
     page: 1,
@@ -449,4 +493,16 @@ export const fetchProjectSummary = async (): Promise<ProjectSummaryResponse> => 
   )
 
   return response.data.data
+}
+
+export const fetchUpdateProject = async (
+  projectId: string,
+  request: ProjectUpdateRequest,
+): Promise<ProjectUpdateResponse> => {
+  const response = await apiConfig.patch<SuccessResponse<ProjectUpdateResponse>>(
+    PROJECT_ENDPOINTS.UPDATE(projectId),
+    request,
+  )
+
+  return response.data?.data || (Array.isArray(response.data) ? response.data : [])
 }

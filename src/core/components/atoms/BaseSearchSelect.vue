@@ -55,6 +55,14 @@ const toggleDropdown = () => {
   }
 }
 
+/** Focus only opens. Toggling here would close the dropdown again right after a click opened it,
+ * because opening focuses the search input */
+const openDropdown = () => {
+  if (props.disabled || isOpen.value) return
+  isOpen.value = true
+  searchQuery.value = ''
+}
+
 const selectOption = (option: { value: string | number; label: string }) => {
   emit('update:modelValue', option.value)
   isOpen.value = false
@@ -86,7 +94,7 @@ onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside))
     <div
       :class="[tagClasses, 'search-select-trigger', { 'opacity-50 cursor-not-allowed': disabled }]"
       @click="toggleDropdown"
-      @focusin="toggleDropdown"
+      @focusin="openDropdown"
     >
       <span v-if="selectedLabel && !isOpen" class="search-select-value">{{ selectedLabel }}</span>
       <input

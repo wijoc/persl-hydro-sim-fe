@@ -8,6 +8,7 @@ import BasinEditView from '@/modules/basin/views/BasinEditView.vue'
 import ProjectView from '@/modules/project/views/ProjectView.vue'
 import ProjectCalibrationView from '@/modules/project/views/ProjectCalibrationView.vue'
 import ProjectCreateView from '@/modules/project/views/ProjectCreateView.vue'
+import ProjectEditView from '@/modules/project/views/ProjectEditView.vue'
 import ComponentTestView from '@/modules/component-test/ComponentTestView.vue'
 import BasinMapView from '@/modules/basin/views/BasinMapView.vue'
 import ReportView from '@/modules/report/views/ReportView.vue'
@@ -73,6 +74,12 @@ const router = createRouter({
       path: '/projects/:id',
       name: 'project-detail',
       component: ProjectDetailView,
+      meta: { layout: DashboardLayout },
+    },
+    {
+      path: '/projects/:id/edit',
+      name: 'project-edit',
+      component: ProjectEditView,
       meta: { layout: DashboardLayout },
     },
     {

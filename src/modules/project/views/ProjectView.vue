@@ -16,6 +16,7 @@ import {
   PROJECT_STATUS_OPTIONS,
   PROJECT_TABLE_HEADERS,
   getProjectStatusVariant,
+  isProjectEditable,
   type TableHeader,
 } from '@/modules/project/types/constants'
 import {
@@ -346,7 +347,12 @@ const getMethodList = (row: ProjectOverview): (Methods | string)[] => {
         </template>
 
         <template #cell-action="{ row }">
-          <TableRowActions :view-to="`/projects/${row.uid}`" />
+          <!-- Ready, running, completed and archived projects are locked, so no Edit button -->
+          <TableRowActions
+            :view-to="`/projects/${row.uid}`"
+            :edit-to="`/projects/${row.uid}/edit`"
+            :show-edit="isProjectEditable(row.status)"
+          />
         </template>
       </DataTable>
     </section>
