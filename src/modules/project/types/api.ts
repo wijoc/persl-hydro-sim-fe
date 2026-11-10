@@ -118,8 +118,8 @@ export interface ProjectDetailMetricsResponse {
 export interface ProjectCreateRequest {
   name: string
   isScenario: boolean
-  parentProject?: string
-  basin: string
+  parentProjectId?: string
+  basinId: string
   resolution: OutputResolution
   methods: Methods[]
   infiltrationCoefficient: number

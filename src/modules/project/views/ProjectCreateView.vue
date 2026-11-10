@@ -18,11 +18,8 @@ import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import StepperIcon from '@/core/components/molecules/navigation/StepperIcon.vue'
 
 import { useProjectStore } from '@/modules/project/stores/ProjectStore'
-import {
-  fetchCreateProject,
-  fetchProject,
-  type ProjectCreateRequest,
-} from '@/modules/project/types/api'
+import { fetchCreateProject, type ProjectCreateRequest } from '@/modules/project/types/api'
+import { mapToProjectParameters } from '@/modules/project/types/mapper'
 import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
 import ProjectFormResolution from '@/modules/project/components/organism/ProjectFormResolution.vue'
 import ProjectFormMethod from '@/modules/project/components/organism/ProjectFormMethod.vue'
@@ -95,8 +92,8 @@ const isParentLocked = computed(() => Boolean(routeParentId.value))
 const formData = ref<ProjectCreateRequest>({
   name: '',
   isScenario: Boolean(routeParentId.value),
-  parentProject: routeParentId.value,
-  basin: '',
+  parentProjectId: routeParentId.value,
+  basinId: '',
   resolution: 'biweekly',
   methods: ['fj-mock'],
   infiltrationCoefficient: 0,
@@ -128,33 +125,20 @@ onMounted(async () => {
   if (routeParentId.value) {
     const parentId = routeParentId.value
     formData.value.isScenario = true
-    formData.value.parentProject = parentId
+    formData.value.parentProjectId = parentId
 
-    const parentExists = projectOptions.value.some((p) => String(p.value) === parentId)
-    if (!parentExists) {
-      try {
-        const parentData = await fetchProject(parentId)
-        if (parentData) {
-          projectOptions.value.push({
-            value: parentData.uid,
-            label: parentData.name,
-          })
-          if (parentData.basin?.uid && !formData.value.basin) {
-            formData.value.basin = parentData.basin.uid
-          }
-        }
-      } catch (error) {
-        console.error('Failed to fetch parent project details:', error)
+    try {
+      const parentData = await projectStore.getProjectDetail(parentId)
+
+      const parentExists = projectOptions.value.some((p) => String(p.value) === parentId)
+      if (!parentExists) {
+        projectOptions.value.push({
+          value: parentData.uid,
+          label: parentData.name,
+        })
       }
-    } else {
-      try {
-        const parentData = await fetchProject(parentId)
-        if (parentData?.basin?.uid && !formData.value.basin) {
-          formData.value.basin = parentData.basin.uid
-        }
-      } catch {
-        // ignore
-      }
+    } catch (error) {
+      console.error('Failed to fetch parent project details:', error)
     }
   }
 })
@@ -164,7 +148,7 @@ watch(
   (newId) => {
     if (newId) {
       formData.value.isScenario = true
-      formData.value.parentProject = String(newId)
+      formData.value.parentProjectId = String(newId)
     }
   },
 )
@@ -175,6 +159,61 @@ const datasetOptions = [
 ]
 
 const { addToast } = useToast()
+
+/** Dataset of the parent project; a scenario must use it and can't change it */
+const parentDataset = ref<{ uid: string; name: string } | null>(null)
+
+/** A scenario only shows its parent's dataset, other projects pick from the list */
+const datasetSelectOptions = computed((): SelectOption<string | number>[] => {
+  if (!formData.value.isScenario) return datasetOptions
+  if (!parentDataset.value) return []
+  return [{ value: parentDataset.value.uid, label: parentDataset.value.name }]
+})
+
+/** Fill the basin, the step 4 parameters and the dataset with defaults:
+ * a scenario takes them from its parent project, other projects use the selected basin */
+const loadFormDefaults = async () => {
+  const { isScenario, parentProjectId, basinId } = formData.value
+
+  try {
+    if (isScenario) {
+      if (!parentProjectId) return
+      const parent = await projectStore.getProjectDetail(String(parentProjectId))
+      /** The user may have changed the selection while this one was loading */
+      if (!formData.value.isScenario || formData.value.parentProjectId !== parentProjectId) return
+      /** A scenario always uses the basin and dataset of its parent */
+      formData.value.basinId = parent.basin?.uid || ''
+      formData.value.dataset = parent.dataset?.uid
+      parentDataset.value = parent.dataset || null
+      Object.assign(formData.value, mapToProjectParameters(parent.parameters))
+    } else {
+      /** No longer a scenario: drop the dataset that came from the parent */
+      if (parentDataset.value) {
+        formData.value.dataset = undefined
+        parentDataset.value = null
+      }
+
+      if (!basinId) return
+      const basinDetail = await basinStore.getBasinDetail(basinId)
+      if (formData.value.isScenario || formData.value.basinId !== basinId) return
+      Object.assign(formData.value, basinDetail.parameters)
+    }
+  } catch (error) {
+    console.error('Failed to load default parameters:', error)
+    const source = isScenario ? 'parent project' : 'selected basin'
+    addToast(`Failed to load the default parameters of the ${source}.`, 'warning', 5000)
+  }
+}
+
+watch(
+  [
+    () => formData.value.isScenario,
+    () => formData.value.parentProjectId,
+    () => formData.value.basinId,
+  ],
+  loadFormDefaults,
+  { immediate: true },
+)
 
 /** Errors returned by the API (422), keyed by field */
 const serverErrors = ref<ProjectFormErrors>({})
@@ -291,8 +330,8 @@ const submitForm = async () => {
     isSubmitting.value = true
     serverErrors.value = {}
     await fetchCreateProject(formData.value)
-    if (formData.value.isScenario && formData.value.parentProject) {
-      router.push(`/projects/${formData.value.parentProject}`)
+    if (formData.value.isScenario && formData.value.parentProjectId) {
+      router.push(`/projects/${formData.value.parentProjectId}`)
     } else {
       router.push('/projects')
     }
@@ -389,12 +428,12 @@ const submitForm = async () => {
 
             <div
               v-if="formData.isScenario"
-              :id="getFieldElementId('parentProject')"
+              :id="getFieldElementId('parentProjectId')"
               class="flex flex-col gap-2"
             >
               <label class="text-sm font-medium text-gray-700">Parent Project</label>
               <BaseSearchSelect
-                v-model="formData.parentProject"
+                v-model="formData.parentProjectId"
                 :options="projectOptions"
                 placeholder="Select Parent Project"
                 :disabled="isParentLocked"
@@ -403,21 +442,21 @@ const submitForm = async () => {
               <span v-if="projectOptions.length === 0" class="text-xs text-destructive"
                 >No Project Data available! Please create project first!</span
               >
-              <span v-else-if="errors.parentProject" class="text-[11px] text-destructive">
-                {{ errors.parentProject }}
+              <span v-else-if="errors.parentProjectId" class="text-[11px] text-destructive">
+                {{ errors.parentProjectId }}
               </span>
             </div>
 
-            <div v-else :id="getFieldElementId('basin')" class="flex flex-col gap-2">
+            <div v-else :id="getFieldElementId('basinId')" class="flex flex-col gap-2">
               <label class="text-sm font-medium text-gray-700">Basin</label>
               <BaseSearchSelect
-                v-model="formData.basin"
+                v-model="formData.basinId"
                 :options="basinOptions"
                 placeholder="Select Basin"
-                :class-name="`w-full ${errors.basin ? 'invalid' : ''}`"
+                :class-name="`w-full ${errors.basinId ? 'invalid' : ''}`"
               />
-              <span v-if="errors.basin" class="text-[11px] text-destructive">
-                {{ errors.basin }}
+              <span v-if="errors.basinId" class="text-[11px] text-destructive">
+                {{ errors.basinId }}
               </span>
             </div>
           </div>
@@ -471,10 +510,18 @@ const submitForm = async () => {
               >
               <BaseSearchSelect
                 v-model="formData.dataset"
-                :options="datasetOptions"
-                placeholder="Search dataset..."
+                :options="datasetSelectOptions"
+                :placeholder="
+                  formData.isScenario && !parentDataset
+                    ? 'Parent project has no dataset'
+                    : 'Search dataset...'
+                "
+                :disabled="formData.isScenario"
                 :class-name="'w-full'"
               />
+              <span v-if="formData.isScenario" class="text-xs text-gray-500">
+                A scenario uses the dataset of its parent project.
+              </span>
             </div>
           </div>
 

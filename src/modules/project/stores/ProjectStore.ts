@@ -123,15 +123,32 @@ export const useProjectStore = defineStore('project', () => {
     currentProject.value = project
   }
 
+  const projectDetailFetchPromises = new Map<string, Promise<ProjectDetailResponse>>()
+
   /** Use the opened project when it matches, otherwise fetch it (e.g. page refresh) */
   const getProjectDetail = async (projectId: string): Promise<ProjectDetailResponse> => {
     if (currentProject.value && currentProject.value.uid === projectId) {
       return currentProject.value
     }
 
-    const project = await fetchProject(projectId)
-    currentProject.value = project
-    return project
+    /** Share the request when several callers ask for the same project at once */
+    const pending = projectDetailFetchPromises.get(projectId)
+    if (pending) {
+      return pending
+    }
+
+    const promise = (async () => {
+      try {
+        const project = await fetchProject(projectId)
+        currentProject.value = project
+        return project
+      } finally {
+        projectDetailFetchPromises.delete(projectId)
+      }
+    })()
+
+    projectDetailFetchPromises.set(projectId, promise)
+    return promise
   }
 
   const invalidateCache = () => {

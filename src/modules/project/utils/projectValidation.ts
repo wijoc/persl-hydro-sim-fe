@@ -21,8 +21,8 @@ export const projectNameRules: ValidationRule[] = [validators.required('Project 
 export interface ProjectGeneralForm {
   name: string
   isScenario: boolean
-  basin?: string
-  parentProject?: string
+  basinId?: string
+  parentProjectId?: string
 }
 
 /** Name, parent project, or basin for */
@@ -35,16 +35,16 @@ export const validateProjectGeneral = (form: ProjectGeneralForm): ProjectFormErr
   }
 
   if (form.isScenario) {
-    const parentError = validateValue(form.parentProject, [
+    const parentError = validateValue(form.parentProjectId, [
       validators.required('Parent project is required'),
     ])
     if (parentError) {
-      errors.parentProject = parentError
+      errors.parentProjectId = parentError
     }
   } else {
-    const basinError = validateValue(form.basin, [validators.required('Basin is required')])
+    const basinError = validateValue(form.basinId, [validators.required('Basin is required')])
     if (basinError) {
-      errors.basin = basinError
+      errors.basinId = basinError
     }
   }
 
@@ -116,8 +116,8 @@ export const validateProjectParameters = (
 /** Labels of the fields that aren't parameters, used in error messages */
 const FIELD_LABELS: Record<string, string> = {
   name: 'Project Name',
-  basin: 'Basin',
-  parentProject: 'Parent Project',
+  basinId: 'Basin',
+  parentProjectId: 'Parent Project',
   cParameter: 'cParameter',
   datasetId: 'Dataset',
 }
@@ -125,8 +125,8 @@ const FIELD_LABELS: Record<string, string> = {
 /** Order of the fields on the page, so the first invalid one is the highest on screen */
 const FIELD_ORDER: string[] = [
   'name',
-  'basin',
-  'parentProject',
+  'basinId',
+  'parentProjectId',
   ...PROJECT_PARAMETER_FIELDS.map((field) => field.key),
   'cParameter',
   'datasetId',

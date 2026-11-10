@@ -1,6 +1,8 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { fetchBasins } from '@/modules/basin/types/api'
+import { fetchBasin, fetchBasins } from '@/modules/basin/types/api'
+import { mapToBasinDetail } from '@/modules/basin/types/mapper'
+import type { BasinDetail } from '@/modules/basin/types/basin'
 import type { SelectOption } from '@/core/types/api_common'
 
 export interface BasinOptionItem extends SelectOption<string> {
@@ -9,7 +11,12 @@ export interface BasinOptionItem extends SelectOption<string> {
   area?: number | string
 }
 
-/** TTL for Basin Options cache (5 minutes) */
+interface BasinDetailCacheEntry {
+  detail: BasinDetail
+  timestamp: number
+}
+
+/** TTL for Basin Options and Basin Detail cache (5 minutes) */
 const CACHE_TTL_MS = 5 * 60 * 1000
 
 export const useBasinStore = defineStore('basin', () => {
@@ -17,6 +24,8 @@ export const useBasinStore = defineStore('basin', () => {
   const isLoadingOptions = ref(false)
   const lastFetched = ref<number | null>(null)
   let fetchPromise: Promise<BasinOptionItem[]> | null = null
+  const detailsCache = ref<Record<string, BasinDetailCacheEntry>>({})
+  const detailFetchPromises = new Map<string, Promise<BasinDetail>>()
 
   const isCacheValid = (): boolean => {
     if (!lastFetched.value) return false
@@ -79,8 +88,45 @@ export const useBasinStore = defineStore('basin', () => {
     return fetchPromise
   }
 
-  const invalidateCache = () => {
+  const isDetailCacheValid = (basinId: string): boolean => {
+    const entry = detailsCache.value[basinId]
+    if (!entry) return false
+    return Date.now() - entry.timestamp < CACHE_TTL_MS
+  }
+
+  /** Basin detail from the cache, fetched from the API when missing or expired */
+  const getBasinDetail = async (basinId: string, forceRefresh = false): Promise<BasinDetail> => {
+    const cachedEntry = detailsCache.value[basinId]
+    if (!forceRefresh && cachedEntry && isDetailCacheValid(basinId)) {
+      return cachedEntry.detail
+    }
+
+    const pendingPromise = detailFetchPromises.get(basinId)
+    if (pendingPromise) {
+      return pendingPromise
+    }
+
+    const promise = (async () => {
+      try {
+        const data = await fetchBasin(basinId)
+        const detail = mapToBasinDetail(data)
+        detailsCache.value[basinId] = { detail, timestamp: Date.now() }
+        return detail
+      } finally {
+        detailFetchPromises.delete(basinId)
+      }
+    })()
+    detailFetchPromises.set(basinId, promise)
+
+    return promise
+  }
+
+  /** Drop the cached options, and the cached detail of a basin when one is given */
+  const invalidateCache = (basinId?: string) => {
     lastFetched.value = null
+    if (basinId) {
+      delete detailsCache.value[basinId]
+    }
   }
 
   return {
@@ -90,6 +136,7 @@ export const useBasinStore = defineStore('basin', () => {
     isCacheValid,
     getBasinOptions,
     getBasinMapOptions,
+    getBasinDetail,
     invalidateCache,
   }
 })

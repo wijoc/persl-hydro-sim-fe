@@ -10,6 +10,7 @@ import {
   type BasinSoilTypeRequest,
 } from '@/modules/basin/types/api'
 import type { LandUsage, SoilType } from '@/modules/basin/types/basin'
+import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 
 import BasinNavigation from '@/modules/basin/components/organisms/BasinNavigation.vue'
 import BasinFormGeneral from '@/modules/basin/components/organisms/BasinFormGeneral.vue'
@@ -28,6 +29,7 @@ import { validateBasinForm } from '@/modules/basin/utils/basinValidation'
 
 const route = useRoute()
 const router = useRouter()
+const basinStore = useBasinStore()
 const { addToast } = useToast()
 
 const basinId = String(route.params.id || '')
@@ -169,6 +171,7 @@ const handleSubmit = async () => {
   try {
     isLoading.value = true
     await fetchUpdateBasin(basinId, form)
+    basinStore.invalidateCache(basinId)
     addToast(`Basin "${form.name}" updated successfully.`, 'success')
     router.push(`/basins/${basinId}`)
   } catch (error) {

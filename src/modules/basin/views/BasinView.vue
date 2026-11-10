@@ -27,6 +27,7 @@ import {
 } from '@/modules/basin/types/constants'
 
 import type { BasinStatus, BasinOverview } from '@/modules/basin/types/basin'
+import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import type { SelectOption } from '@/core/types/api_common'
 
 const props = withDefaults(defineProps<BasinViewProps>(), {
@@ -103,6 +104,8 @@ const tableHeaders: TableHeader[] = [
   { text: 'Action', key: 'action' },
 ]
 
+const basinStore = useBasinStore()
+
 const tableData = ref<BasinOverview[]>([])
 const currentPage = ref(1)
 const itemsPerPage = ref(10)
@@ -164,6 +167,7 @@ const handleDelete = async (row: BasinOverview) => {
   if (result.isConfirmed) {
     try {
       await fetchDeleteBasin(row.uid)
+      basinStore.invalidateCache(row.uid)
       await Swal.fire({
         title: 'Deleted!',
         text: 'Basin has been deleted successfully.',
