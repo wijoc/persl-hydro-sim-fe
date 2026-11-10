@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { ButtonGroupItem, SummaryWidgetCardItem } from '@/core/types/type_common'
 import { ref, computed, onMounted, watch } from 'vue'
+import { isAxiosError } from 'axios'
+import Swal from 'sweetalert2'
 
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
@@ -20,6 +22,7 @@ import {
   type TableHeader,
 } from '@/modules/project/types/constants'
 import {
+  fetchDeleteProject,
   fetchProjects,
   fetchProjectSummary,
   type ProjectOverviewRequest,
@@ -158,6 +161,74 @@ const loadSummary = async () => {
   }
 }
 
+const handleDelete = async (row: ProjectOverview) => {
+  const result = await Swal.fire({
+    title: 'Delete project?',
+    html: `
+      <div class="flex flex-col gap-3 text-left text-sm text-gray-700">
+        <p>Do you really want to delete project "<strong id="delete-project-name"></strong>"?</p>
+        <div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-700">
+          This will also permanently remove everything that belongs to this project:
+          <ul class="mt-1 list-disc pl-5">
+            <li>All sub-projects</li>
+            <li>All calibrations</li>
+            <li>All simulation runs and their results</li>
+          </ul>
+          <p class="mt-1 font-semibold">This action cannot be undone.</p>
+        </div>
+      </div>
+    `,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes, delete it!',
+    cancelButtonText: 'Cancel',
+    customClass: {
+      confirmButton: 'btn btn-danger mx-1',
+      cancelButton: 'btn btn-secondary mx-1',
+    },
+    buttonsStyling: false,
+    /** Deleting is destructive, so Cancel gets the focus */
+    focusCancel: true,
+    didOpen: (popup) => {
+      const nameElement = popup.querySelector('#delete-project-name')
+      if (nameElement) {
+        nameElement.textContent = row.name
+      }
+    },
+  })
+
+  if (!result.isConfirmed) {
+    return
+  }
+
+  try {
+    await fetchDeleteProject(row.uid)
+    await Swal.fire({
+      title: 'Deleted!',
+      text: 'Project has been deleted successfully.',
+      icon: 'success',
+      timer: 1500,
+      showConfirmButton: false,
+    })
+    loadProjects()
+    loadSummary()
+  } catch (error) {
+    console.error('Failed to delete project:', error)
+
+    /** Prefer the backend's own message (e.g. a project that can't be deleted right now) */
+    let message = 'Failed to delete project.'
+    if (isAxiosError(error) && error.response?.data?.message) {
+      message = error.response.data.message
+    }
+
+    Swal.fire({
+      title: 'Error!',
+      text: message,
+      icon: 'error',
+    })
+  }
+}
+
 const handlePageChange = (page: number) => {
   request.value.page = page
 }
@@ -195,7 +266,6 @@ onMounted(() => {
   loadProjects()
   loadSummary()
 })
-
 
 const getMethodLabel = (method: Methods | string): string => {
   return METHOD_LABELS[method as Methods] || method
@@ -352,6 +422,7 @@ const getMethodList = (row: ProjectOverview): (Methods | string)[] => {
             :view-to="`/projects/${row.uid}`"
             :edit-to="`/projects/${row.uid}/edit`"
             :show-edit="isProjectEditable(row.status)"
+            @delete="handleDelete(row)"
           />
         </template>
       </DataTable>

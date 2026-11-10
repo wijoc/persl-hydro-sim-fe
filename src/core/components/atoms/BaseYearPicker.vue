@@ -14,6 +14,7 @@ interface Props {
   placeholder?: string
   className?: string
   invalid?: boolean
+  disabled?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -23,6 +24,7 @@ const props = withDefaults(defineProps<Props>(), {
   placeholder: 'Select year',
   className: '',
   invalid: false,
+  disabled: false,
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -108,6 +110,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
       ]"
       :aria-expanded="isOpen"
       aria-haspopup="dialog"
+      :disabled="disabled"
       @click="togglePicker"
     >
       <span :class="modelValue ? 'text-gray-900' : 'text-gray-400'">

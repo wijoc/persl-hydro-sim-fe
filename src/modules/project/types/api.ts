@@ -1,7 +1,7 @@
 import type { Methods, InputResolution, OutputResolution } from '@/core/types/constant'
 import type { ProjectStatus, ProjectParameters } from '@/modules/project/types/project'
 import type { MetaResponse, SuccessResponse, SelectOption } from '@/core/types/api_common'
-import { PROJECT_ENDPOINTS, SIMULATION_ENDPOINTS } from '@/api/endpoints'
+import { DATASET_ENDPOINTS, PROJECT_ENDPOINTS, SIMULATION_ENDPOINTS } from '@/api/endpoints'
 import { api as apiConfig } from '@/api/config'
 
 import {
@@ -431,11 +431,11 @@ export const fetchSimulationDetail = async (
 }
 
 export const fetchCalibrationSimulation = async (
-  projectId: string,
+  id: string,
   calibrationId: string,
 ): Promise<ProjectDetailSimulation | null> => {
   const response = await apiConfig.get<SuccessResponse<ProjectDetailSimulationResponse>>(
-    PROJECT_ENDPOINTS.CALIBRATION_SIMULATION(projectId, calibrationId),
+    PROJECT_ENDPOINTS.CALIBRATION_SIMULATION(id, calibrationId),
   )
 
   const responseData = response.data?.data
@@ -443,7 +443,7 @@ export const fetchCalibrationSimulation = async (
 }
 
 export const fetchCalibrations = async (
-  projectId: string,
+  id: string,
   request: CalibrationOverviewRequest = {
     page: 1,
     limit: 10,
@@ -463,7 +463,7 @@ export const fetchCalibrations = async (
   )
 
   const response = await apiConfig.get<SuccessResponse<CalibrationOverviewResponse[]>>(
-    PROJECT_ENDPOINTS.CALIBRATION_LIST(projectId),
+    PROJECT_ENDPOINTS.CALIBRATION_LIST(id),
     {
       params,
     },
@@ -476,11 +476,11 @@ export const fetchCalibrations = async (
 }
 
 export const fetchCreateCalibration = async (
-  projectId: string,
+  id: string,
   request: CalibrationCreateRequest,
 ): Promise<CalibrationCreateResponse> => {
   const response = await apiConfig.post<SuccessResponse<CalibrationCreateResponse>>(
-    PROJECT_ENDPOINTS.CALIBRATION_CREATE(projectId),
+    PROJECT_ENDPOINTS.CALIBRATION_CREATE(id),
     request,
   )
 
@@ -496,13 +496,17 @@ export const fetchProjectSummary = async (): Promise<ProjectSummaryResponse> => 
 }
 
 export const fetchUpdateProject = async (
-  projectId: string,
+  id: string,
   request: ProjectUpdateRequest,
 ): Promise<ProjectUpdateResponse> => {
   const response = await apiConfig.patch<SuccessResponse<ProjectUpdateResponse>>(
-    PROJECT_ENDPOINTS.UPDATE(projectId),
+    PROJECT_ENDPOINTS.UPDATE(id),
     request,
   )
 
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
+}
+
+export const fetchDeleteProject = async (id: string): Promise<void> => {
+  await apiConfig.delete(PROJECT_ENDPOINTS.DELETE(id))
 }
