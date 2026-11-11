@@ -20,6 +20,7 @@ export const PROJECT_ENDPOINTS = {
   DETAIL_STRUCTURED: (id: string | number) => `${API_VERSION}/projects/${id}/structured`,
   DETAIL_METRICS: (id: string | number) => `${API_VERSION}/projects/${id}/metrics`,
   DETAIL_SIMULATION: (id: string | number) => `${API_VERSION}/projects/${id}/simulation`,
+  SIMULATE: (id: string | number) => `${API_VERSION}/projects/${id}/simulate`,
   SUMMARY: `${API_VERSION}/projects/summary`,
 
   /** Calibration Endpoints */

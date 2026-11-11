@@ -408,6 +408,10 @@ export const fetchCreateProject = async (
   return response.data?.data || (Array.isArray(response.data) ? response.data : [])
 }
 
+export const fetchRunProjectSimulation = async (id: string): Promise<void> => {
+  await apiConfig.post<SuccessResponse<null>>(PROJECT_ENDPOINTS.SIMULATE(id))
+}
+
 export const fetchProjectDetailSimulation = async (
   id: string,
 ): Promise<ProjectDetailSimulation | null> => {

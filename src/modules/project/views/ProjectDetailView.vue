@@ -20,6 +20,7 @@ import DataTable from '@/core/components/organisms/DataTable.vue'
 import {
   fetchProject,
   fetchProjectDetailMetric,
+  fetchRunProjectSimulation,
   fetchProjectDetailStructured,
   fetchProjectDetailSimulation,
   fetchSimulationDetail,
@@ -37,6 +38,8 @@ import {
 } from '@/modules/project/types/mapper'
 import { toNumber, formatNumber } from '@/core/utils/number'
 import { useProjectStore } from '@/modules/project/stores/ProjectStore'
+import { useToast } from '@/core/composables/useToast'
+import { isAxiosError } from 'axios'
 import { METHOD_LABELS, type Methods } from '@/core/types/constant'
 import type {
   ProjectDetailStructured,
@@ -50,6 +53,7 @@ import {
   STRUCTURE_METRIC_KEYS,
   REGRESSION_METRIC_DECIMALS,
   isProjectEditable,
+  canRunProjectSimulation,
 } from '@/modules/project/types/constants'
 
 import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
@@ -380,6 +384,38 @@ onBeforeUnmount(() => {
     nrecaChartInstance = null
   }
 })
+
+/** Run Simulation, same flow as the dataset Validate / Normalize actions:
+ * shown only when allowed, disabled while running, API message on error, reload after */
+const { addToast } = useToast()
+const isRunningSimulation = ref(false)
+
+/** Prefer the backend's own message, e.g. "Simulation is already running for this project" */
+const getApiErrorMessage = (error: unknown, fallback: string): string => {
+  if (isAxiosError(error) && error.response?.data?.message) {
+    return error.response.data.message
+  }
+  return `${fallback} Please try again.`
+}
+
+const runSimulation = async () => {
+  if (!project.value || isRunningSimulation.value) return
+  const projectId = project.value.uid
+  const projectName = project.value.name
+
+  try {
+    isRunningSimulation.value = true
+    await fetchRunProjectSimulation(projectId)
+    addToast(`Simulation of "${projectName}" started. It runs in the background.`, 'success', 5000)
+  } catch (error) {
+    console.error('Failed to run simulation:', error)
+    addToast(getApiErrorMessage(error, 'Failed to start the simulation.'), 'danger', 5000)
+  } finally {
+    /** Show the new status, also after an error (it may have changed elsewhere) */
+    await loadProjectDetail(projectId)
+    isRunningSimulation.value = false
+  }
+}
 
 const loadProjectDetail = async (projectId: string) => {
   isLoading.value = true
@@ -1078,13 +1114,17 @@ const canShowRowResult = (row: { type: string; status: string | null }) => {
 
         <!-- Actions slot -->
         <template #actions>
+          <!-- First baseline run only; later runs go through Create Calibration / New Scenario -->
           <BaseButton
-            label="Run Simulation"
+            v-if="canRunProjectSimulation(project, projectSummary.totalSimulation)"
+            :label="isRunningSimulation ? 'Starting...' : 'Run Simulation'"
             icon="play"
             color="primary"
             size="sm"
             icon-position="start"
             class-name="gap-1"
+            :disabled="isRunningSimulation"
+            @click="runSimulation"
           />
 
           <BaseButton

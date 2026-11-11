@@ -46,6 +46,18 @@ export const isProjectEditable = (status: string | null | undefined): boolean =>
   return EDITABLE_PROJECT_STATUSES.includes(status as ProjectStatus)
 }
 
+/** Run Simulation is only for the baseline,
+ * only for project with status ready, have dataset, anbd no baseline simulation yet.
+ * Else, the button is hidden */
+export const canRunProjectSimulation = (
+  project: { status?: string | null; dataset?: unknown } | null | undefined,
+  simulationCount: number,
+): boolean => {
+  if (!project || !project.dataset) return false
+  if (simulationCount > 0) return false
+  return project.status === 'ready'
+}
+
 export const PROJECT_TABLE_HEADERS: TableHeader[] = [
   { text: 'Project Name', key: 'name' },
   { text: 'Parent Project', key: 'parent' },

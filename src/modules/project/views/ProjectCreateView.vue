@@ -179,9 +179,11 @@ const loadFormDefaults = async () => {
     if (isScenario) {
       if (!parentProjectId) return
       const parent = await projectStore.getProjectDetail(String(parentProjectId))
-      /** The user may have changed the selection while this one was loading */
+
+      /** Handle if user may have changed the selection while this one was loading */
       if (!formData.value.isScenario || formData.value.parentProjectId !== parentProjectId) return
-      /** A scenario always uses the basin and dataset of its parent */
+
+      /** Scenario always uses the basin and dataset of its parent */
       formData.value.basinId = parent.basin?.uid || ''
       formData.value.dataset = parent.dataset?.uid
       parentDataset.value = parent.dataset || null
