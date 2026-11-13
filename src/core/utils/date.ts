@@ -13,3 +13,17 @@ export const formatDateTime = (value?: string | null): string => {
     minute: '2-digit',
   })
 }
+
+/** Formate string date from :
+ * "2026-11-05T14:05:00Z" to "05 Nov 2026" (local time)
+ * return "—" : when missing or invalid */
+export const formatDate = (value?: string | null): string => {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+}

@@ -84,3 +84,9 @@ export const SETTING_ENDPOINTS = {
   DEFAULT_PARAMETERS_LIST: `${API_VERSION}/settings`,
   DEFAULT_PARAMETERS_UPDATE: `${API_VERSION}/settings`,
 }
+
+export const REPORT_ENDPOINTS = {
+  GENERATE: () => `${API_VERSION}/reports`,
+  OVERVIEW: () => `${API_VERSION}/reports`,
+  DOWNLOAD: (id: string) => `${API_VERSION}/reports/${id}/download`,
+}

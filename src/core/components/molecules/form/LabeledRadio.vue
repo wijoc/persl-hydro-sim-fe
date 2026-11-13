@@ -35,7 +35,7 @@ const updateValue = (val: string | number | boolean) => {
 
 <template>
   <div class="flex flex-col gap-1" :class="wrapperClass">
-    <div class="flex items-center">
+    <div class="flex items-center gap-3">
       <BaseRadio
         :id="id"
         :name="name"

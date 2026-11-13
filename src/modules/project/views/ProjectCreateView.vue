@@ -421,7 +421,6 @@ const submitForm = async () => {
             />
 
             <LabeledCheckbox
-              label-wrapper-class="ml-3"
               label="Is Scenario Project"
               description="Check this if the project is a scenario based on an existing master project."
               v-model="formData.isScenario"
