@@ -183,7 +183,28 @@
   }
 
   .dashboard-sidebar {
-    @apply flex flex-col gap-2 bg-white w-64 border-r border-solid border-gray-200;
+    @apply flex flex-col gap-2 bg-white w-64 shrink-0 overflow-hidden transition-[width] duration-200 border-r border-solid border-gray-200;
+  }
+
+  /* Collapsed sidebar : icons only, same width as the navbar height */
+  .dashboard-sidebar.collapsed {
+    @apply w-navbar;
+  }
+
+  .dashboard-sidebar.collapsed .dashboard-brand {
+    @apply justify-center px-0;
+  }
+
+  .dashboard-sidebar.collapsed .sidebar {
+    @apply px-2;
+  }
+
+  .dashboard-sidebar.collapsed .sidebar .sidebar-menu {
+    @apply justify-center;
+  }
+
+  .dashboard-sidebar.collapsed .sidebar-user-nav {
+    @apply justify-center px-0;
   }
 
   .dashboard-main {
@@ -191,7 +212,7 @@
   }
 
   .dashboard-navbar {
-    @apply bg-white h-[4.1rem] flex justify-between items-center py-2 px-4 border-b border-solid border-gray-200;
+    @apply bg-white h-navbar shrink-0 flex justify-between items-center py-2 px-4 border-b border-solid border-gray-200;
   }
 
   .dashboard-content {
@@ -199,7 +220,7 @@
   }
 
   .dashboard-brand {
-    @apply flex min-h-15 justify-between items-center gap-2 px-4 border-b border-solid border-gray-200;
+    @apply flex h-navbar shrink-0 justify-between items-center gap-2 px-4 border-b border-solid border-gray-200;
   }
 
   .brand {
@@ -208,7 +229,7 @@
 
   /* Layout Style : Sidebar */
   .sidebar-toggle {
-    @apply hover:bg-accent hover:text-accent-foreground rounded p-1 cursor-pointer;
+    @apply flex items-center justify-center hover:bg-accent hover:text-accent-foreground rounded p-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary;
   }
 
   .sidebar {

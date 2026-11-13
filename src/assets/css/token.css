@@ -122,6 +122,9 @@
   /* Typography */
   --font-size-base: var(--font-size-base);
 
+  /* Layout : shared by the navbar and the sidebar brand so their bottom borders line up (h-navbar) */
+  --spacing-navbar: 4rem;
+
   /* Colors — MUST use --color-* prefix */
   --color-background: rgb(var(--background));
   --color-foreground: rgb(var(--foreground));

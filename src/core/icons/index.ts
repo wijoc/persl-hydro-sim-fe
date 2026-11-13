@@ -17,6 +17,7 @@ import HorizontalDistributeCenterIcon from '@/core/icons/HorizontalDistributeCen
 import LayerIcon from '@/core/icons/LayerIcon.vue'
 import LocationIcon from '@/core/icons/LocationIcon.vue'
 import MapIcon from '@/core/icons/MapIcon.vue'
+import MenuIcon from '@/core/icons/MenuIcon.vue'
 import MinusIcon from '@/core/icons/MinusIcon.vue'
 import PencilIcons from '@/core/icons/PencilIcons.vue'
 import PlusIcon from '@/core/icons/PlusIcon.vue'
@@ -75,6 +76,7 @@ export const icons = {
   layer: LayerIcon,
   location: LocationIcon,
   map: MapIcon,
+  menu: MenuIcon,
   minus: MinusIcon,
   pencil: PencilIcons,
   edit: PencilIcons,
