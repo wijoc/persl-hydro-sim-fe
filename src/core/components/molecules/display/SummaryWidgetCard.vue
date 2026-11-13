@@ -91,7 +91,7 @@ const iconClasses = computed(
         </div>
         <div class="summary-widget-card-icon w-2/12 flex items-center justify-center" v-if="icon">
           <div :class="iconClasses">
-            <BaseIcon :name="icon" size="lg" />
+            <BaseIcon :name="icon" :size="24" />
           </div>
         </div>
       </div>

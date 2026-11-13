@@ -185,7 +185,7 @@ export interface DatasetSummaryResponse {
   totalReadyToUse: number
   totalValidating: number
   totalNormalizing: number
-  totalDatasetWithProject: number
+  totalDatasetsWithProject: number
 }
 
 export interface DuplicateDatasetRequest {
