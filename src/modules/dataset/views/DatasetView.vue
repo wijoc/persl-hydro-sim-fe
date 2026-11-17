@@ -44,6 +44,9 @@ import Swal from 'sweetalert2'
 
 import { useDatasetActions } from '@/modules/dataset/composables/useDatasetActions'
 
+import { useAuthStore } from '@/modules/auth/stores/AuthStore'
+import { PERMISSIONS } from '@/modules/auth/types/permissions'
+
 interface props {
   title: string
   description?: string
@@ -54,18 +57,30 @@ const props = withDefaults(defineProps<props>(), {
   description: 'Manage Dataset to use for simulation',
 })
 
-const buttonGroup: ButtonGroupItem[] = [
-  {
-    label: 'New Dataset',
-    color: 'primary',
-    size: 'md',
-    icon: 'plus',
-    iconPosition: 'start',
-    type: 'button',
-    asLink: true,
-    to: '/datasets/create',
-  },
-]
+const authStore = useAuthStore()
+const hasCreatePermission = computed(() => authStore.hasPermission(PERMISSIONS.datasetCreate))
+const hasEditPermission = computed(() => authStore.hasPermission(PERMISSIONS.datasetEdit))
+const hasDeletePermission = computed(() => authStore.hasPermission(PERMISSIONS.datasetDelete))
+
+/** The create button needs the create permission */
+const buttonGroup = computed<ButtonGroupItem[]>(() => {
+  if (!hasCreatePermission.value) {
+    return []
+  }
+
+  return [
+    {
+      label: 'New Dataset',
+      color: 'primary',
+      size: 'md',
+      icon: 'plus',
+      iconPosition: 'start',
+      type: 'button',
+      asLink: true,
+      to: '/datasets/create',
+    },
+  ]
+})
 
 const summary = ref<DatasetSummaryResponse | null>(null)
 
@@ -411,6 +426,8 @@ onMounted(() => {
           <TableRowActions
             :view-to="`/datasets/${row.uid}`"
             :edit-to="`/datasets/${row.uid}/edit`"
+            :show-edit="hasEditPermission"
+            :show-delete="hasDeletePermission"
             :edit-disabled="!canEditDataset(row.status)"
             :edit-title="canEditDataset(row.status) ? 'Edit' : DATASET_EDIT_BLOCKED_MESSAGE"
             :delete-disabled="getDatasetDeleteBlockedReason(row) !== ''"
@@ -423,12 +440,13 @@ onMounted(() => {
                 icon="copy"
                 :icon-size="{ width: 17, height: 20 }"
                 class-name="rounded-full px-1.5 py-1 h-fit"
+                v-if="hasCreatePermission"
                 title="Duplicate"
                 :disabled="busyAction !== ''"
                 @click="duplicateDataset(row)"
               />
               <BaseButton
-                v-if="canValidateDataset(row.status)"
+                v-if="hasEditPermission && canValidateDataset(row.status)"
                 color="outline-success"
                 icon="check"
                 :icon-size="{ width: 17, height: 20 }"
@@ -438,7 +456,7 @@ onMounted(() => {
                 @click="validateDataset(row, () => reloadAfterAction(row.uid))"
               />
               <BaseButton
-                v-if="canNormalizeDataset(row.status)"
+                v-if="hasEditPermission && canNormalizeDataset(row.status)"
                 color="outline-primary"
                 icon="play"
                 :icon-size="{ width: 17, height: 20 }"

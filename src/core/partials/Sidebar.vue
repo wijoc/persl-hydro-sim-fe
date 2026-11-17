@@ -5,6 +5,7 @@ import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import SidebarMenuItem from '@/core/partials/SidebarMenuItem.vue'
 import UserNavAvatar from '@/core/partials/UserNavAvatar.vue'
 import { useAuthStore } from '@/modules/auth/stores/AuthStore'
+import { PERMISSIONS, type Permission } from '@/modules/auth/types/permissions'
 
 interface Props {
   /** Icons only when true */
@@ -41,7 +42,15 @@ const handleLogout = async () => {
   await router.push({ name: 'login' })
 }
 
-const navigations = [
+interface SidebarNavigation {
+  label: string
+  path: string
+  icon: string
+  /** Hidden without this permission, always shown when empty */
+  permission?: Permission
+}
+
+const navigations: SidebarNavigation[] = [
   {
     label: 'Dashboard',
     path: '/',
@@ -51,16 +60,19 @@ const navigations = [
     label: 'Basins',
     path: '/basins',
     icon: 'layer',
+    permission: PERMISSIONS.basinRead,
   },
   {
     label: 'Datasets',
     path: '/datasets',
     icon: 'database',
+    permission: PERMISSIONS.datasetRead,
   },
   {
     label: 'Projects',
     path: '/projects',
     icon: 'folder',
+    permission: PERMISSIONS.projectRead,
   },
   // {
   //   label: 'Time-Series Data',
@@ -71,6 +83,7 @@ const navigations = [
     label: 'Comparison',
     path: '/comparisons',
     icon: 'compare',
+    permission: PERMISSIONS.projectRead,
   },
   // {
   //   label: 'Calibration',
@@ -81,11 +94,13 @@ const navigations = [
     label: 'GIS Maps',
     path: '/maps',
     icon: 'map',
+    permission: PERMISSIONS.basinRead,
   },
   {
     label: 'Reports',
     path: '/reports',
     icon: 'file-report',
+    permission: PERMISSIONS.reportRead,
   },
   {
     label: 'Settings',
@@ -96,8 +111,19 @@ const navigations = [
     label: 'Admin Settings',
     path: '/admin-settings',
     icon: 'joystick-button-alt',
+    permission: PERMISSIONS.masterDataEdit,
   },
 ]
+
+/** Only the menus the user is allowed to open */
+const visibleNavigations = computed(() => {
+  return navigations.filter((navigation) => {
+    if (!navigation.permission) {
+      return true
+    }
+    return authStore.hasPermission(navigation.permission)
+  })
+})
 </script>
 
 <template>
@@ -117,7 +143,7 @@ const navigations = [
   <aside class="relative flex flex-col justify-between flex-1 min-h-0">
     <div class="sidebar overflow-y-auto">
       <SidebarMenuItem
-        v-for="navigation in navigations"
+        v-for="navigation in visibleNavigations"
         :key="navigation.path"
         :navigation="navigation"
         :collapsed="props.collapsed"

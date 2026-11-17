@@ -28,10 +28,15 @@ import {
   type ProjectOverviewRequest,
   type ProjectSummaryResponse,
 } from '@/modules/project/types/api'
-import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import type { ProjectStatus, ProjectOverview } from '@/modules/project/types/project'
+
 import type { SelectOption } from '@/core/types/api_common'
 import { METHOD_LABELS, type Methods } from '@/core/types/constant'
+
+import { useBasinStore } from '@/modules/basin/stores/BasinStore'
+
+import { useAuthStore } from '@/modules/auth/stores/AuthStore'
+import { PERMISSIONS } from '@/modules/auth/types/permissions'
 
 interface props {
   title: string
@@ -43,18 +48,30 @@ const props = withDefaults(defineProps<props>(), {
   description: 'Manage simulation project and configurations',
 })
 
-const buttonGroup: ButtonGroupItem[] = [
-  {
-    label: 'New Project',
-    color: 'primary',
-    size: 'md',
-    icon: 'plus',
-    iconPosition: 'start',
-    type: 'button',
-    asLink: true,
-    to: '/projects/create',
-  },
-]
+const authStore = useAuthStore()
+const canCreateProject = computed(() => authStore.hasPermission(PERMISSIONS.projectCreate))
+const canEditProject = computed(() => authStore.hasPermission(PERMISSIONS.projectEdit))
+const canDeleteProject = computed(() => authStore.hasPermission(PERMISSIONS.projectDelete))
+
+/** The create button needs the create permission */
+const buttonGroup = computed<ButtonGroupItem[]>(() => {
+  if (!canCreateProject.value) {
+    return []
+  }
+
+  return [
+    {
+      label: 'New Project',
+      color: 'primary',
+      size: 'md',
+      icon: 'plus',
+      iconPosition: 'start',
+      type: 'button',
+      asLink: true,
+      to: '/projects/create',
+    },
+  ]
+})
 
 const summary = ref<ProjectSummaryResponse | null>(null)
 
@@ -417,11 +434,13 @@ const getMethodList = (row: ProjectOverview): (Methods | string)[] => {
         </template>
 
         <template #cell-action="{ row }">
-          <!-- Ready, running, completed and archived projects are locked, so no Edit button -->
+          <!-- Ready, running, completed and archived projects are locked, so no Edit button.
+               Edit and delete also need their permission -->
           <TableRowActions
             :view-to="`/projects/${row.uid}`"
             :edit-to="`/projects/${row.uid}/edit`"
-            :show-edit="isProjectEditable(row.status)"
+            :show-edit="canEditProject && isProjectEditable(row.status)"
+            :show-delete="canDeleteProject"
             @delete="handleDelete(row)"
           />
         </template>

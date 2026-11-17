@@ -2,6 +2,8 @@
 import type { ButtonGroupItem, TableHeader, SummaryWidgetCardItem } from '@/core/types/type_common'
 import { ref, computed, onMounted, watch } from 'vue'
 
+import type { SelectOption } from '@/core/types/api_common'
+
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidgetCard.vue'
@@ -28,25 +30,39 @@ import {
 
 import type { BasinStatus, BasinOverview } from '@/modules/basin/types/basin'
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
-import type { SelectOption } from '@/core/types/api_common'
+
+import { useAuthStore } from '@/modules/auth/stores/AuthStore'
+import { PERMISSIONS } from '@/modules/auth/types/permissions'
 
 const props = withDefaults(defineProps<BasinViewProps>(), {
   title: 'Water Basin Management',
   description: 'Manage drainage basin data and configurations',
 })
 
-const buttonGroup: ButtonGroupItem[] = [
-  {
-    label: 'Add Basin',
-    color: 'primary',
-    size: 'md',
-    icon: 'plus',
-    iconPosition: 'start',
-    type: 'button',
-    asLink: true,
-    to: '/basins/create',
-  },
-]
+const authStore = useAuthStore()
+const canCreateBasin = computed(() => authStore.hasPermission(PERMISSIONS.basinCreate))
+const canEditBasin = computed(() => authStore.hasPermission(PERMISSIONS.basinEdit))
+const canDeleteBasin = computed(() => authStore.hasPermission(PERMISSIONS.basinDelete))
+
+/** The create button needs the create permission */
+const buttonGroup = computed<ButtonGroupItem[]>(() => {
+  if (!canCreateBasin.value) {
+    return []
+  }
+
+  return [
+    {
+      label: 'Add Basin',
+      color: 'primary',
+      size: 'md',
+      icon: 'plus',
+      iconPosition: 'start',
+      type: 'button',
+      asLink: true,
+      to: '/basins/create',
+    },
+  ]
+})
 
 const summary = ref<BasinSummaryResponse | null>(null)
 
@@ -298,16 +314,15 @@ onMounted(() => {
         </template>
 
         <template #cell-status="{ row }">
-          <BaseBadge
-            :variant="getBasinStatusVariant(row.status)"
-            :text="row.status"
-          />
+          <BaseBadge :variant="getBasinStatusVariant(row.status)" :text="row.status" />
         </template>
 
         <template #cell-action="{ row }">
           <TableRowActions
             :view-to="`/basins/${row.uid}`"
             :edit-to="`/basins/${row.uid}/edit`"
+            :show-edit="canEditBasin"
+            :show-delete="canDeleteBasin"
             @delete="handleDelete(row)"
           />
         </template>

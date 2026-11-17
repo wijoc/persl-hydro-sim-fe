@@ -29,6 +29,13 @@ export const useProjectStore = defineStore('project', () => {
   let fetchPromise: Promise<SelectOption<string | number>[]> | null = null
   const basinFetchPromises = new Map<string, Promise<ProjectOptionItem[]>>()
 
+  /**
+   * Goes up on every reset. A request that started before a reset
+   * (e.g. still loading while the user switched organization) sees a different
+   * number when it finishes, so it doesn't put the old data back in the cache
+   */
+  let cacheVersion = 0
+
   const isCacheValid = (): boolean => {
     if (!lastFetched.value) return false
     return Date.now() - lastFetched.value < CACHE_TTL_MS
@@ -52,9 +59,11 @@ export const useProjectStore = defineStore('project', () => {
     }
 
     isLoadingOptions.value = true
+    const requestVersion = cacheVersion
     fetchPromise = (async () => {
       try {
         const [fetchedOptions] = await fetchProjects({ view: 'option' })
+        if (requestVersion !== cacheVersion) return []
         options.value = (fetchedOptions as SelectOption<string | number>[]) || []
         lastFetched.value = Date.now()
         return options.value
@@ -86,9 +95,11 @@ export const useProjectStore = defineStore('project', () => {
     }
 
     isLoadingOptions.value = true
+    const requestVersion = cacheVersion
     const promise = (async () => {
       try {
         const [fetchedProjects] = await fetchProjects({ basin: basinId, limit: 100 })
+        if (requestVersion !== cacheVersion) return []
         const items: ProjectOptionItem[] = ((fetchedProjects as ProjectOverview[]) || []).map((p) => ({
           value: p.uid,
           label: p.name,
@@ -137,10 +148,13 @@ export const useProjectStore = defineStore('project', () => {
       return pending
     }
 
+    const requestVersion = cacheVersion
     const promise = (async () => {
       try {
         const project = await fetchProject(projectId)
-        currentProject.value = project
+        if (requestVersion === cacheVersion) {
+          currentProject.value = project
+        }
         return project
       } finally {
         projectDetailFetchPromises.delete(projectId)
@@ -156,6 +170,19 @@ export const useProjectStore = defineStore('project', () => {
     basinProjectsCache.value = {}
   }
 
+  /** Forget everything, used when the user or the organization changes */
+  const reset = () => {
+    cacheVersion += 1
+    options.value = []
+    basinProjectsCache.value = {}
+    isLoadingOptions.value = false
+    lastFetched.value = null
+    fetchPromise = null
+    basinFetchPromises.clear()
+    currentProject.value = null
+    projectDetailFetchPromises.clear()
+  }
+
   return {
     options,
     basinProjectsCache,
@@ -169,5 +196,6 @@ export const useProjectStore = defineStore('project', () => {
     currentProject,
     setCurrentProject,
     getProjectDetail,
+    reset,
   }
 })

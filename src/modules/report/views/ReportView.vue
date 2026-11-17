@@ -27,6 +27,8 @@ import LabeledRadio from '@/core/components/molecules/form/LabeledRadio.vue'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 
 import { useToast } from '@/core/composables/useToast'
+import { useAuthStore } from '@/modules/auth/stores/AuthStore'
+import { PERMISSIONS } from '@/modules/auth/types/permissions'
 
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import { renderBasinMapImage } from '@/modules/basin/utils/basinMapImage'
@@ -256,6 +258,9 @@ const errors = computed(
     ...validateReportForm(reportForm.value),
   }),
 )
+
+const authStore = useAuthStore()
+const hasCreatePermission = computed(() => authStore.hasPermission(PERMISSIONS.reportCreate))
 
 const canGenerate = computed(() => {
   if (isRenderingMap.value) return false
@@ -774,6 +779,7 @@ const downloadHistoryReport = async (report: ReportOverview) => {
             </div>
             <div class="flex gap-2 justify-end">
               <BaseButton
+                v-if="hasCreatePermission"
                 :label="isGenerating ? 'Generating...' : 'Generate Report'"
                 :icon="'download'"
                 :attributes="{ disabled: !canGenerate || isGenerating }"

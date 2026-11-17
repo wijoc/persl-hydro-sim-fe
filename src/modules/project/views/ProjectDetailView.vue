@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
+import { isAxiosError } from 'axios'
 
 import Chart from 'chart.js/auto'
 
@@ -39,8 +40,9 @@ import {
 import { toNumber, formatNumber } from '@/core/utils/number'
 import { useProjectStore } from '@/modules/project/stores/ProjectStore'
 import { useToast } from '@/core/composables/useToast'
-import { isAxiosError } from 'axios'
+
 import { METHOD_LABELS, type Methods } from '@/core/types/constant'
+
 import type {
   ProjectDetailStructured,
   ProjectDetailSimulation,
@@ -59,6 +61,9 @@ import {
 import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
 import SimulationResultSection from '@/modules/project/components/organism/SimulationResultSection.vue'
 import SimulationParameters from '@/modules/project/components/organism/SimulationParameters.vue'
+
+import { useAuthStore } from '@/modules/auth/stores/AuthStore'
+import { PERMISSIONS } from '@/modules/auth/types/permissions'
 
 interface props {
   title: string
@@ -625,9 +630,17 @@ const scenarioCards = computed(() => {
   })
 })
 
+const authStore = useAuthStore()
+const canRunSimulation = computed(() => authStore.hasPermission(PERMISSIONS.simulationRun))
+const canCreateProject = computed(() => authStore.hasPermission(PERMISSIONS.projectCreate))
+const canEditProject = computed(() => authStore.hasPermission(PERMISSIONS.projectEdit))
+
+/** Each button is only shown with its permission */
 const buttonGroup = computed<ButtonGroupItem[]>(() => {
-  const buttons: ButtonGroupItem[] = [
-    {
+  const buttons: ButtonGroupItem[] = []
+
+  if (canRunSimulation.value) {
+    buttons.push({
       label: 'Create Calibration',
       color: 'outline-secondary',
       size: 'sm',
@@ -637,8 +650,11 @@ const buttonGroup = computed<ButtonGroupItem[]>(() => {
       type: 'button',
       asLink: true,
       to: `/projects/${project.value?.uid}/calibrate`,
-    },
-    {
+    })
+  }
+
+  if (canCreateProject.value) {
+    buttons.push({
       label: 'Create Scenarios',
       color: 'outline-secondary',
       size: 'sm',
@@ -648,11 +664,11 @@ const buttonGroup = computed<ButtonGroupItem[]>(() => {
       type: 'button',
       asLink: true,
       to: `/projects/${project.value?.uid}/scenarios/create`,
-    },
-  ]
+    })
+  }
 
   /** Ready, running, completed and archived projects are locked, so no Edit button */
-  if (isProjectEditable(project.value?.status)) {
+  if (canEditProject.value && isProjectEditable(project.value?.status)) {
     buttons.push({
       label: 'Edit',
       color: 'accent',
@@ -1116,7 +1132,9 @@ const canShowRowResult = (row: { type: string; status: string | null }) => {
         <template #actions>
           <!-- First baseline run only; later runs go through Create Calibration / New Scenario -->
           <BaseButton
-            v-if="canRunProjectSimulation(project, projectSummary.totalSimulation)"
+            v-if="
+              canRunSimulation && canRunProjectSimulation(project, projectSummary.totalSimulation)
+            "
             :label="isRunningSimulation ? 'Starting...' : 'Run Simulation'"
             icon="play"
             color="primary"
@@ -1522,6 +1540,7 @@ const canShowRowResult = (row: { type: string; status: string | null }) => {
                       Scenario projects derived from this baseline
                     </p>
                     <BaseButton
+                      v-if="canCreateProject"
                       label="New Scenario"
                       icon="plus"
                       color="accent"

@@ -33,7 +33,12 @@ import { formatCoordinate, formatLocaleNumber, toNumber } from '@/core/utils/num
 import { formatDateTime } from '@/core/utils/date'
 import { useToast } from '@/core/composables/useToast'
 
+import { useAuthStore } from '@/modules/auth/stores/AuthStore'
+import { PERMISSIONS } from '@/modules/auth/types/permissions'
+
 const route = useRoute()
+const authStore = useAuthStore()
+const canEditBasin = computed(() => authStore.hasPermission(PERMISSIONS.basinEdit))
 const id = route.params.id as string
 const { addToast } = useToast()
 
@@ -376,7 +381,7 @@ onBeforeUnmount(() => {
           </div>
         </template>
 
-        <template #actions>
+        <template v-if="canEditBasin" #actions>
           <BaseButton label="Edit" icon="pencil" :as-link="true" :to="`/basins/${id}/edit`" />
         </template>
       </PageHeader>

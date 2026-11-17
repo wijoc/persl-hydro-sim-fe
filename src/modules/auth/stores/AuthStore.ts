@@ -17,6 +17,9 @@ import {
   fetchSwitchOrganization,
 } from '@/modules/auth/types/api'
 import type { AuthSession, LoginFormData, TokenResponse } from '@/modules/auth/types/auth'
+import type { Permission } from '@/modules/auth/types/permissions'
+import { useBasinStore } from '@/modules/basin/stores/BasinStore'
+import { useProjectStore } from '@/modules/project/stores/ProjectStore'
 
 export const useAuthStore = defineStore('auth', () => {
   const session = ref<AuthSession | null>(null)
@@ -57,7 +60,31 @@ export const useAuthStore = defineStore('auth', () => {
     return isSuperadmin.value || session.value.organizations.length > 1
   })
 
+  /** A superadmin holds every permission */
+  const hasPermission = (permission: Permission): boolean => {
+    if (!session.value) {
+      return false
+    }
+
+    if (isSuperadmin.value) {
+      return true
+    }
+
+    return session.value.permissions.includes(permission)
+  }
+
+  /**
+   * Basins and projects belong to one organization, so their cached data
+   * must not be shown to the next user or after switching organization.
+   * Soil types and land usages are shared by all organizations, so they stay cached
+   */
+  const clearOrganizationData = () => {
+    useBasinStore().reset()
+    useProjectStore().reset()
+  }
+
   const saveTokenResponse = (response: TokenResponse) => {
+    clearOrganizationData()
     saveTokens(response.accessToken, response.refreshToken)
     session.value = {
       user: response.user,
@@ -96,6 +123,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   const clearSession = () => {
+    clearOrganizationData()
     clearTokens()
     session.value = null
     hasSelectedOrganization.value = false
@@ -121,6 +149,7 @@ export const useAuthStore = defineStore('auth', () => {
     isSuperadmin,
     hasOrganization,
     canChooseOrganization,
+    hasPermission,
     login,
     loadSession,
     switchOrganization,

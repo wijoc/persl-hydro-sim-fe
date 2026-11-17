@@ -12,6 +12,8 @@ import SummaryWidgetCard from '@/core/components/molecules/display/SummaryWidget
 import DataTable from '@/core/components/organisms/DataTable.vue'
 import { formatDateTime } from '@/core/utils/date'
 import { formatLocaleNumber, subtract, toNumber } from '@/core/utils/number'
+import { useAuthStore } from '@/modules/auth/stores/AuthStore'
+import { PERMISSIONS } from '@/modules/auth/types/permissions'
 
 import { fetchBasinSummary, type BasinSummaryResponse } from '@/modules/basin/types/api'
 
@@ -43,39 +45,53 @@ interface DashboardCard {
   description: string
 }
 
-/** Quick actions shown in the page header */
-const buttonGroup: ButtonGroupItem[] = [
-  {
-    label: 'New Basin',
-    color: 'muted',
-    size: 'md',
-    icon: 'plus',
-    iconPosition: 'start',
-    type: 'button',
-    asLink: true,
-    to: '/basins/create',
-  },
-  {
-    label: 'New Dataset',
-    color: 'muted',
-    size: 'md',
-    icon: 'plus',
-    iconPosition: 'start',
-    type: 'button',
-    asLink: true,
-    to: '/datasets/create',
-  },
-  {
-    label: 'New Project',
-    color: 'primary',
-    size: 'md',
-    icon: 'plus',
-    iconPosition: 'start',
-    type: 'button',
-    asLink: true,
-    to: '/projects/create',
-  },
-]
+const authStore = useAuthStore()
+
+/** Quick actions shown in the page header, each one only with its create permission */
+const buttonGroup = computed<ButtonGroupItem[]>(() => {
+  const buttons: ButtonGroupItem[] = []
+
+  if (authStore.hasPermission(PERMISSIONS.basinCreate)) {
+    buttons.push({
+      label: 'New Basin',
+      color: 'muted',
+      size: 'md',
+      icon: 'plus',
+      iconPosition: 'start',
+      type: 'button',
+      asLink: true,
+      to: '/basins/create',
+    })
+  }
+
+  if (authStore.hasPermission(PERMISSIONS.datasetCreate)) {
+    buttons.push({
+      label: 'New Dataset',
+      color: 'muted',
+      size: 'md',
+      icon: 'plus',
+      iconPosition: 'start',
+      type: 'button',
+      asLink: true,
+      to: '/datasets/create',
+    })
+  }
+
+  if (authStore.hasPermission(PERMISSIONS.projectCreate)) {
+    buttons.push({
+      label: 'New Project',
+      color: 'primary',
+      size: 'md',
+      icon: 'plus',
+      iconPosition: 'start',
+      type: 'button',
+      asLink: true,
+      to: '/projects/create',
+    })
+  }
+
+  return buttons
+})
 
 /** Summaries : each one stays null until loaded (or if it failed), so its card shows '-' */
 const basinSummary = ref<BasinSummaryResponse | null>(null)

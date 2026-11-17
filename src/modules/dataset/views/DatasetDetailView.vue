@@ -42,7 +42,13 @@ import DatasetDetailRaw from '@/modules/dataset/components/organisms/DatasetDeta
 import DatasetDetailNormalized from '@/modules/dataset/components/organisms/DatasetDetailNormalized.vue'
 import { useDatasetActions } from '@/modules/dataset/composables/useDatasetActions'
 
+import { useAuthStore } from '@/modules/auth/stores/AuthStore'
+import { PERMISSIONS } from '@/modules/auth/types/permissions'
+
 const route = useRoute()
+const authStore = useAuthStore()
+const hasCreatePermission = computed(() => authStore.hasPermission(PERMISSIONS.datasetCreate))
+const hasEditPermission = computed(() => authStore.hasPermission(PERMISSIONS.datasetEdit))
 
 /** Computed, not read once : duplicating navigates to another dataset on this same page */
 const id = computed(() => route.params.id as string)
@@ -99,7 +105,9 @@ const pageTitle = computed(() => dataset.value?.name || props.title)
 const isLocked = computed(() => isDatasetLocked(dataset.value?.status))
 
 /** Only once the dataset has loaded, so the add / upload buttons don't flash and then vanish */
-const canEditTimeseries = computed(() => dataset.value !== null && !isLocked.value)
+const canEditTimeseries = computed(() => {
+  return hasEditPermission.value && dataset.value !== null && !isLocked.value
+})
 
 const timeseriesStatusOptions = DATASET_TIMESERIES_STATUS_OPTIONS
 
@@ -256,6 +264,7 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
       <template v-if="dataset" #actions>
         <!-- Edit : disabled once normalization is queued, running or done -->
         <BaseButton
+          v-if="hasEditPermission"
           label="Edit"
           color="outline-secondary"
           size="md"
@@ -268,6 +277,7 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
         />
         <!-- Duplicate : any status, it's how a locked dataset gets changed -->
         <BaseButton
+          v-if="hasCreatePermission"
           :label="busyAction === 'duplicate' ? 'Duplicating...' : 'Duplicate'"
           color="outline-secondary"
           size="md"
@@ -277,7 +287,7 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
           @click="duplicateDataset(dataset)"
         />
         <BaseButton
-          v-if="canValidateDataset(dataset.status)"
+          v-if="hasEditPermission && canValidateDataset(dataset.status)"
           :label="busyAction === 'validate' ? 'Validating...' : 'Validate'"
           color="primary"
           size="md"
@@ -287,7 +297,7 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
           @click="validateDataset(dataset, reloadDataset)"
         />
         <BaseButton
-          v-if="canNormalizeDataset(dataset.status)"
+          v-if="hasEditPermission && canNormalizeDataset(dataset.status)"
           :label="busyAction === 'normalize' ? 'Starting...' : 'Normalize'"
           color="primary"
           size="md"

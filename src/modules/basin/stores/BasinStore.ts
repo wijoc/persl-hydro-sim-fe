@@ -27,6 +27,13 @@ export const useBasinStore = defineStore('basin', () => {
   const detailsCache = ref<Record<string, BasinDetailCacheEntry>>({})
   const detailFetchPromises = new Map<string, Promise<BasinDetail>>()
 
+  /**
+   * Goes up on every reset. A request that started before a reset
+   * (e.g. still loading while the user switched organization) sees a different
+   * number when it finishes, so it doesn't put the old data back in the cache
+   */
+  let cacheVersion = 0
+
   const isCacheValid = (): boolean => {
     if (!lastFetched.value) return false
     return Date.now() - lastFetched.value < CACHE_TTL_MS
@@ -42,9 +49,11 @@ export const useBasinStore = defineStore('basin', () => {
     }
 
     isLoadingOptions.value = true
+    const requestVersion = cacheVersion
     fetchPromise = (async () => {
       try {
         const [fetchedOptions] = await fetchBasins({ view: 'option' })
+        if (requestVersion !== cacheVersion) return []
         options.value = fetchedOptions || []
         lastFetched.value = Date.now()
         return options.value
@@ -70,9 +79,11 @@ export const useBasinStore = defineStore('basin', () => {
     }
 
     isLoadingOptions.value = true
+    const requestVersion = cacheVersion
     fetchPromise = (async () => {
       try {
         const [fetchedOptions] = await fetchBasins({ view: 'optionmap' })
+        if (requestVersion !== cacheVersion) return []
         options.value = fetchedOptions || []
         lastFetched.value = Date.now()
         return options.value
@@ -106,11 +117,14 @@ export const useBasinStore = defineStore('basin', () => {
       return pendingPromise
     }
 
+    const requestVersion = cacheVersion
     const promise = (async () => {
       try {
         const data = await fetchBasin(basinId)
         const detail = mapToBasinDetail(data)
-        detailsCache.value[basinId] = { detail, timestamp: Date.now() }
+        if (requestVersion === cacheVersion) {
+          detailsCache.value[basinId] = { detail, timestamp: Date.now() }
+        }
         return detail
       } finally {
         detailFetchPromises.delete(basinId)
@@ -129,6 +143,17 @@ export const useBasinStore = defineStore('basin', () => {
     }
   }
 
+  /** Forget everything, used when the user or the organization changes */
+  const reset = () => {
+    cacheVersion += 1
+    options.value = []
+    isLoadingOptions.value = false
+    lastFetched.value = null
+    fetchPromise = null
+    detailsCache.value = {}
+    detailFetchPromises.clear()
+  }
+
   return {
     options,
     isLoadingOptions,
@@ -138,5 +163,6 @@ export const useBasinStore = defineStore('basin', () => {
     getBasinMapOptions,
     getBasinDetail,
     invalidateCache,
+    reset,
   }
 })

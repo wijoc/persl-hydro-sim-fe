@@ -31,6 +31,7 @@ import ForgotPasswordView from '@/modules/auth/views/ForgotPasswordView.vue'
 import ResetPasswordView from '@/modules/auth/views/ResetPasswordView.vue'
 import { getAccessToken } from '@/api/tokenStorage'
 import { useAuthStore } from '@/modules/auth/stores/AuthStore'
+import { PERMISSIONS, type Permission } from '@/modules/auth/types/permissions'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -38,7 +39,8 @@ const router = createRouter({
     /**
      * Auth pages
      * guestOnly : only when logged out, public : always reachable,
-     * every other route needs a login and an organization
+     * every other route needs a login and an organization,
+     * permission : the route also needs that permission
      */
     {
       path: '/login',
@@ -74,115 +76,115 @@ const router = createRouter({
       path: '/basins',
       name: 'basins',
       component: BasinView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.basinRead },
     },
     {
       path: '/basins/create',
       name: 'basin-create',
       component: BasinCreateView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.basinCreate },
     },
     {
       path: '/basins/:id',
       name: 'basin-detail',
       component: BasinDetailView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.basinRead },
     },
     {
       path: '/basins/:id/edit',
       name: 'basin-edit',
       component: BasinEditView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.basinEdit },
     },
     {
       path: '/projects',
       name: 'projects',
       component: ProjectView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.projectRead },
     },
     {
       path: '/projects/create',
       name: 'project-create',
       component: ProjectCreateView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.projectCreate },
     },
     {
       path: '/projects/:id',
       name: 'project-detail',
       component: ProjectDetailView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.projectRead },
     },
     {
       path: '/projects/:id/edit',
       name: 'project-edit',
       component: ProjectEditView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.projectEdit },
     },
     {
       path: '/projects/:id/calibrate',
       name: 'project-calibration',
       component: ProjectCalibrationView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.simulationRun },
     },
     {
       path: '/projects/:id/scenarios/create',
       name: 'project-scenario-create',
       component: ProjectCreateView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.projectCreate },
     },
     {
       path: '/datasets',
       name: 'datasets',
       component: DatasetView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.datasetRead },
     },
     {
       path: '/datasets/create',
       name: 'dataset-create',
       component: DatasetCreateView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.datasetCreate },
     },
     {
       path: '/datasets/:id',
       name: 'dataset-detail',
       component: DatasetDetailView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.datasetRead },
     },
     {
       path: '/datasets/:id/edit',
       name: 'dataset-edit',
       component: DatasetEditView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.datasetEdit },
     },
     {
       path: '/datasets/:id/input',
       name: 'dataset-input',
       component: DatasetInputView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.datasetEdit },
     },
     {
       path: '/datasets/:id/upload',
       name: 'dataset-upload',
       component: DatasetUploadView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.datasetEdit },
     },
     {
       path: '/comparisons',
       name: 'comparisons',
       component: ComparisonView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.projectRead },
     },
     {
       path: '/maps',
       name: 'maps',
       component: BasinMapView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.basinRead },
     },
     {
       path: '/reports',
       name: 'reports',
       component: ReportView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.reportRead },
     },
     {
       path: '/settings',
@@ -200,7 +202,7 @@ const router = createRouter({
       path: '/admin-settings',
       name: 'admin-settings',
       component: AdminSettingView,
-      meta: { layout: DashboardLayout },
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.masterDataEdit },
     },
     {
       path: '/component-test',
@@ -236,6 +238,11 @@ router.beforeEach(async (to) => {
 
   if (to.name !== 'select-organization' && !authStore.hasOrganization) {
     return { name: 'select-organization', query: { redirect: to.fullPath } }
+  }
+
+  const permission = to.meta.permission as Permission | undefined
+  if (permission && !authStore.hasPermission(permission)) {
+    return { name: 'dashboard' }
   }
 
   return true
