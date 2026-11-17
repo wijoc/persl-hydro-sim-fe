@@ -1,6 +1,16 @@
 // Basin API Endpoints
 const API_VERSION = '/v1'
 
+export const AUTH_ENDPOINTS = {
+  LOGIN: `${API_VERSION}/auth/login`,
+  REFRESH: `${API_VERSION}/auth/refresh`,
+  LOGOUT: `${API_VERSION}/auth/logout`,
+  SWITCH_ORGANIZATION: `${API_VERSION}/auth/switch-organization`,
+  ME: `${API_VERSION}/auth/me`,
+  FORGOT_PASSWORD: `${API_VERSION}/auth/forgot-password`,
+  RESET_PASSWORD: `${API_VERSION}/auth/reset-password`,
+}
+
 export const BASIN_ENDPOINTS = {
   LIST: `${API_VERSION}/basins`,
   DETAIL: (id: string | number) => `${API_VERSION}/basins/${id}`,

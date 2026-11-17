@@ -148,6 +148,46 @@ export const validators = {
   },
 
   /**
+   * Text must have at least `minChars` characters.
+   */
+  minLength: (minChars: number, message?: string): ValidationRule => {
+    return (value: unknown) => {
+      if (value === null || value === undefined || value === '') return null
+      if (String(value).length < minChars) {
+        return message || `Must be at least ${minChars} characters`
+      }
+      return null
+    }
+  },
+
+  /**
+   * Text must have at most `maxChars` characters.
+   */
+  maxLength: (maxChars: number, message?: string): ValidationRule => {
+    return (value: unknown) => {
+      if (value === null || value === undefined || value === '') return null
+      if (String(value).length > maxChars) {
+        return message || `Must be at most ${maxChars} characters`
+      }
+      return null
+    }
+  },
+
+  /**
+   * Value must look like an email address.
+   */
+  email: (message = 'Must be a valid email address'): ValidationRule => {
+    return (value: unknown) => {
+      if (value === null || value === undefined || value === '') return null
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      if (!emailPattern.test(String(value))) {
+        return message
+      }
+      return null
+    }
+  },
+
+  /**
    * Array must contain at least 1 item.
    */
   arrayNotEmpty: (message = 'At least one item is required'): ValidationRule => {

@@ -1,8 +1,62 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import UserNavAvatar from '@/core/partials/UserNavAvatar.vue'
+import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
 import SearchInput from '@/core/components/molecules/form/SearchInput.vue'
+import { useAuthStore } from '@/modules/auth/stores/AuthStore'
+
+const authStore = useAuthStore()
+const router = useRouter()
+
+const userName = computed(() => {
+  const user = authStore.session?.user
+  if (!user) return ''
+  return user.fullName || user.username
+})
+
+/** User menu (avatar dropdown) */
+const isUserMenuOpen = ref(false)
+const userMenuRef = ref<HTMLElement | null>(null)
+
+const toggleUserMenu = () => {
+  isUserMenuOpen.value = !isUserMenuOpen.value
+}
+
+const closeUserMenu = () => {
+  isUserMenuOpen.value = false
+}
+
+// Close the menu when clicking anywhere outside it
+const handleClickOutside = (event: MouseEvent) => {
+  const menu = userMenuRef.value
+  if (menu && !menu.contains(event.target as Node)) {
+    closeUserMenu()
+  }
+}
+
+const handleEscape = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    closeUserMenu()
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', handleClickOutside)
+  document.addEventListener('keydown', handleEscape)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('keydown', handleEscape)
+})
+
+const handleLogout = async () => {
+  closeUserMenu()
+  await authStore.logout()
+  await router.push({ name: 'login' })
+}
 
 const selectProject = ref('')
 const search = ref('')
@@ -124,8 +178,51 @@ const withIcon = computed(() => {
         </div>
       </div>
 
-      <!-- Avatar -->
-      <UserNavAvatar />
+      <!-- Avatar + user menu -->
+      <div ref="userMenuRef" class="relative">
+        <button
+          type="button"
+          class="flex rounded-full"
+          aria-haspopup="menu"
+          :aria-expanded="isUserMenuOpen"
+          aria-controls="user-menu"
+          title="Account menu"
+          @click="toggleUserMenu"
+        >
+          <UserNavAvatar :name="userName" />
+        </button>
+
+        <div
+          v-if="isUserMenuOpen"
+          id="user-menu"
+          role="menu"
+          class="absolute right-0 top-full mt-2 w-48 bg-white shadow-lg rounded-lg py-1 z-50 border border-gray-200"
+        >
+          <div class="px-4 py-2 border-b border-gray-200">
+            <span class="block text-sm font-medium truncate">{{ userName }}</span>
+          </div>
+
+          <router-link
+            :to="{ name: 'settings' }"
+            role="menuitem"
+            class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+            @click="closeUserMenu"
+          >
+            <BaseIcon name="cog" :size="18" />
+            Settings
+          </router-link>
+
+          <button
+            type="button"
+            role="menuitem"
+            class="flex w-full items-center gap-2 px-4 py-2 text-sm text-destructive hover:bg-accent"
+            @click="handleLogout"
+          >
+            <BaseIcon name="user" :size="18" />
+            Log out
+          </button>
+        </div>
+      </div>
     </div>
   </nav>
 </template>

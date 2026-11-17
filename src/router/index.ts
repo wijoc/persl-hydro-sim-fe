@@ -24,10 +24,46 @@ import ComparisonView from '@/modules/comparison/views/ComparisonView.vue'
 import SettingView from '@/modules/setting/views/SettingView.vue'
 import ChangePasswordView from '@/modules/setting/views/ChangePasswordView.vue'
 import AdminSettingView from '@/modules/setting/views/AdminSettingView.vue'
+import AuthLayout from '@/core/layouts/AuthLayout.vue'
+import LoginView from '@/modules/auth/views/LoginView.vue'
+import SelectOrganizationView from '@/modules/auth/views/SelectOrganizationView.vue'
+import ForgotPasswordView from '@/modules/auth/views/ForgotPasswordView.vue'
+import ResetPasswordView from '@/modules/auth/views/ResetPasswordView.vue'
+import { getAccessToken } from '@/api/tokenStorage'
+import { useAuthStore } from '@/modules/auth/stores/AuthStore'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    /**
+     * Auth pages
+     * guestOnly : only when logged out, public : always reachable,
+     * every other route needs a login and an organization
+     */
+    {
+      path: '/login',
+      name: 'login',
+      component: LoginView,
+      meta: { layout: AuthLayout, guestOnly: true },
+    },
+    {
+      path: '/forgot-password',
+      name: 'forgot-password',
+      component: ForgotPasswordView,
+      meta: { layout: AuthLayout, guestOnly: true },
+    },
+    {
+      path: '/reset-password',
+      name: 'reset-password',
+      component: ResetPasswordView,
+      meta: { layout: AuthLayout, public: true },
+    },
+    {
+      path: '/select-organization',
+      name: 'select-organization',
+      component: SelectOrganizationView,
+      meta: { layout: AuthLayout },
+    },
     {
       path: '/',
       name: 'dashboard',
@@ -173,6 +209,36 @@ const router = createRouter({
       meta: { layout: DashboardLayout },
     },
   ],
+})
+
+router.beforeEach(async (to) => {
+  const authStore = useAuthStore()
+
+  // After a page reload : restore the session from the stored token
+  if (!authStore.isLoggedIn && getAccessToken()) {
+    await authStore.loadSession()
+  }
+
+  if (to.meta.public) {
+    return true
+  }
+
+  if (to.meta.guestOnly) {
+    if (authStore.isLoggedIn) {
+      return { name: 'dashboard' }
+    }
+    return true
+  }
+
+  if (!authStore.isLoggedIn) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+
+  if (to.name !== 'select-organization' && !authStore.hasOrganization) {
+    return { name: 'select-organization', query: { redirect: to.fullPath } }
+  }
+
+  return true
 })
 
 export default router

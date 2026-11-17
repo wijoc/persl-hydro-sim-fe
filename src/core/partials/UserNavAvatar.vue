@@ -13,15 +13,8 @@ const props = withDefaults(defineProps<Props>(), {
   role: 'Administrator',
 })
 
-computed<string>(() => {
-  return props.name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-})
-
 const setAvatarUrl = computed<string>(() => {
-  return props.avatarUrl + props.name
+  return props.avatarUrl + encodeURIComponent(props.name)
 })
 </script>
 

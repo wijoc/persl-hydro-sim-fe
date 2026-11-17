@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import SidebarMenuItem from '@/core/partials/SidebarMenuItem.vue'
 import UserNavAvatar from '@/core/partials/UserNavAvatar.vue'
+import { useAuthStore } from '@/modules/auth/stores/AuthStore'
 
 interface Props {
   /** Icons only when true */
@@ -18,6 +20,26 @@ const emit = defineEmits<{
 }>()
 
 const router = useRouter()
+const authStore = useAuthStore()
+
+const userName = computed(() => {
+  const user = authStore.session?.user
+  if (!user) return ''
+  return user.fullName || user.username
+})
+
+const roleName = computed(() => authStore.session?.user.role?.name || '')
+
+const organizationName = computed(() => {
+  const organization = authStore.session?.organization
+  if (organization) return organization.name
+  return authStore.isSuperadmin ? 'All Organizations' : ''
+})
+
+const handleLogout = async () => {
+  await authStore.logout()
+  await router.push({ name: 'login' })
+}
 
 const navigations = [
   {
@@ -102,13 +124,27 @@ const navigations = [
         @click="router.push(navigation.path)"
       />
     </div>
-    <div class="sidebar-user-nav" :title="props.collapsed ? 'John Doe' : undefined">
+    <div class="sidebar-user-nav" :title="props.collapsed ? userName : undefined">
       <!-- Avatar -->
-      <UserNavAvatar />
+      <UserNavAvatar :name="userName" />
 
-      <div v-if="!props.collapsed" class="flex flex-col">
-        <span class="text-sm">John Doe</span>
-        <span class="text-xs text-gray-500 font-light">Administrator</span>
+      <div v-if="!props.collapsed" class="flex flex-col min-w-0">
+        <span class="text-sm truncate">{{ userName }}</span>
+        <span class="text-xs text-gray-500 font-light truncate">
+          {{ roleName }}<template v-if="roleName && organizationName"> · </template>{{ organizationName }}
+        </span>
+        <div class="flex gap-3 pt-1 text-xs">
+          <router-link
+            v-if="authStore.canChooseOrganization"
+            :to="{ name: 'select-organization', query: { redirect: router.currentRoute.value.fullPath } }"
+            class="text-primary hover:underline"
+          >
+            Switch organization
+          </router-link>
+          <button type="button" class="text-destructive hover:underline" @click="handleLogout">
+            Log out
+          </button>
+        </div>
       </div>
     </div>
   </aside>
