@@ -100,3 +100,36 @@ export const REPORT_ENDPOINTS = {
   OVERVIEW: () => `${API_VERSION}/reports`,
   DOWNLOAD: (id: string) => `${API_VERSION}/reports/${id}/download`,
 }
+
+/**
+ * Organization-scoped user and role endpoints act on the active organization.
+ * A superadmin can pass `organizationUid` as query param to act on another one.
+ */
+export const USER_ENDPOINTS = {
+  LIST: `${API_VERSION}/users/`,
+  CREATE: `${API_VERSION}/users/`,
+  CHANGE_ROLE: (id: string) => `${API_VERSION}/users/${id}/role`,
+  REMOVE_MEMBERSHIP: (id: string) => `${API_VERSION}/users/${id}/membership`,
+
+  /** Superadmin only */
+  UPDATE_PROFILE: (id: string) => `${API_VERSION}/users/${id}`,
+  DELETE_ACCOUNT: (id: string) => `${API_VERSION}/users/${id}`,
+  ASSIGN_ORGANIZATION: (id: string) => `${API_VERSION}/users/${id}/organizations`,
+}
+
+export const ROLE_ENDPOINTS = {
+  PERMISSION_LIST: `${API_VERSION}/permissions`,
+  LIST: `${API_VERSION}/roles`,
+  CREATE: `${API_VERSION}/roles`,
+  UPDATE: (id: string) => `${API_VERSION}/roles/${id}`,
+  DELETE: (id: string) => `${API_VERSION}/roles/${id}`,
+}
+
+/** Superadmin only */
+export const ORGANIZATION_ENDPOINTS = {
+  LIST: `${API_VERSION}/organizations/`,
+  DETAIL: (id: string) => `${API_VERSION}/organizations/${id}`,
+  CREATE: `${API_VERSION}/organizations/`,
+  UPDATE: (id: string) => `${API_VERSION}/organizations/${id}`,
+  DELETE: (id: string) => `${API_VERSION}/organizations/${id}`,
+}

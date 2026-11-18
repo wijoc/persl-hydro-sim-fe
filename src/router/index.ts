@@ -29,6 +29,9 @@ import LoginView from '@/modules/auth/views/LoginView.vue'
 import SelectOrganizationView from '@/modules/auth/views/SelectOrganizationView.vue'
 import ForgotPasswordView from '@/modules/auth/views/ForgotPasswordView.vue'
 import ResetPasswordView from '@/modules/auth/views/ResetPasswordView.vue'
+import UserView from '@/modules/user/views/UserView.vue'
+import RoleView from '@/modules/role/views/RoleView.vue'
+import OrganizationView from '@/modules/organization/views/OrganizationView.vue'
 import { getAccessToken } from '@/api/tokenStorage'
 import { useAuthStore } from '@/modules/auth/stores/AuthStore'
 import { PERMISSIONS, type Permission } from '@/modules/auth/types/permissions'
@@ -40,7 +43,8 @@ const router = createRouter({
      * Auth pages
      * guestOnly : only when logged out, public : always reachable,
      * every other route needs a login and an organization,
-     * permission : the route also needs that permission
+     * permission : the route also needs that permission,
+     * superadminOnly : only a superadmin may open the route
      */
     {
       path: '/login',
@@ -205,6 +209,32 @@ const router = createRouter({
       meta: { layout: DashboardLayout, permission: PERMISSIONS.masterDataEdit },
     },
     {
+      path: '/users',
+      name: 'users',
+      component: UserView,
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.userRead },
+    },
+    {
+      path: '/roles',
+      name: 'roles',
+      component: RoleView,
+      meta: { layout: DashboardLayout, permission: PERMISSIONS.roleRead },
+    },
+    {
+      path: '/organizations',
+      name: 'organizations',
+      component: OrganizationView,
+      meta: { layout: DashboardLayout, superadminOnly: true },
+    },
+    {
+      // Same page as /users, for the members of one organization
+      path: '/organizations/:id/members',
+      name: 'organization-members',
+      component: UserView,
+      props: true,
+      meta: { layout: DashboardLayout, superadminOnly: true },
+    },
+    {
       path: '/component-test',
       name: 'component-test',
       component: ComponentTestView,
@@ -238,6 +268,10 @@ router.beforeEach(async (to) => {
 
   if (to.name !== 'select-organization' && !authStore.hasOrganization) {
     return { name: 'select-organization', query: { redirect: to.fullPath } }
+  }
+
+  if (to.meta.superadminOnly && !authStore.isSuperadmin) {
+    return { name: 'dashboard' }
   }
 
   const permission = to.meta.permission as Permission | undefined

@@ -48,6 +48,8 @@ interface SidebarNavigation {
   icon: string
   /** Hidden without this permission, always shown when empty */
   permission?: Permission
+  /** Shown to a superadmin only */
+  superadminOnly?: boolean
 }
 
 const navigations: SidebarNavigation[] = [
@@ -103,6 +105,24 @@ const navigations: SidebarNavigation[] = [
     permission: PERMISSIONS.reportRead,
   },
   {
+    label: 'Users',
+    path: '/users',
+    icon: 'user',
+    permission: PERMISSIONS.userRead,
+  },
+  {
+    label: 'Roles',
+    path: '/roles',
+    icon: 'lock',
+    permission: PERMISSIONS.roleRead,
+  },
+  {
+    label: 'Organizations',
+    path: '/organizations',
+    icon: 'enterprise',
+    superadminOnly: true,
+  },
+  {
     label: 'Settings',
     path: '/settings',
     icon: 'cog',
@@ -118,6 +138,9 @@ const navigations: SidebarNavigation[] = [
 /** Only the menus the user is allowed to open */
 const visibleNavigations = computed(() => {
   return navigations.filter((navigation) => {
+    if (navigation.superadminOnly && !authStore.isSuperadmin) {
+      return false
+    }
     if (!navigation.permission) {
       return true
     }
@@ -157,12 +180,16 @@ const visibleNavigations = computed(() => {
       <div v-if="!props.collapsed" class="flex flex-col min-w-0">
         <span class="text-sm truncate">{{ userName }}</span>
         <span class="text-xs text-gray-500 font-light truncate">
-          {{ roleName }}<template v-if="roleName && organizationName"> · </template>{{ organizationName }}
+          {{ roleName }}<template v-if="roleName && organizationName"> · </template
+          >{{ organizationName }}
         </span>
         <div class="flex gap-3 pt-1 text-xs">
           <router-link
             v-if="authStore.canChooseOrganization"
-            :to="{ name: 'select-organization', query: { redirect: router.currentRoute.value.fullPath } }"
+            :to="{
+              name: 'select-organization',
+              query: { redirect: router.currentRoute.value.fullPath },
+            }"
             class="text-primary hover:underline"
           >
             Switch organization

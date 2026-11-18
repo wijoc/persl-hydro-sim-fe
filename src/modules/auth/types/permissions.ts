@@ -1,7 +1,4 @@
-/**
- * Permission names, the same as the backend catalog (app/core/permissions.py).
- * They only hide what the user can't do: the API checks every request again.
- */
+/** Permission constant */
 export const PERMISSIONS = {
   basinRead: 'basin.read',
   basinCreate: 'basin.create',
@@ -23,6 +20,16 @@ export const PERMISSIONS = {
   reportRead: 'report.read',
   reportCreate: 'report.create',
   reportDelete: 'report.delete',
+
+  userRead: 'user.read',
+  userCreate: 'user.create',
+  userEdit: 'user.edit',
+  userDelete: 'user.delete',
+
+  roleRead: 'role.read',
+  roleCreate: 'role.create',
+  roleEdit: 'role.edit',
+  roleDelete: 'role.delete',
 
   masterDataEdit: 'master_data.edit',
 } as const
