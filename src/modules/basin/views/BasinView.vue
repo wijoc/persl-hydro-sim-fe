@@ -111,7 +111,7 @@ const locationOptions: SelectOption<string>[] = [
 
 const tableHeaders: TableHeader[] = [
   { text: 'Basin Name', key: 'name' },
-  { text: 'Area (m²)', key: 'area' },
+  { text: 'Area (km²)', key: 'area' },
   { text: 'Location', key: 'location' },
   // { text: 'Avg Rainfall (mm/year)', key: 'avgRainfall' },
   { text: 'Projects', key: 'project' },

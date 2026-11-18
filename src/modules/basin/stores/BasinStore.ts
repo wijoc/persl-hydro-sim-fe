@@ -24,6 +24,14 @@ export const useBasinStore = defineStore('basin', () => {
   const isLoadingOptions = ref(false)
   const lastFetched = ref<number | null>(null)
   let fetchPromise: Promise<BasinOptionItem[]> | null = null
+
+  /**
+   * Map options (view=optionmap) carry area, country and region, which the
+   * plain options (view=option) don't, so they are cached separately
+   */
+  const mapOptions = ref<BasinOptionItem[]>([])
+  const mapLastFetched = ref<number | null>(null)
+  let mapFetchPromise: Promise<BasinOptionItem[]> | null = null
   const detailsCache = ref<Record<string, BasinDetailCacheEntry>>({})
   const detailFetchPromises = new Map<string, Promise<BasinDetail>>()
 
@@ -70,33 +78,33 @@ export const useBasinStore = defineStore('basin', () => {
   }
 
   const getBasinMapOptions = async (forceRefresh = false): Promise<BasinOptionItem[]> => {
-    if (!forceRefresh && isCacheValid()) {
-      return options.value
+    const isMapCacheValid =
+      mapLastFetched.value !== null && Date.now() - mapLastFetched.value < CACHE_TTL_MS
+    if (!forceRefresh && isMapCacheValid) {
+      return mapOptions.value
     }
 
-    if (fetchPromise) {
-      return fetchPromise
+    if (mapFetchPromise) {
+      return mapFetchPromise
     }
 
-    isLoadingOptions.value = true
     const requestVersion = cacheVersion
-    fetchPromise = (async () => {
+    mapFetchPromise = (async () => {
       try {
         const [fetchedOptions] = await fetchBasins({ view: 'optionmap' })
         if (requestVersion !== cacheVersion) return []
-        options.value = fetchedOptions || []
-        lastFetched.value = Date.now()
-        return options.value
+        mapOptions.value = fetchedOptions || []
+        mapLastFetched.value = Date.now()
+        return mapOptions.value
       } catch (error) {
         console.error('Failed to fetch basin map options in store:', error)
-        return options.value
+        return mapOptions.value
       } finally {
-        isLoadingOptions.value = false
-        fetchPromise = null
+        mapFetchPromise = null
       }
     })()
 
-    return fetchPromise
+    return mapFetchPromise
   }
 
   const isDetailCacheValid = (basinId: string): boolean => {
@@ -138,6 +146,7 @@ export const useBasinStore = defineStore('basin', () => {
   /** Drop the cached options, and the cached detail of a basin when one is given */
   const invalidateCache = (basinId?: string) => {
     lastFetched.value = null
+    mapLastFetched.value = null
     if (basinId) {
       delete detailsCache.value[basinId]
     }
@@ -150,12 +159,16 @@ export const useBasinStore = defineStore('basin', () => {
     isLoadingOptions.value = false
     lastFetched.value = null
     fetchPromise = null
+    mapOptions.value = []
+    mapLastFetched.value = null
+    mapFetchPromise = null
     detailsCache.value = {}
     detailFetchPromises.clear()
   }
 
   return {
     options,
+    mapOptions,
     isLoadingOptions,
     lastFetched,
     isCacheValid,

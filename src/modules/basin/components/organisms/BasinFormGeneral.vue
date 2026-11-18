@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import type { BasinStatus } from '@/modules/basin/types/basin'
-import type { BasinCreateRequest, BasinRequest } from '@/modules/basin/types/api'
+import { computed } from 'vue'
+
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
 import LabeledTextarea from '@/core/components/molecules/form/LabeledTextarea.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
+
+import { formatLocaleNumber, toNumber } from '@/core/utils/number'
+
+import type { BasinStatus } from '@/modules/basin/types/basin'
+import type { BasinCreateRequest, BasinRequest } from '@/modules/basin/types/api'
+
+import { km2ToM2, m2ToKm2 } from '@/modules/basin/utils/basinArea'
 
 type GeneralFormState = BasinCreateRequest | BasinRequest | Record<string, any>
 
@@ -37,6 +44,33 @@ const updateField = (key: string, value: any) => {
   }
 
   emit('update:form', updated)
+}
+
+/**
+ * The form keeps the area in m² (follow the API reuestBody),
+ * the input shows and accepts km²
+ */
+const areaKm2Value = computed(() => {
+  const formFields = props.form as Record<string, number | string | null | undefined>
+  const areaM2 = toNumber(formFields.area ?? formFields.areaM2)
+  if (areaM2 === null) return ''
+  return String(m2ToKm2(areaM2))
+})
+
+/** What will be saved, e.g. "= 27,516,000 m²" */
+const areaM2Hint = computed(() => {
+  const formFields = props.form as Record<string, number | string | null | undefined>
+  const areaM2 = toNumber(formFields.area ?? formFields.areaM2)
+  if (areaM2 === null || areaM2 <= 0) return ''
+  return `= ${formatLocaleNumber(areaM2)} m²`
+})
+
+const updateAreaKm2 = (value: string) => {
+  if (value === '') {
+    updateField('area', '')
+    return
+  }
+  updateField('area', km2ToM2(Number(value)))
 }
 </script>
 
@@ -133,15 +167,21 @@ const updateField = (key: string, value: any) => {
     <!-- Row 5: Area & Avg Elevation -->
     <div class="form-row">
       <LabeledInput
-        :model-value="String((form as any).area ?? (form as any).areaM2 ?? '')"
-        label="Area (m²)"
+        :model-value="areaKm2Value"
+        label="Area (km²)"
         type="number"
         :required="true"
         wrapper-class="form-field"
         input-class="w-full"
         :error="errors.area"
-        :input-attributes="{ id: 'basin-area', placeholder: 'Enter area in m²', min: '0' }"
-        @update:model-value="updateField('area', $event === '' ? '' : Number($event))"
+        :hint="areaM2Hint"
+        :input-attributes="{
+          id: 'basin-area',
+          placeholder: 'Enter area in km²',
+          min: '0',
+          step: 'any',
+        }"
+        @update:model-value="updateAreaKm2"
       />
       <LabeledInput
         :model-value="String((form as any).avgElevation ?? '')"

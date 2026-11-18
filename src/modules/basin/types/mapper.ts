@@ -1,12 +1,13 @@
 import type { BasinOverview, BasinDetail } from '@/modules/basin/types/basin'
 import type { BasinOverviewResponse, BasinDetailResponse } from '@/modules/basin/types/api'
+import { formatAreaKm2 } from '@/modules/basin/utils/basinArea'
 
 export const mapToBasinOverview = (data: BasinOverviewResponse[] = []): BasinOverview[] => {
   if (!Array.isArray(data)) return []
   return data.map((item) => ({
     uid: item.uid,
     name: item.name,
-    area: item.area ? item.area.toString() : '0',
+    area: formatAreaKm2(item.area),
     location: item.region + ', ' + item.country || '-',
     // avgRainfall: 'N/A',
     project: item.projectCount ? item.projectCount.toString() : '0',

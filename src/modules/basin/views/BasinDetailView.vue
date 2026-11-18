@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
+
 import { isAxiosError } from 'axios'
 import Chart from 'chart.js/auto'
 import L from 'leaflet'
@@ -11,6 +12,11 @@ import { fetchBasin } from '@/modules/basin/types/api'
 import { mapToBasinDetail } from '@/modules/basin/types/mapper'
 import { BASIN_PARAMETER_SECTIONS, getBasinStatusVariant } from '@/modules/basin/types/constants'
 import { downloadPolygonGeoJson } from '@/modules/basin/utils/polygonGeoJson'
+import { formatAreaKm2 } from '@/modules/basin/utils/basinArea'
+
+import BasinNavigation from '@/modules/basin/components/organisms/BasinNavigation.vue'
+import BasinPolygonPointList from '@/modules/basin/components/molecules/BasinPolygonPointList.vue'
+
 import { fetchProjects } from '@/modules/project/types/api'
 import type { ProjectOverview } from '@/modules/project/types/project'
 import {
@@ -18,9 +24,6 @@ import {
   getProjectStatusVariant,
   type ProjectParameterField,
 } from '@/modules/project/types/constants'
-
-import BasinNavigation from '@/modules/basin/components/organisms/BasinNavigation.vue'
-import BasinPolygonPointList from '@/modules/basin/components/molecules/BasinPolygonPointList.vue'
 
 import PageHeader from '@/core/components/molecules/page/PageHeader.vue'
 import Card from '@/core/components/molecules/display/Card.vue'
@@ -395,9 +398,7 @@ onBeforeUnmount(() => {
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div class="flex flex-col gap-2">
                   <p class="text-gray-500 text-sm">Basin Area</p>
-                  <h2 class="font-bold text-2xl">
-                    {{ formatLocaleNumber(toNumber(basin.area)) }} m²
-                  </h2>
+                  <h2 class="font-bold text-2xl">{{ formatAreaKm2(basin.area) }} km²</h2>
                 </div>
 
                 <div class="flex flex-col gap-2">

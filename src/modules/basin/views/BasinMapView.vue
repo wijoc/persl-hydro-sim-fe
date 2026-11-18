@@ -11,6 +11,7 @@ import type { BasinDetail } from '@/modules/basin/types/basin'
 import { fetchBasin } from '@/modules/basin/types/api'
 import { mapToBasinDetail } from '@/modules/basin/types/mapper'
 import BasinGisMap from '@/modules/basin/components/organisms/BasinGisMap.vue'
+import { formatAreaKm2 } from '@/modules/basin/utils/basinArea'
 
 import { fetchProjects } from '@/modules/project/types/api'
 import type { ProjectOverview } from '@/modules/project/types/project'
@@ -38,7 +39,7 @@ withDefaults(defineProps<Props>(), {
 
 const route = useRoute()
 const basinStore = useBasinStore()
-const basinOptions = computed<BasinOptionItem[]>(() => basinStore.options)
+const basinOptions = computed<BasinOptionItem[]>(() => basinStore.mapOptions)
 
 const basin = ref<BasinDetail | null>(null)
 const relatedProjects = ref<ProjectOverview[]>([])
@@ -97,14 +98,13 @@ onMounted(() => {
 })
 
 const formatBasinSubtext = (basinItem: BasinOptionItem): string => {
-  const locationParts = [basinItem.country, basinItem.region].filter(Boolean)
+  const locationParts = [basinItem.region, basinItem.country].filter(Boolean)
   const location = locationParts.join(', ')
 
   let areaText = ''
-  if (basinItem.area !== undefined && basinItem.area !== null && basinItem.area !== '') {
-    const numArea = Number(basinItem.area)
-    areaText =
-      !isNaN(numArea) && numArea > 0 ? `${numArea.toLocaleString()} m²` : `${basinItem.area} m²`
+  const numArea = Number(basinItem.area)
+  if (numArea > 0) {
+    areaText = `${formatAreaKm2(numArea)} km²`
   }
 
   if (location && areaText) {
@@ -174,7 +174,7 @@ const basinInfoList = computed<BasinInfoItem[]>(() => {
     ]
   }
 
-  const formattedArea = basin.value.area ? `${Number(basin.value.area).toLocaleString()} m²` : '-'
+  const formattedArea = basin.value.area ? `${formatAreaKm2(basin.value.area)} km²` : '-'
   const formattedRiverLength = basin.value.riverLength
     ? `${Number(basin.value.riverLength).toLocaleString()} km`
     : '-'

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import type { BasinDetail } from '@/modules/basin/types/basin'
+import { formatAreaKm2 } from '@/modules/basin/utils/basinArea'
 
 interface Props {
   basin: BasinDetail | null
@@ -99,7 +102,7 @@ const renderAllLayers = () => {
           <div class="text-xs p-1">
             <p class="font-bold text-gray-900">${props.basin.name}</p>
             <p class="text-gray-600">${props.basin.region}, ${props.basin.country}</p>
-            <p class="text-gray-500 mt-1">Area: ${Number(props.basin.area || 0).toLocaleString()} m²</p>
+            <p class="text-gray-500 mt-1">Area: ${formatAreaKm2(props.basin.area)} km²</p>
           </div>
         `)
 
@@ -175,7 +178,12 @@ const renderAllLayers = () => {
       const centerLng = Number(props.basin.centerCoordinate.centerLongitude)
 
       const resOffset = [
-        { lat: centerLat - 0.01, lng: centerLng - 0.02, name: 'Upstream Reservoir', cap: '1.2M m³' },
+        {
+          lat: centerLat - 0.01,
+          lng: centerLng - 0.02,
+          name: 'Upstream Reservoir',
+          cap: '1.2M m³',
+        },
       ]
 
       resOffset.forEach((res) => {
@@ -248,14 +256,16 @@ onBeforeUnmount(() => {
 <template>
   <div class="relative w-full h-full min-h-[500px] overflow-hidden bg-gray-100 flex">
     <!-- Map Canvas -->
-    <div ref="mapContainer" class="w-full h-full" style="z-index: 1;"></div>
+    <div ref="mapContainer" class="w-full h-full" style="z-index: 1"></div>
 
     <!-- Loading Indicator -->
     <div
       v-if="isLoading"
       class="absolute inset-0 z-[1001] bg-white/60 backdrop-blur-xs flex items-center justify-center pointer-events-none transition-opacity"
     >
-      <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-lg shadow-md border border-gray-200">
+      <div
+        class="flex items-center gap-2 bg-white px-4 py-2 rounded-lg shadow-md border border-gray-200"
+      >
         <span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
         <span class="text-xs font-medium text-gray-700">Updating Map View...</span>
       </div>
@@ -292,7 +302,9 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Custom Zoom Controls -->
-    <div class="absolute top-4 right-4 z-[1000] flex flex-col gap-1.5 pointer-events-auto shadow-md rounded-lg overflow-hidden bg-white border border-gray-200">
+    <div
+      class="absolute top-4 right-4 z-[1000] flex flex-col gap-1.5 pointer-events-auto shadow-md rounded-lg overflow-hidden bg-white border border-gray-200"
+    >
       <button
         type="button"
         title="Zoom In"
@@ -323,7 +335,9 @@ onBeforeUnmount(() => {
 
     <!-- Map Legend -->
     <div class="absolute bottom-4 right-4 z-[1000] pointer-events-auto">
-      <div class="bg-white/95 backdrop-blur-sm border border-gray-200/90 shadow-lg rounded-xl overflow-hidden min-w-[210px] transition-all">
+      <div
+        class="bg-white/95 backdrop-blur-sm border border-gray-200/90 shadow-lg rounded-xl overflow-hidden min-w-[210px] transition-all"
+      >
         <!-- Legend Header -->
         <button
           type="button"
@@ -344,14 +358,19 @@ onBeforeUnmount(() => {
         </button>
 
         <!-- Legend Items -->
-        <div v-show="isLegendOpen" class="px-3.5 pb-3 pt-1 border-t border-gray-100 flex flex-col gap-2">
+        <div
+          v-show="isLegendOpen"
+          class="px-3.5 pb-3 pt-1 border-t border-gray-100 flex flex-col gap-2"
+        >
           <!-- Basin Boundary -->
           <div
             class="flex items-center justify-between text-xs transition-opacity"
             :class="activeLayers.basin !== false ? 'opacity-100' : 'opacity-40'"
           >
             <div class="flex items-center gap-2">
-              <span class="w-4 h-3.5 rounded-xs border-2 border-[#4F46E5] bg-[#4F46E5]/25 shrink-0"></span>
+              <span
+                class="w-4 h-3.5 rounded-xs border-2 border-[#4F46E5] bg-[#4F46E5]/25 shrink-0"
+              ></span>
               <span class="text-gray-700 font-medium">Basin Boundary</span>
             </div>
             <span class="text-[10px] text-gray-400">
@@ -365,7 +384,9 @@ onBeforeUnmount(() => {
             :class="activeLayers.basin !== false ? 'opacity-100' : 'opacity-40'"
           >
             <div class="flex items-center gap-2">
-              <span class="w-3.5 h-3.5 rounded-full border-2 border-white bg-blue-600 shadow-xs shrink-0"></span>
+              <span
+                class="w-3.5 h-3.5 rounded-full border-2 border-white bg-blue-600 shadow-xs shrink-0"
+              ></span>
               <span class="text-gray-700 font-medium">Center Coordinate</span>
             </div>
             <span class="text-[10px] text-gray-400">
@@ -379,7 +400,9 @@ onBeforeUnmount(() => {
             :class="activeLayers.discharge ? 'opacity-100' : 'opacity-40'"
           >
             <div class="flex items-center gap-2">
-              <span class="w-3.5 h-3.5 rounded-full border-2 border-white bg-cyan-500 shadow-xs shrink-0"></span>
+              <span
+                class="w-3.5 h-3.5 rounded-full border-2 border-white bg-cyan-500 shadow-xs shrink-0"
+              ></span>
               <span class="text-gray-700 font-medium">Discharge</span>
             </div>
             <span class="text-[10px] text-gray-400">
@@ -393,7 +416,9 @@ onBeforeUnmount(() => {
             :class="activeLayers.reservoir ? 'opacity-100' : 'opacity-40'"
           >
             <div class="flex items-center gap-2">
-              <span class="w-3.5 h-3.5 rounded-full border-2 border-white bg-emerald-500 shadow-xs shrink-0"></span>
+              <span
+                class="w-3.5 h-3.5 rounded-full border-2 border-white bg-emerald-500 shadow-xs shrink-0"
+              ></span>
               <span class="text-gray-700 font-medium">Reservoir</span>
             </div>
             <span class="text-[10px] text-gray-400">
@@ -437,7 +462,9 @@ onBeforeUnmount(() => {
             <BaseIcon name="location" :size="14" class="text-primary" />
             <p class="text-xs font-semibold text-gray-700">Center Coordinates</p>
           </div>
-          <div class="grid grid-cols-2 gap-2 text-xs bg-gray-50 p-2.5 rounded-lg border border-gray-200">
+          <div
+            class="grid grid-cols-2 gap-2 text-xs bg-gray-50 p-2.5 rounded-lg border border-gray-200"
+          >
             <div class="flex flex-col overflow-hidden">
               <p class="text-[10px] text-gray-400">Latitude</p>
               <p
