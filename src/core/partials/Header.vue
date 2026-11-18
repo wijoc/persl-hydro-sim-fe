@@ -114,7 +114,7 @@ const handleLogout = async () => {
           title="Account menu"
           @click="toggleUserMenu"
         >
-          <UserNavAvatar :name="userName" />
+          <UserNavAvatar :name="userName" :picture-url="authStore.session?.user.pictureUrl" />
         </button>
 
         <div

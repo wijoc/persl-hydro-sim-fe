@@ -137,4 +137,13 @@ api.interceptors.response.use(
   },
 )
 
+/**
+ * Full URL of a file the backend serves from its host root (not under the API base path),
+ * example : "/storage/pictures/<id>.webp" -> "http://localhost:8080/storage/pictures/<id>.webp"
+ */
+export const getApiAssetUrl = (path: string): string => {
+  const apiBaseUrl = new URL(api.defaults.baseURL || '/', window.location.origin)
+  return new URL(path, apiBaseUrl.origin).toString()
+}
+
 export default api

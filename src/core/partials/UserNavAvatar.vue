@@ -1,26 +1,29 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import { getApiAssetUrl } from '@/api/config'
+
 interface Props {
-  avatarUrl?: string
+  pictureUrl?: string | null
   name?: string
   role?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  avatarUrl: 'https://ui-avatars.com/api/?name=',
+  pictureUrl: null,
   name: 'John Doe',
   role: 'Administrator',
 })
 
-const setAvatarUrl = computed<string>(() => {
-  return props.avatarUrl + encodeURIComponent(props.name)
+const avatarUrl = computed<string>(() => {
+  if (props.pictureUrl) return getApiAssetUrl(props.pictureUrl)
+  return 'https://ui-avatars.com/api/?name=' + encodeURIComponent(props.name)
 })
 </script>
 
 <template>
   <!-- Avatar -->
   <div class="flex justify-center items-center">
-    <img :src="setAvatarUrl" :alt="name" id="avatar-btn" class="navbar-user object-cover" />
+    <img :src="avatarUrl" :alt="name" id="avatar-btn" class="navbar-user object-cover" />
   </div>
 </template>

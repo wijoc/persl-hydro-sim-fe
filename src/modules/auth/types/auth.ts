@@ -8,7 +8,7 @@ export interface SessionUser {
   username: string
   email: string
   fullName: string | null
-  pictureId: string | null
+  pictureUrl: string | null
   isSuperadmin: boolean
 
   /** "superadmin" for a superadmin, otherwise the role in the active organization */
@@ -21,7 +21,6 @@ export interface OrganizationMembership {
   role: RoleSummary | null
 }
 
-/** Who is logged in, in which organization, and what they may do */
 export interface AuthSession {
   user: SessionUser
 

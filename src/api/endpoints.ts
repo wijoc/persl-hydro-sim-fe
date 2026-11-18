@@ -7,6 +7,8 @@ export const AUTH_ENDPOINTS = {
   LOGOUT: `${API_VERSION}/auth/logout`,
   SWITCH_ORGANIZATION: `${API_VERSION}/auth/switch-organization`,
   ME: `${API_VERSION}/auth/me`,
+  ME_PICTURE: `${API_VERSION}/auth/me/picture`,
+  CHANGE_PASSWORD: `${API_VERSION}/auth/change-password`,
   FORGOT_PASSWORD: `${API_VERSION}/auth/forgot-password`,
   RESET_PASSWORD: `${API_VERSION}/auth/reset-password`,
 }

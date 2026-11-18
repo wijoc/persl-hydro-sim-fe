@@ -54,17 +54,28 @@ const handleSubmit = async () => {
     await fetchChangePassword({
       currentPassword: formData.value.currentPassword,
       newPassword: formData.value.newPassword,
+      newPasswordConfirmation: formData.value.newPasswordConfirmation,
     })
+
     formData.value = createEmptyForm()
+
     addToast('Password updated. Other devices have been logged out.', 'success', 5000)
   } catch (error) {
     console.error('Failed to change password:', error)
+
     const fieldErrors = getApiFieldErrors(error)
+
     errors.value = {
       currentPassword: fieldErrors.currentPassword,
       newPassword: fieldErrors.newPassword,
+      newPasswordConfirmation: fieldErrors.newPasswordConfirmation,
     }
-    addToast(getApiErrorMessage(error, 'Failed to change password. Please try again.'), 'danger', 5000)
+
+    addToast(
+      getApiErrorMessage(error, 'Failed to change password. Please try again.'),
+      'danger',
+      5000,
+    )
   } finally {
     isSubmitting.value = false
   }
@@ -101,7 +112,9 @@ const handleSubmit = async () => {
               </div>
 
               <div class="flex flex-col gap-2 w-full">
-                <label for="new-password" class="text-sm font-medium text-gray-700">New Password</label>
+                <label for="new-password" class="text-sm font-medium text-gray-700"
+                  >New Password</label
+                >
                 <PasswordInput
                   v-model="formData.newPassword"
                   :error="errors.newPassword"

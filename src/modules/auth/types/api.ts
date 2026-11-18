@@ -7,6 +7,11 @@ import type { AuthSession, LoginFormData, TokenResponse } from '@/modules/auth/t
 export interface ChangePasswordRequest {
   currentPassword: string
   newPassword: string
+  newPasswordConfirmation: string
+}
+
+export interface UpdateProfileRequest {
+  fullName: string | null
 }
 
 export interface ResetPasswordRequest {
@@ -43,8 +48,34 @@ export const fetchSwitchOrganization = async (
 }
 
 /** Other devices are logged out, this session stays logged in */
-export const fetchChangePassword = async (request: ChangePasswordRequest): Promise<AuthSession> => {
+export const fetchChangePassword = async (request: ChangePasswordRequest): Promise<void> => {
+  await apiConfig.post(AUTH_ENDPOINTS.CHANGE_PASSWORD, request)
+}
+
+export const fetchUpdateProfile = async (request: UpdateProfileRequest): Promise<AuthSession> => {
   const response = await apiConfig.patch<SuccessResponse<AuthSession>>(AUTH_ENDPOINTS.ME, request)
+  return response.data.data
+}
+
+/** JPEG, PNG or WebP, at most 5 MB
+ * Replaces the previous picture */
+export const fetchUpdatePicture = async (picture: File): Promise<AuthSession> => {
+  const formData = new FormData()
+  formData.append('picture', picture)
+
+  const response = await apiConfig.put<SuccessResponse<AuthSession>>(
+    AUTH_ENDPOINTS.ME_PICTURE,
+    formData,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000, // extend the timeout
+    },
+  )
+  return response.data.data
+}
+
+export const fetchDeletePicture = async (): Promise<AuthSession> => {
+  const response = await apiConfig.delete<SuccessResponse<AuthSession>>(AUTH_ENDPOINTS.ME_PICTURE)
   return response.data.data
 }
 

@@ -1,9 +1,4 @@
+/** Only the full name can be changed by the user (PATCH /auth/me) */
 export interface SettingFormData {
-  profile: {
-    fullName: string
-    email: string
-    institution: string
-  }
+  fullName: string
 }
-
-export type settingPayload = Partial<SettingFormData['profile']>

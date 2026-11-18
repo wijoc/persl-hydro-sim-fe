@@ -9,9 +9,8 @@ export interface User {
   username: string
   email: string
   fullName: string | null
-  pictureId: string | null
+  pictureUrl: string | null
   isSuperadmin: boolean
-  /** Role in the listed organization, null when listing every account */
   role: RoleSummary | null
   createdAt: string
 }
@@ -20,9 +19,11 @@ export interface UserOverviewRequest {
   page?: number
   limit?: number
   search?: string
-  /** Superadmin only : members of this organization instead of the active one */
+
+  /** Superadmin only :
+   * members of this organization instead of the active one
+   * every account, whatever the organization */
   organizationUid?: string
-  /** Superadmin only : every account, whatever the organization */
   allAccounts?: boolean
 }
 
@@ -34,7 +35,6 @@ export interface UserCreateRequest {
   roleUid: string
 }
 
-/** Superadmin only. A key that is left out is not changed */
 export interface UserProfileUpdateRequest {
   username?: string
   email?: string
@@ -70,7 +70,6 @@ export const fetchUsers = async (
   return [response.data.data || [], response.data.meta]
 }
 
-/** New account, added to the organization with the given role */
 export const fetchCreateUser = async (
   request: UserCreateRequest,
   organizationUid?: string,
@@ -81,7 +80,6 @@ export const fetchCreateUser = async (
   return response.data.data
 }
 
-/** Change the role of a member of the organization */
 export const fetchChangeUserRole = async (
   id: string,
   roleUid: string,
@@ -95,7 +93,6 @@ export const fetchChangeUserRole = async (
   return response.data.data
 }
 
-/** Remove a member from the organization, the account itself stays */
 export const fetchRemoveUserFromOrganization = async (
   id: string,
   organizationUid?: string,
@@ -105,7 +102,6 @@ export const fetchRemoveUserFromOrganization = async (
   })
 }
 
-/** Superadmin only : add an existing account to an organization (or change its role there) */
 export const fetchAssignUserOrganization = async (
   id: string,
   organizationUid: string,
@@ -118,7 +114,6 @@ export const fetchAssignUserOrganization = async (
   return response.data.data
 }
 
-/** Superadmin only : edit any account */
 export const fetchUpdateUserProfile = async (
   id: string,
   request: UserProfileUpdateRequest,
@@ -130,7 +125,6 @@ export const fetchUpdateUserProfile = async (
   return response.data.data
 }
 
-/** Superadmin only : delete the account in every organization */
 export const fetchDeleteUserAccount = async (id: string): Promise<void> => {
   await apiConfig.delete(USER_ENDPOINTS.DELETE_ACCOUNT(id))
 }

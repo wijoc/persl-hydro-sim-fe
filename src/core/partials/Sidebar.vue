@@ -175,7 +175,7 @@ const visibleNavigations = computed(() => {
     </div>
     <div class="sidebar-user-nav" :title="props.collapsed ? userName : undefined">
       <!-- Avatar -->
-      <UserNavAvatar :name="userName" />
+      <UserNavAvatar :name="userName" :picture-url="authStore.session?.user.pictureUrl" />
 
       <div v-if="!props.collapsed" class="flex flex-col min-w-0">
         <span class="text-sm truncate">{{ userName }}</span>

@@ -15,7 +15,11 @@ import {
   fetchLogout,
   fetchSession,
   fetchSwitchOrganization,
+  fetchUpdateProfile,
+  fetchUpdatePicture,
+  fetchDeletePicture,
 } from '@/modules/auth/types/api'
+import type { UpdateProfileRequest } from '@/modules/auth/types/api'
 import type { AuthSession, LoginFormData, TokenResponse } from '@/modules/auth/types/auth'
 import type { Permission } from '@/modules/auth/types/permissions'
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
@@ -122,6 +126,18 @@ export const useAuthStore = defineStore('auth', () => {
     setOrganizationSelected(true)
   }
 
+  const updateProfile = async (request: UpdateProfileRequest) => {
+    session.value = await fetchUpdateProfile(request)
+  }
+
+  const updatePicture = async (picture: File) => {
+    session.value = await fetchUpdatePicture(picture)
+  }
+
+  const removePicture = async () => {
+    session.value = await fetchDeletePicture()
+  }
+
   const clearSession = () => {
     clearOrganizationData()
     clearTokens()
@@ -153,6 +169,9 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     loadSession,
     switchOrganization,
+    updateProfile,
+    updatePicture,
+    removePicture,
     clearSession,
     logout,
   }
