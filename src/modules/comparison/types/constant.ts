@@ -30,8 +30,7 @@ export const COMPARISON_TYPE_OPTIONS: ComparisonTypeOption[] = [
     icon: 'scan',
     description:
       'Compare uncalibrated initial baseline simulation against calibrated parameter runs for the same project and the same dataset to evaluate accuracy gains.',
-    // Disabled until the backend supports calibration comparison
-    enabled: false,
+    enabled: true,
   },
 ]
 

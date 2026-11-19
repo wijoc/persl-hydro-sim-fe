@@ -634,10 +634,27 @@ const authStore = useAuthStore()
 const canRunSimulation = computed(() => authStore.hasPermission(PERMISSIONS.simulationRun))
 const canCreateProject = computed(() => authStore.hasPermission(PERMISSIONS.projectCreate))
 const canEditProject = computed(() => authStore.hasPermission(PERMISSIONS.projectEdit))
+const canReadDataset = computed(() => authStore.hasPermission(PERMISSIONS.datasetRead))
 
 /** Each button is only shown with its permission */
 const buttonGroup = computed<ButtonGroupItem[]>(() => {
   const buttons: ButtonGroupItem[] = []
+
+  const dataset = project.value?.dataset
+
+  if (canReadDataset.value && dataset) {
+    buttons.push({
+      label: 'View Dataset',
+      color: 'outline-secondary',
+      size: 'sm',
+      icon: 'database',
+      iconPosition: 'start',
+      className: 'gap-2',
+      type: 'button',
+      asLink: true,
+      to: `/datasets/${dataset.uid}`,
+    })
+  }
 
   if (canRunSimulation.value) {
     buttons.push({

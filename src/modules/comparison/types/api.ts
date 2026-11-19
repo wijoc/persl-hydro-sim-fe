@@ -48,7 +48,7 @@ export const fetchSimulationCompare = async (
     simulationUids: 'simulationUids' in request ? request.simulationUids.join(',') : undefined,
     projectUids: 'projectUids' in request ? request.projectUids.join(',') : undefined,
     projectUid: 'projectUid' in request ? request.projectUid : undefined,
-    calibration_uid: 'calibrationUid' in request ? request.calibrationUid : undefined,
+    calibrationUid: 'calibrationUid' in request ? request.calibrationUid : undefined,
   }
 
   const params = Object.fromEntries(

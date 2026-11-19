@@ -76,22 +76,12 @@ const navigations: SidebarNavigation[] = [
     icon: 'folder',
     permission: PERMISSIONS.projectRead,
   },
-  // {
-  //   label: 'Time-Series Data',
-  //   path: '/projects/time-series',
-  //   icon: 'database',
-  // },
   {
     label: 'Comparison',
     path: '/comparisons',
     icon: 'compare',
     permission: PERMISSIONS.projectRead,
   },
-  // {
-  //   label: 'Calibration',
-  //   path: '/projects/calibration',
-  //   icon: 'scan',
-  // },
   {
     label: 'GIS Maps',
     path: '/maps',

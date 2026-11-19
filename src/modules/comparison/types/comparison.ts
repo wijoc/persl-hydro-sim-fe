@@ -48,15 +48,3 @@ export interface RegressionMetrics {
   pbias: number | null
   rSquare: number | null
 }
-
-export interface CalibrationMonthlyRow {
-  month: string
-  observed: number
-  initial: number
-  calibrated: number
-  initialDiff: number
-  calibratedDiff: number
-  calibratedImprovement?: number
-  errorReduction: number
-  status: string
-}

@@ -11,7 +11,7 @@ import Card from '@/core/components/molecules/display/Card.vue'
 import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 
 import type { SelectOption } from '@/core/types/api_common'
-import { METHOD_LABELS, formatMethods, type Methods } from '@/core/types/constant'
+import { formatMethods } from '@/core/types/constant'
 
 import CompareMethodView from '@/modules/comparison/views/CompareMethodView.vue'
 import CompareProjectView from '@/modules/comparison/views/CompareProjectView.vue'
@@ -33,6 +33,8 @@ import {
 import { mapToComparedSimulations } from '@/modules/comparison/types/mapper'
 import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import { useProjectStore, type ProjectOptionItem } from '@/modules/project/stores/ProjectStore'
+import { fetchCalibrations } from '@/modules/project/types/api'
+import type { CalibrationOverview } from '@/modules/project/types/project'
 
 const route = useRoute()
 const basinStore = useBasinStore()
@@ -43,17 +45,24 @@ const comparisonTypeOptions = COMPARISON_TYPE_OPTIONS.filter((option) => option.
 /** Form state */
 const comparisonType = ref<ComparisonType>('method')
 const selectedBasin = ref<string>('')
+
 /** Used by method and calibration comparison */
 const selectedProject = ref<string>('')
+
 /** Used by project comparison */
 const selectedProject1 = ref<string>('')
 const selectedProject2 = ref<string>('')
 const projectComparisonMode = ref<ProjectComparisonMode>('both')
-const calibrationMethod = ref<Methods>('fj-mock')
+
+/** Used by calibration comparison */
+const selectedCalibration = ref<string>('')
 
 /** Loading & result state */
 const basinProjects = ref<ProjectOptionItem[]>([])
 const isLoadingOptions = ref<boolean>(false)
+/** Completed calibrations of the selected project, for calibration comparison */
+const projectCalibrations = ref<CalibrationOverview[]>([])
+const isLoadingCalibrations = ref<boolean>(false)
 const isComputing = ref<boolean>(false)
 const isShowingComparison = ref<boolean>(false)
 const compareSimulations = ref<ComparedSimulation[]>([])
@@ -69,6 +78,7 @@ const dualMethodProjects = computed(() =>
 )
 
 const findProject = (uid: string) => basinProjects.value.find((project) => project.value === uid)
+const selectedProjectItem = computed(() => findProject(selectedProject.value))
 const project1 = computed(() => findProject(selectedProject1.value))
 const project2 = computed(() => findProject(selectedProject2.value))
 
@@ -89,6 +99,16 @@ const datasetMismatch = computed(() => {
   return { project1: datasetA.name, project2: datasetB.name }
 })
 
+const calibrationOptions = computed<SelectOption<string>[]>(() =>
+  projectCalibrations.value.map((calibration) => ({
+    value: calibration.uid,
+    label: calibration.name,
+  })),
+)
+const calibrationItem = computed(() =>
+  projectCalibrations.value.find((calibration) => calibration.uid === selectedCalibration.value),
+)
+
 const availableComparisonModes = computed(() =>
   getAvailableComparisonModes(project1.value?.methods ?? [], project2.value?.methods ?? []),
 )
@@ -101,9 +121,17 @@ const methodProjectError = computed(() =>
     ? 'No project with both FJ Mock and NRECA methods in this basin.'
     : '',
 )
+
+const calibrationError = computed(() =>
+  selectedProject.value && !isLoadingCalibrations.value && projectCalibrations.value.length === 0
+    ? 'No completed calibration for this project.'
+    : '',
+)
+
 const project1Error = computed(() =>
   isOptionsReady.value && basinProjects.value.length === 0 ? 'No project in this basin.' : '',
 )
+
 const project2Error = computed(() =>
   isOptionsReady.value && project1.value && project2Options.value.length === 0
     ? 'No other project with the same output resolution as Project 1.'
@@ -112,9 +140,15 @@ const project2Error = computed(() =>
 
 const isFormValid = computed<boolean>(() => {
   if (!selectedBasin.value) return false
+
   if (comparisonType.value === 'project') {
     return !!selectedProject1.value && !!selectedProject2.value
   }
+
+  if (comparisonType.value === 'calibration') {
+    return !!selectedProject.value && !!selectedCalibration.value
+  }
+
   return !!selectedProject.value
 })
 
@@ -122,19 +156,20 @@ const isFormValid = computed<boolean>(() => {
 const basinLabel = computed(
   () => basinOptions.value.find((basin) => basin.value === selectedBasin.value)?.label ?? '',
 )
+
 const projectLabel = (uid: string) => findProject(uid)?.label ?? ''
 
 const resultTypeLabel = computed(
   () =>
     COMPARISON_TYPE_OPTIONS.find((option) => option.value === comparisonType.value)?.title ?? '',
 )
+
 const projectModeLabel = computed(
   () =>
     availableComparisonModes.value.find((mode) => mode.value === projectComparisonMode.value)
       ?.label ?? projectComparisonMode.value,
 )
 
-/** Data loading */
 const loadBasinOptions = async () => {
   isLoadingOptions.value = true
   try {
@@ -160,7 +195,30 @@ const loadProjectsForBasin = async (basinId: string) => {
   }
 }
 
-/** Handlers */
+/** Only completed calibrations have a simulation to compare against */
+const loadCalibrationsForProject = async (projectId: string) => {
+  projectCalibrations.value = []
+  if (!projectId) return
+
+  isLoadingCalibrations.value = true
+  try {
+    // limit -1 -> show every calibration of the project
+    const [calibrations] = await fetchCalibrations(projectId, {
+      limit: -1,
+      order: 'desc',
+      orderBy: 'created_at',
+    })
+
+    projectCalibrations.value = calibrations.filter(
+      (calibration) => calibration.status === 'completed',
+    )
+  } catch (error) {
+    console.error(`Failed to fetch calibrations for project ${projectId}:`, error)
+  } finally {
+    isLoadingCalibrations.value = false
+  }
+}
+
 const clearResults = () => {
   isShowingComparison.value = false
   compareSimulations.value = []
@@ -179,22 +237,27 @@ const handleReset = () => {
   selectedProject1.value = ''
   selectedProject2.value = ''
   projectComparisonMode.value = 'both'
-  calibrationMethod.value = 'fj-mock'
+  selectedCalibration.value = ''
   clearResults()
 }
 
-/** Returns null for comparison types the compare endpoint does not support yet */
-const buildCompareRequest = (): SimulationCompareRequest | null => {
+const buildCompareRequest = (): SimulationCompareRequest => {
   if (comparisonType.value === 'method') {
     return { comparisonMethod: 'betweenmethod', projectUid: selectedProject.value }
   }
+
   if (comparisonType.value === 'project') {
     return {
       comparisonMethod: 'betweenprojects',
       projectUids: [selectedProject1.value, selectedProject2.value],
     }
   }
-  return null
+
+  return {
+    comparisonMethod: 'betweenprojectcalibration',
+    projectUid: selectedProject.value,
+    calibrationUid: selectedCalibration.value,
+  }
 }
 
 const runComparison = async () => {
@@ -203,24 +266,25 @@ const runComparison = async () => {
   const request = buildCompareRequest()
   clearResults()
 
-  if (request) {
-    isComputing.value = true
-    try {
-      compareSimulations.value = mapToComparedSimulations(await fetchSimulationCompare(request))
-    } catch (error) {
-      console.error('Failed to fetch simulation comparison:', error)
-      compareError.value =
-        (isAxiosError(error) && error.response?.data?.message) ||
-        'Failed to load comparison results. Please try again.'
-      return
-    } finally {
-      isComputing.value = false
-    }
+  isComputing.value = true
+  try {
+    compareSimulations.value = mapToComparedSimulations(await fetchSimulationCompare(request))
+  } catch (error) {
+    console.error('Failed to fetch simulation comparison:', error)
 
-    if (compareSimulations.value.length === 0) {
-      compareError.value = 'No simulation results found for the selected project(s).'
-      return
-    }
+    compareError.value =
+      (isAxiosError(error) && error.response?.data?.message) ||
+      'Failed to load comparison results. Please try again.'
+
+    return
+  } finally {
+    isComputing.value = false
+  }
+
+  if (compareSimulations.value.length === 0) {
+    compareError.value = 'No simulation results found for the selected project(s).'
+
+    return
   }
 
   isShowingComparison.value = true
@@ -229,7 +293,7 @@ const runComparison = async () => {
   })
 }
 
-/** Project 1 from the URL (e.g. the Compare button on a scenario card).
+/** Project 1 from the URL query params.
  * Picked once the basin's project list has loaded. */
 const pendingProject1 = ref<string>('')
 
@@ -248,7 +312,19 @@ watch(selectedBasin, async (basinId) => {
   }
 })
 
-// Changing Project 1 can make the selected Project 2 invalid
+watch([selectedProject, comparisonType], ([projectId, type]) => {
+  selectedCalibration.value = ''
+
+  if (type === 'calibration') {
+    loadCalibrationsForProject(projectId)
+  } else {
+    projectCalibrations.value = []
+  }
+})
+
+watch(selectedCalibration, clearResults)
+
+/** Changing Project 1 can make the selected Project 2 invalid */
 watch(project2Options, (options) => {
   if (
     selectedProject2.value &&
@@ -258,7 +334,7 @@ watch(project2Options, (options) => {
   }
 })
 
-// Keep the selected mode valid for the methods of Project 1 and Project 2
+/** Keep the selected mode valid for the methods of Project 1 and Project 2 */
 watch(
   availableComparisonModes,
   (modes) => {
@@ -284,7 +360,7 @@ const applyQueryParams = () => {
     pendingProject1.value = project1
   }
 
-  // Set the basin last: its watcher loads the projects and then picks pendingProject1
+  /** Set the basin last: its watcher loads the projects and then picks pendingProject1 */
   if (typeof basin === 'string' && basin) {
     selectedBasin.value = basin
   }
@@ -390,7 +466,11 @@ onMounted(() => {
               <!-- Basin, plus the single project select for method and calibration comparison -->
               <div
                 class="grid grid-cols-1 md:grid-cols-2 gap-4"
-                :class="{ 'mb-4': comparisonType === 'method' && methodProjectError }"
+                :class="{
+                  'mb-4':
+                    (comparisonType === 'method' && methodProjectError) ||
+                    (comparisonType === 'calibration' && (project1Error || calibrationError)),
+                }"
               >
                 <LabeledSelect
                   v-model="selectedBasin"
@@ -428,13 +508,35 @@ onMounted(() => {
                   label-layout="stacked"
                   wrapper-class="w-full"
                   input-class="w-full"
-                  :disabled="!selectedBasin || isLoadingOptions"
+                  :disabled="!isOptionsReady || !!project1Error"
                   :option-default="
                     !selectedBasin
                       ? '-- Select Basin First --'
                       : '-- Select Project with Calibration Runs --'
                   "
                   :options="basinProjects"
+                  :error="project1Error"
+                  :required="true"
+                />
+
+                <!-- Calibration comparison: one completed calibration of that project -->
+                <LabeledSelect
+                  v-if="comparisonType === 'calibration'"
+                  v-model="selectedCalibration"
+                  label="Calibration"
+                  label-layout="stacked"
+                  wrapper-class="w-full"
+                  input-class="w-full"
+                  :disabled="!selectedProject || isLoadingCalibrations || !!calibrationError"
+                  :option-default="
+                    !selectedProject
+                      ? '-- Select Project First --'
+                      : isLoadingCalibrations
+                        ? 'Loading calibrations...'
+                        : '-- Select Calibration --'
+                  "
+                  :options="calibrationOptions"
+                  :error="calibrationError"
                   :required="true"
                 />
               </div>
@@ -559,36 +661,6 @@ onMounted(() => {
                   </div>
                 </div>
               </template>
-
-              <!-- Calibration comparison, hidden while its type option is disabled -->
-              <template v-if="comparisonType === 'calibration'">
-                <div
-                  class="p-3.5 bg-gray-50 rounded-xl border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div>
-                    <span class="text-xs font-bold text-gray-900 block">Simulation Algorithm</span>
-                    <span class="text-[11px] text-gray-500">
-                      Select which hydrological model's calibration iteration to evaluate
-                    </span>
-                  </div>
-                  <div class="inline-flex rounded-lg bg-gray-200/80 p-0.5">
-                    <button
-                      v-for="(label, method) in METHOD_LABELS"
-                      :key="method"
-                      type="button"
-                      class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all duration-150"
-                      :class="
-                        calibrationMethod === method
-                          ? 'bg-white text-primary shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
-                      "
-                      @click="calibrationMethod = method"
-                    >
-                      {{ label }} Calibration
-                    </button>
-                  </div>
-                </div>
-              </template>
             </div>
 
             <!-- Actions -->
@@ -641,7 +713,7 @@ onMounted(() => {
           <BaseBadge
             v-else-if="comparisonType === 'calibration'"
             variant="success"
-            :text="`Method: ${METHOD_LABELS[calibrationMethod]}`"
+            :text="`Calibration: ${calibrationItem?.name ?? ''}`"
           />
           <span class="text-gray-300">•</span>
           <span class="text-gray-600">Basin:</span>
@@ -688,13 +760,13 @@ onMounted(() => {
           :simulations="compareSimulations"
         />
 
-        <!-- Still uses dummy data, reachable only when the calibration type option is enabled -->
         <CompareCalibrationView
-          v-else-if="comparisonType === 'calibration'"
-          :project-id="selectedProject"
+          v-else-if="comparisonType === 'calibration' && calibrationItem"
           :project-name="projectLabel(selectedProject)"
           :basin-name="basinLabel"
-          :selected-method="calibrationMethod"
+          :methods="selectedProjectItem?.methods ?? []"
+          :calibration="calibrationItem"
+          :simulations="compareSimulations"
         />
       </section>
 
