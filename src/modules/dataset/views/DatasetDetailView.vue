@@ -45,6 +45,8 @@ import { useDatasetActions } from '@/modules/dataset/composables/useDatasetActio
 import { useAuthStore } from '@/modules/auth/stores/AuthStore'
 import { PERMISSIONS } from '@/modules/auth/types/permissions'
 
+import DatasetNavigation from '@/modules/dataset/components/organisms/DatasetNavigation.vue'
+
 const route = useRoute()
 const authStore = useAuthStore()
 const hasCreatePermission = computed(() => authStore.hasPermission(PERMISSIONS.datasetCreate))
@@ -250,6 +252,7 @@ const dateRange = ref({ start: '2026-05-01', end: '2026-05-31' })
 <template>
   <div class="dashboard-content">
     <DatasetNavigation />
+
     <PageHeader :title="pageTitle" :description="dataset ? undefined : props.description">
       <template v-if="dataset" #meta>
         <div class="flex items-center gap-2 mt-1">
