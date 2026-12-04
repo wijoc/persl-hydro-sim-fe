@@ -1,6 +1,6 @@
 <template>
   <main id="app">
-    <component :is="this.$route.meta.layout || 'div'">
+    <component :is="$route.meta.layout || 'div'">
       <router-view />
     </component>
     <ToastContainer />

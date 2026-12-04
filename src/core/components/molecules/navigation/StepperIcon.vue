@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { defineProps, computed } from 'vue'
+import { computed } from 'vue'
 
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
+import type { IconName } from '@/core/icons'
 
 interface Props {
   divider: boolean
-  icon?: string
+  icon?: IconName
   text?: string
   size?: number
   active?: boolean
@@ -28,7 +29,7 @@ const tagClasses = computed(
 <template>
   <div class="flex flex-col items-center flex-shrink-0 w-24" v-if="!divider">
     <div :class="tagClasses">
-      <BaseIcon :name="props.icon" :size="props.size" />
+      <BaseIcon v-if="props.icon" :name="props.icon" :size="props.size" />
     </div>
     <div class="mt-4 text-sm font-semibold text-center whitespace-nowrap">
       {{ props.text }}

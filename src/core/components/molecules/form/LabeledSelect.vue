@@ -3,7 +3,7 @@ import { computed, readonly } from 'vue'
 import BaseSelect from '@/core/components/atoms/BaseSelect.vue'
 
 interface Props {
-  modelValue: string | number | null
+  modelValue?: string | number | null
   attributes?: object
   size?: 'sm' | 'md' | 'lg' | 'fit'
   inputClass?: string

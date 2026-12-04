@@ -9,6 +9,9 @@ export const METHOD_LABELS: Record<Methods, string> = {
   nreca: 'NRECA',
 }
 
+/** True when the API value is one of the methods this app knows */
+export const isMethod = (method: string): method is Methods => method in METHOD_LABELS
+
 /**
  * Decimals for discharge in m³/s, the precision the API returns.
  * Display precision used across the app:

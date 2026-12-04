@@ -51,8 +51,9 @@ const wrapperClasses = computed(() => `${props.wrapperClass}`)
 /* Handle input */
 const emit = defineEmits(['update:modelValue'])
 
-const handleInput = (value: string) => {
-  emit('update:modelValue', value)
+const handleInput = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  emit('update:modelValue', input.value)
 }
 </script>
 

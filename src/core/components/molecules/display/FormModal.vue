@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import type { IconName } from '@/core/icons'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
 
 interface Props {
   title: string
   submitLabel?: string
-  submitIcon?: string
+  submitIcon?: IconName
   /** Disables the submit button while saving */
   isSaving?: boolean
   /** Shown above the footer, example : the message of a failed request */

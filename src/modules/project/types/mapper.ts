@@ -19,7 +19,7 @@ import type {
   StructuredMethodMetrics,
   ProjectParameters,
 } from '@/modules/project/types/project'
-import { METHOD_LABELS, formatMethods, type Methods } from '@/core/types/constant'
+import { METHOD_LABELS, formatMethods, isMethod, type Methods } from '@/core/types/constant'
 import { toNumber } from '@/core/utils/number'
 import { snakeToCamel, snakeToTitle } from '@/core/utils/string'
 import { PROJECT_PARAMETER_FIELDS } from '@/modules/project/types/constants'
@@ -150,7 +150,6 @@ export const mapToProjectDetailMetrics = (
   }
 }
 
-const isMethod = (method: string): method is Methods => method in METHOD_LABELS
 
 /** API parameters come as decimal strings and may be null; a missing value becomes 0 */
 export const mapToProjectParameters = (
