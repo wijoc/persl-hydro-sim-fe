@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { fetchProject, fetchProjects } from '@/modules/project/types/api'
 import type { ProjectDetailResponse } from '@/modules/project/types/api'
 import type { SelectOption } from '@/core/types/api_common'
-import type { Methods } from '@/core/types/constant'
+import { isMethod, type Methods } from '@/core/types/constant'
 import type { ProjectOverview } from '@/modules/project/types/project'
 
 export interface ProjectOptionItem extends SelectOption<string> {
@@ -85,8 +85,9 @@ export const useProjectStore = defineStore('project', () => {
   ): Promise<ProjectOptionItem[]> => {
     if (!basinId) return []
 
-    if (!forceRefresh && isBasinCacheValid(basinId)) {
-      return basinProjectsCache.value[basinId].options
+    const cached = basinProjectsCache.value[basinId]
+    if (!forceRefresh && cached && isBasinCacheValid(basinId)) {
+      return cached.options
     }
 
     const pending = basinFetchPromises.get(basinId)
@@ -103,7 +104,7 @@ export const useProjectStore = defineStore('project', () => {
         const items: ProjectOptionItem[] = ((fetchedProjects as ProjectOverview[]) || []).map((p) => ({
           value: p.uid,
           label: p.name,
-          methods: Array.isArray(p.methods) ? p.methods : [],
+          methods: Array.isArray(p.methods) ? p.methods.filter(isMethod) : [],
           resolution: p.resolution,
           basinId: p.basin?.uid,
           dataset: p.dataset ? { uid: p.dataset.uid, name: p.dataset.name } : undefined,

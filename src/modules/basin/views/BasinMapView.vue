@@ -78,8 +78,9 @@ const selectBasin = async (id: string) => {
 const loadBasinOptions = async () => {
   try {
     await basinStore.getBasinMapOptions()
-    if (!selectedBasin.value && basinOptions.value.length > 0) {
-      const firstId = basinOptions.value[0].value
+    const firstBasin = basinOptions.value[0]
+    if (!selectedBasin.value && firstBasin) {
+      const firstId = firstBasin.value
       selectedBasin.value = firstId
       await loadBasinDetail(firstId)
     }
@@ -121,7 +122,7 @@ const displayedBasins = computed(() => {
   if (selectedBasin.value && !top3.some((b) => b.value === selectedBasin.value)) {
     const selected = basinOptions.value.find((b) => b.value === selectedBasin.value)
     if (selected) {
-      return [top3[0], top3[1], selected]
+      return [...top3.slice(0, 2), selected]
     }
   }
   return top3
