@@ -57,3 +57,15 @@ package-lock.json
 
 # pnpm
 # pnpm-lock.yaml
+
+# Model Context
+.models
+.context
+.antigravity
+.agents
+.antigravity.md
+.gemini.md
+.cursorrules
+.continue
+.vercel
+.env*

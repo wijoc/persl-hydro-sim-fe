@@ -23,6 +23,9 @@
   --accent-foreground: 0, 150, 137;
   --accent-muted-foreground: 100 116 139;
 
+  /* ----------------------------------------------------
+    SEMANTIC COLORS
+   ---------------------------------------------------- */
   --info: 14 165 233;
   --info-foreground: 255 255 255;
   --info-hover: 2 132 199;
@@ -33,6 +36,7 @@
 
   --muted: 241 245 249;
   --muted-foreground: 100 116 139;
+  --muted-hover: 226 232 240;
 
   --destructive: 239 68 68;
   --destructive-foreground: 255 255 255;
@@ -41,6 +45,65 @@
   --success: 34 197 94;
   --success-foreground: 255 255 255;
   --success-hover: 22 163 74;
+
+  /* ----------------------------------------------------
+   Status Badges Colour
+   ---------------------------------------------------- */
+  /* Queue : Purple */
+  --queue: 139 92 246;
+  --queue-foreground: 255 255 255;
+  --queue-hover: 124 58 237;
+
+  /* Validation : Indigo */
+  --validation: 99 102 241;
+  --validation-foreground: 255 255 255;
+  --validation-hover: 79 70 229;
+
+  /* Review : Pink */
+  --review: 236 72 153;
+  --review-foreground: 255 255 255;
+  --review-hover: 219 39 119;
+
+  /* Draft : Slate */
+  --draft: 148 163 184;
+  --draft-foreground: 255 255 255;
+  --draft-hover: 100 116 139;
+
+  /* Archived : Gray */
+  --archived: 107 114 128;
+  --archived-foreground: 255 255 255;
+  --archived-hover: 75 85 99;
+
+  /* ----------------------------------------------------
+    Category / Type Badges Colour
+    ---------------------------------------------------- */
+  /* Category 1 - Blue */
+  --category-1: 59 130 246;
+  --category-1-foreground: 255 255 255;
+
+  /* Category 2 - Light teal */
+  --category-2: 13 148 136;
+  --category-2-foreground: 255 255 255;
+
+  /* Category 3 - Rose */
+  --category-3: 244 63 94;
+  --category-3-foreground: 255 255 255;
+
+  /* Category 4 - Orange */
+  --category-4: 249 115 22;
+  --category-4-foreground: 255 255 255;
+
+  /* Category 5 - Cyan */
+  --category-5: 6 182 212;
+  --category-5-foreground: 255 255 255;
+
+  /* Category 6 - Lime */
+  --category-6: 132 204 22;
+  --category-6-foreground: 255 255 255;
+
+  /* Category 7 - Violet */
+  --category-7: 124 58 237;
+  --category-7-foreground: 255 255 255;
 
   /** Components */
   --border: 226 232 240;
@@ -59,6 +122,9 @@
   /* Typography */
   --font-size-base: var(--font-size-base);
 
+  /* Layout : shared by the navbar and the sidebar brand so their bottom borders line up (h-navbar) */
+  --spacing-navbar: 4rem;
+
   /* Colors — MUST use --color-* prefix */
   --color-background: rgb(var(--background));
   --color-foreground: rgb(var(--foreground));
@@ -71,7 +137,7 @@
   --color-secondary-foreground: rgb(var(--secondary-foreground));
   --color-secondary-hover: rgb(var(--secondary-hover));
 
-  /* Colours Accent */
+  /* Colors Accent */
   --color-accent: rgb(var(--accent));
   --color-accent-foreground: rgb(var(--accent-foreground));
   --color-accent-muted-foreground: rgb(var(--accent-muted-foreground));
@@ -86,6 +152,7 @@
 
   --color-muted: rgb(var(--muted));
   --color-muted-foreground: rgb(var(--muted-foreground));
+  --color-muted-hover: rgb(var(--muted-hover));
 
   --color-destructive: rgb(var(--destructive));
   --color-destructive-foreground: rgb(var(--destructive-foreground));
@@ -95,6 +162,50 @@
   --color-success-foreground: rgb(var(--success-foreground));
   --color-success-hover: rgb(var(--success-hover));
 
+  /* Semantic colors */
+  /* Status Badges Colour */
+  --color-queue: rgb(var(--queue));
+  --color-queue-foreground: rgb(var(--queue-foreground));
+  --color-queue-hover: rgb(var(--queue-hover));
+
+  --color-validation: rgb(var(--validation));
+  --color-validation-foreground: rgb(var(--validation-foreground));
+  --color-validation-hover: rgb(var(--validation-hover));
+
+  --color-review: rgb(var(--review));
+  --color-review-foreground: rgb(var(--review-foreground));
+  --color-review-hover: rgb(var(--review-hover));
+
+  --color-draft: rgb(var(--draft));
+  --color-draft-foreground: rgb(var(--draft-foreground));
+  --color-draft-hover: rgb(var(--draft-hover));
+
+  --color-archived: rgb(var(--archived));
+  --color-archived-foreground: rgb(var(--archived-foreground));
+  --color-archived-hover: rgb(var(--archived-hover));
+
+  /* Category / Type Badges Colour */
+  --color-category-1: rgb(var(--category-1));
+  --color-category-1-foreground: rgb(var(--category-1-foreground));
+
+  --color-category-2: rgb(var(--category-2));
+  --color-category-2-foreground: rgb(var(--category-2-foreground));
+
+  --color-category-3: rgb(var(--category-3));
+  --color-category-3-foreground: rgb(var(--category-3-foreground));
+
+  --color-category-4: rgb(var(--category-4));
+  --color-category-4-foreground: rgb(var(--category-4-foreground));
+
+  --color-category-5: rgb(var(--category-5));
+  --color-category-5-foreground: rgb(var(--category-5-foreground));
+
+  --color-category-6: rgb(var(--category-6));
+  --color-category-6-foreground: rgb(var(--category-6-foreground));
+
+  --color-category-7: rgb(var(--category-7));
+  --color-category-7-foreground: rgb(var(--category-7-foreground));
+
   /* Components */
   --color-card: rgb(var(--card));
   --color-card-foreground: rgb(var(--card-foreground));
@@ -102,8 +213,8 @@
   --color-border: rgb(var(--border));
 
   /* Radius */
-  --radius-sm: calc(var(--radius) - 4px);
+  /* --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 4px); */
 }

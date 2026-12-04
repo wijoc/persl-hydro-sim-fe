@@ -2,7 +2,11 @@
   /* Button Style */
   /* Base button layout & default size */
   .btn {
-    @apply inline-flex items-center justify-center whitespace-nowrap font-bold h-10 px-4 cursor-pointer rounded-lg bg-blue-500 text-white hover:bg-blue-700 transition-colors;
+    @apply inline-flex items-center justify-center whitespace-nowrap font-bold h-10 px-2 cursor-pointer rounded-lg bg-blue-500 text-white hover:bg-blue-700 transition-colors;
+  }
+
+  .btn:disabled {
+    @apply opacity-50 cursor-not-allowed;
   }
 
   /* Size Modifiers */
@@ -14,6 +18,7 @@
     @apply h-12 px-6 text-lg; /* larger height, padding, & font-size */
   }
 
+  /** Color modifier */
   .btn-primary {
     @apply bg-primary text-white border-1 border-transparent;
   }
@@ -70,6 +75,10 @@
     @apply bg-destructive-hover text-destructive-foreground border-1 border-destructive;
   }
 
+  .btn-muted {
+    @apply bg-muted text-muted-foreground border-1 border-gray-300 hover:bg-muted-hover hover:text-black;
+  }
+
   .btn-outline-primary {
     @apply bg-accent text-accent-foreground border-1 border-primary;
   }
@@ -120,15 +129,52 @@
 
   /* Input Style */
   .form-control {
-    @apply border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500;
+    @apply border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary;
   }
 
-  .form-control.form-control-sm {
+  .form-control-sm {
     @apply px-2 py-1 text-sm;
   }
 
-  .form-control.form-control-lg {
+  .form-control-lg {
     @apply px-4 py-3 text-lg;
+  }
+
+  .form-control-grouped {
+    @apply border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary;
+  }
+
+  .form-grouped-wrapper {
+    @apply flex items-center bg-secondary/30 p-2 border-1 border-gray-300;
+  }
+
+  .form-field {
+    @apply min-w-0 h-full justify-between;
+  }
+
+  .form-row {
+    @apply flex flex-row flex-wrap gap-4 justify-center items-center;
+  }
+
+  .form-row-justify-left {
+    @apply flex flex-row flex-wrap gap-4 justify-start items-center;
+  }
+
+  .form-row > *,
+  .form-row-justify-left > * {
+    @apply w-full sm:w-[calc(50%-0.5rem)];
+  }
+
+  .form-field-full {
+    @apply w-full;
+  }
+
+  .form-control.invalid {
+    @apply border-destructive;
+  }
+
+  .form-control:disabled {
+    @apply bg-gray-200 text-gray-500 cursor-not-allowed;
   }
 
   /* Layout Style */
@@ -137,7 +183,28 @@
   }
 
   .dashboard-sidebar {
-    @apply flex flex-col gap-2 bg-white w-64 border-r border-solid border-gray-200;
+    @apply flex flex-col gap-2 bg-white w-64 shrink-0 overflow-hidden transition-[width] duration-200 border-r border-solid border-gray-200;
+  }
+
+  /* Collapsed sidebar : icons only, same width as the navbar height */
+  .dashboard-sidebar.collapsed {
+    @apply w-navbar;
+  }
+
+  .dashboard-sidebar.collapsed .dashboard-brand {
+    @apply justify-center px-0;
+  }
+
+  .dashboard-sidebar.collapsed .sidebar {
+    @apply px-2;
+  }
+
+  .dashboard-sidebar.collapsed .sidebar .sidebar-menu {
+    @apply justify-center;
+  }
+
+  .dashboard-sidebar.collapsed .sidebar-user-nav {
+    @apply justify-center px-0;
   }
 
   .dashboard-main {
@@ -145,15 +212,15 @@
   }
 
   .dashboard-navbar {
-    @apply bg-white h-[4.1rem] flex justify-between items-center py-2 px-4 border-b border-solid border-gray-200;
+    @apply bg-white h-navbar shrink-0 flex justify-between items-center py-2 px-4 border-b border-solid border-gray-200;
   }
 
   .dashboard-content {
-    @apply w-full h-full p-4;
+    @apply w-full h-full p-4 overflow-y-auto flex flex-col gap-5;
   }
 
   .dashboard-brand {
-    @apply flex min-h-15 justify-between items-center gap-2 px-4 border-b border-solid border-gray-200;
+    @apply flex h-navbar shrink-0 justify-between items-center gap-2 px-4 border-b border-solid border-gray-200;
   }
 
   .brand {
@@ -162,7 +229,7 @@
 
   /* Layout Style : Sidebar */
   .sidebar-toggle {
-    @apply hover:bg-accent hover:text-accent-foreground rounded p-1 cursor-pointer;
+    @apply flex items-center justify-center hover:bg-accent hover:text-accent-foreground rounded p-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary;
   }
 
   .sidebar {
@@ -175,6 +242,10 @@
 
   .sidebar .sidebar-menu.active {
     @apply bg-primary text-primary-foreground;
+  }
+
+  .sidebar-user-nav {
+    @apply w-full bottom-0 flex gap-2 items-center px-4 py-3 border-t-1 border-gray-200;
   }
 
   /* Layout Style : Navbar */
@@ -196,5 +267,140 @@
 
   .form-control.navbar-form-search {
     @apply w-full;
+  }
+
+  /* Layout Style : Page */
+  .page-header {
+    @apply flex justify-between items-center;
+  }
+
+  .page-header-information {
+    @apply flex gap-2;
+  }
+
+  .page-header-icon {
+    @apply flex justify-center h-fit pt-2;
+  }
+
+  .page-header-title {
+    @apply flex flex-col;
+  }
+
+  .page-header-title h1 {
+    @apply text-2xl font-bold;
+  }
+
+  .page-header-title p {
+    @apply text-sm text-gray-600;
+  }
+
+  .page-header-actions {
+    @apply flex gap-2;
+  }
+
+  /* Component Style */
+  .card {
+    @apply bg-card text-card-foreground rounded shadow;
+  }
+
+  .card-header {
+    @apply bg-gray-200 border-b border-gray-300 px-2 py-1 rounded-t;
+  }
+
+  .card-body {
+    @apply p-2;
+  }
+
+  .card-footer {
+    @apply bg-gray-200 border-t border-gray-300 px-2 py-1 rounded-b;
+  }
+
+  .form-actions {
+    @apply flex justify-end gap-3 pt-2;
+  }
+
+  /** Component Style : Navigation */
+  .tab {
+    @apply whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium transition-colors border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700;
+  }
+
+  .tab[aria-current='page'] {
+    @apply border-primary text-primary hover:border-primary hover:text-primary;
+  }
+
+  .tab-pill {
+    @apply rounded-full px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 bg-gray-200 border-1 border-accent text-gray-500 hover:bg-gray-200 hover:text-primary;
+  }
+
+  .tab-pill[aria-current='page'] {
+    @apply bg-primary text-white hover:bg-primary hover:text-white border-primary;
+  }
+
+  /** Component Style : Table */
+  .table-ribbon {
+    @apply bg-gray-50 border border-b-0 border-gray-300 rounded-t-lg px-4 py-2.5 flex justify-between items-center text-xs text-gray-600;
+  }
+
+  /** Page Specific Style : Basin */
+  .basin-form {
+    @apply flex flex-col gap-5;
+  }
+
+  .basin-form-general {
+    @apply flex flex-col gap-4;
+  }
+
+  .basin-form-parameters {
+    @apply flex flex-col gap-4;
+  }
+
+  .basin-form-dynamic {
+    @apply flex flex-col gap-4;
+  }
+
+  .basin-form-dynamic-row {
+    @apply flex flex-wrap items-center gap-4;
+  }
+
+  .basin-form-dynamic-row > *:not(.basin-form-dynamic-add-action) {
+    @apply flex-1 min-w-0;
+  }
+
+  .basin-form-dynamic-add-action {
+    @apply self-stretch flex items-end justify-center pb-2;
+  }
+
+  .polygon-list {
+    @apply overflow-hidden rounded-lg border border-slate-200;
+  }
+
+  .polygon-list-header {
+    @apply grid gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50 border-b border-slate-200;
+    grid-template-columns: 40px 1fr 1fr 40px;
+  }
+
+  .polygon-list-item {
+    @apply grid items-center gap-2 px-3 py-2 border-b border-slate-100 transition-colors duration-150;
+    grid-template-columns: 40px 1fr 1fr 40px;
+  }
+
+  .polygon-list-item:last-child {
+    @apply border-b-0;
+  }
+
+  .polygon-list-item:hover {
+    @apply bg-slate-50;
+  }
+
+  /** Page Specific Style : Dataset */
+  .timeseries-month-navigation.disable {
+    @apply opacity-50 pointer-events-none cursor-not-allowed;
+  }
+
+  /** Breakpoint */
+  @media (max-width: 640px) {
+    .polygon-add-row > * {
+      @apply basis-full;
+    }
   }
 }

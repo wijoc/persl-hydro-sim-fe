@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { IconProps } from '@/core/types/icon'
+
+const props = withDefaults(defineProps<IconProps>(), {
+  size: '24',
+  fill: 'currentColor',
+  className: '',
+})
+
+const tagClasses = computed(() => `${props.className}`)
+</script>
+
+<template>
+  <svg
+    :class="tagClasses"
+    xmlns="http://www.w3.org/2000/svg"
+    :width="width || size"
+    :height="height || size"
+    :fill="fill"
+    viewBox="0 0 24 24"
+    :stroke="stroke"
+  >
+    <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+    <path d="M4 2H2v19c0 .55.45 1 1 1h19v-2H4z"></path>
+    <path
+      d="M19 18c.55 0 1-.45 1-1V5c0-.55-.45-1-1-1h-4c-.55 0-1 .45-1 1v12c0 .55.45 1 1 1zM16 6h2v10h-2zm-5 12c.55 0 1-.45 1-1v-7c0-.55-.45-1-1-1H7c-.55 0-1 .45-1 1v7c0 .55.45 1 1 1zm-3-7h2v5H8z"
+    ></path>
+  </svg>
+</template>
