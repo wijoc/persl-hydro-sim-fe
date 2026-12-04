@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { IconName } from '@/core/icons'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
@@ -45,7 +46,7 @@ const handleLogout = async () => {
 interface SidebarNavigation {
   label: string
   path: string
-  icon: string
+  icon: IconName
   /** Hidden without this permission, always shown when empty */
   permission?: Permission
   /** Shown to a superadmin only */

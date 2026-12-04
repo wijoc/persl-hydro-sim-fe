@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
+import type { IconName } from '@/core/icons'
 
 interface Props {
-  icon?: string
+  icon?: IconName
   text?: string
   path: string
 }

@@ -1,3 +1,4 @@
+import type { IconName } from '@/core/icons'
 import type { EtSource, InputResolution, NormalizationMode } from '@/core/types/constant'
 import type { NormalizedTimeseriesResponse } from '@/modules/dataset/types/api'
 
@@ -96,7 +97,7 @@ export interface DatasetDetail {
 
 export interface DatasetStep {
   id: string | number
-  icon: string
+  icon: IconName
   text: string
   size?: number
   active?: boolean

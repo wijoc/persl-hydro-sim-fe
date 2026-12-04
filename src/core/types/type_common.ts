@@ -1,3 +1,5 @@
+import type { IconName } from '@/core/icons'
+
 export type color =
   | 'primary'
   | 'secondary'
@@ -39,7 +41,7 @@ export interface ButtonGroupItem {
   label: string
   color: color | null
   size: 'sm' | 'md' | 'lg' | null
-  icon: string
+  icon: IconName
   iconPosition: 'start' | 'end' | null
   type: 'button' | 'reset' | 'submit'
   asLink: boolean
@@ -59,6 +61,6 @@ export interface SummaryWidgetCardItem {
   title: string
   variant: 'primary' | 'secondary' | 'accent' | 'info' | 'success' | 'warning' | 'danger'
   class?: string
-  icon?: string
+  icon?: IconName
   value: number | string
 }

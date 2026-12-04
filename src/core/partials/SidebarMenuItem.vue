@@ -2,12 +2,13 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
+import type { IconName } from '@/core/icons'
 
 interface Props {
   navigation: {
     label: string
     path: string
-    icon: string
+    icon: IconName
   }
   /** Icon only when true, the label moves to the tooltip */
   collapsed?: boolean

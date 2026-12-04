@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
+import type { IconName } from '@/core/icons'
 
 interface Props {
   label?: string
@@ -24,7 +25,7 @@ interface Props {
     | 'outline-info'
     | 'outline-success'
     | null
-  icon?: string
+  icon?: IconName
   iconPosition?: 'start' | 'end' | null
   iconSize?: {
     width?: number
@@ -44,9 +45,8 @@ const props = withDefaults(defineProps<Props>(), {
   color: 'primary',
   icon: undefined,
   iconPosition: null,
-  iconSize: {
-    width: 24,
-    height: 24,
+  iconSize: () => {
+    return { width: 24, height: 24 }
   },
   asLink: false,
   to: '/',

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useToast } from '@/core/composables/useToast'
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
+import type { IconName } from '@/core/icons'
 
 const { toasts, removeToast } = useToast()
 
@@ -16,11 +17,11 @@ const getVariantClasses = (variant: string) => {
   return map[variant] || map.primary
 }
 
-const getVariantIcon = (variant: string) => {
-  const map: Record<string, string> = {
-    success: 'check-circle',
-    warning: 'error',
-    danger: 'error-circle',
+const getVariantIcon = (variant: string): IconName => {
+  const map: Record<string, IconName> = {
+    success: 'check',
+    warning: 'info-circle',
+    danger: 'info-circle',
     info: 'info-circle',
   }
   return map[variant] || 'info-circle'

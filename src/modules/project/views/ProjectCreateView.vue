@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { IconName } from '@/core/icons'
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { isAxiosError } from 'axios'
@@ -35,7 +36,7 @@ import {
 
 interface ProjectStep {
   id: string | number
-  icon: string
+  icon: IconName
   text: string
   size?: number
   active?: boolean
