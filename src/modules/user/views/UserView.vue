@@ -5,6 +5,7 @@ import SweetAlert from 'sweetalert2'
 
 import BaseBadge from '@/core/components/atoms/BaseBadge.vue'
 import BaseButton from '@/core/components/atoms/BaseButton.vue'
+import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
 import BaseSearchSelect from '@/core/components/atoms/BaseSearchSelect.vue'
 import FormModal from '@/core/components/molecules/display/FormModal.vue'
 import LabeledCheckbox from '@/core/components/molecules/form/LabeledCheckbox.vue'
@@ -280,6 +281,8 @@ const createModal = reactive({
   /** Only asked when listing every account, otherwise the listed organization is used */
   organizationUid: '',
   roleUid: '',
+  /** Emails the login details (with the password) to the new user */
+  sendEmail: false,
   isSaving: false,
   errorMessage: '',
   fieldErrors: {} as Record<string, string>,
@@ -321,6 +324,7 @@ const openCreateModal = async () => {
   createModal.password = ''
   createModal.organizationUid = ''
   createModal.roleUid = ''
+  createModal.sendEmail = false
   createModal.errorMessage = ''
   createModal.fieldErrors = {}
   createModal.isOpen = true
@@ -353,6 +357,7 @@ const submitCreateModal = async () => {
     password: createModal.password,
     fullName: fullName === '' ? null : fullName,
     roleUid: createModal.roleUid,
+    sendEmail: createModal.sendEmail,
   }
 
   let organizationUid = scopeOrganizationUid.value
@@ -450,6 +455,18 @@ const submitRoleModal = async () => {
     return
   }
 
+  /** Don't save if role empty */
+  if (!roleModal.roleUid) {
+    roleModal.errorMessage = 'Please select a role.'
+    return
+  }
+
+  /** Dont save if role is not change */
+  if (roleModal.roleUid === roleModal.user.role?.uid) {
+    roleModal.isOpen = false
+    return
+  }
+
   roleModal.isSaving = true
   roleModal.errorMessage = ''
   try {
@@ -468,7 +485,8 @@ const submitRoleModal = async () => {
 
 /** Remove from the organization, the account itself stays */
 const handleRemove = async (user: User) => {
-  const organization = organizationName.value || authStore.session?.organization?.name || 'the organization'
+  const organization =
+    organizationName.value || authStore.session?.organization?.name || 'the organization'
   const isConfirmed = await confirmAction(
     `Do you really want to remove "${user.username}" from ${organization}?`,
     'Yes, remove!',
@@ -546,7 +564,10 @@ const submitProfileModal = async () => {
   } catch (error) {
     console.error('Failed to update user:', error)
     profileModal.fieldErrors = getApiFieldErrors(error)
-    profileModal.errorMessage = getApiErrorMessage(error, 'Failed to update user, please try again.')
+    profileModal.errorMessage = getApiErrorMessage(
+      error,
+      'Failed to update user, please try again.',
+    )
   } finally {
     profileModal.isSaving = false
   }
@@ -605,6 +626,25 @@ const handleDeleteAccount = async (user: User) => {
         />
       </template>
     </PageHeader>
+
+    <!-- Info Alert : roles and memberships belong to one organization -->
+    <div
+      v-if="isAllAccounts"
+      class="bg-warning/10 border border-warning/40 rounded-md p-4 flex gap-3 mb-4"
+    >
+      <BaseIcon name="report" class="text-warning mt-0.5" :size="20" />
+      <div>
+        <h4 class="font-semibold text-gray-800 text-sm mb-1">
+          Changing a role or removing a member
+        </h4>
+        <p class="text-xs text-gray-700">
+          This list shows every account of every organization, and a role belongs to one
+          organization. To change a user's role or remove them from an organization, open
+          <RouterLink to="/organizations" class="font-semibold underline">Organizations</RouterLink>
+          and click <span class="font-semibold">Members</span> on that organization.
+        </p>
+      </div>
+    </div>
 
     <section>
       <TableToolbar
@@ -706,7 +746,12 @@ const handleDeleteAccount = async (user: User) => {
       :error="createModal.fieldErrors.username"
       wrapper-class="w-full"
       input-class="w-full"
-      :input-attributes="{ id: 'create-username', minlength: 3, maxlength: 100, autocomplete: 'off' }"
+      :input-attributes="{
+        id: 'create-username',
+        minlength: 3,
+        maxlength: 100,
+        autocomplete: 'off',
+      }"
     />
     <LabeledInput
       v-model="createModal.email"
@@ -776,6 +821,12 @@ const handleDeleteAccount = async (user: User) => {
       wrapper-class="w-full"
       input-class="w-full"
       :input-attributes="{ id: 'create-role' }"
+    />
+    <LabeledCheckbox
+      v-model="createModal.sendEmail"
+      id="create-send-email"
+      label="Send email to new user"
+      description="Emails the username, organization, role and password to the new user"
     />
   </FormModal>
 
