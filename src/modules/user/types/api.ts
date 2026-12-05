@@ -33,6 +33,9 @@ export interface UserCreateRequest {
   password: string
   fullName: string | null
   roleUid: string
+
+  /** Sebnd Email to new user */
+  sendEmail: boolean
 }
 
 export interface UserProfileUpdateRequest {
