@@ -13,6 +13,7 @@ import { isAxiosError } from 'axios'
 import type { ReportConfiguration, ReportSectionKey } from '@/modules/report/types/report'
 import type { SelectOption } from '@/core/types/api_common'
 import { formatDate } from '@/core/utils/date'
+import { formatMethods, isMethod } from '@/core/types/constant'
 import { downloadBlob, formatFileSize, toSafeFileName } from '@/core/utils/file'
 
 import BaseIcon from '@/core/components/atoms/BaseIcon.vue'
@@ -25,6 +26,7 @@ import LabeledSelect from '@/core/components/molecules/form/LabeledSelect.vue'
 import LabeledCheckbox from '@/core/components/molecules/form/LabeledCheckbox.vue'
 import LabeledRadio from '@/core/components/molecules/form/LabeledRadio.vue'
 import LabeledInput from '@/core/components/molecules/form/LabeledInput.vue'
+import ReportPreviewSection from '@/modules/report/components/ReportPreviewSection.vue'
 
 import { useToast } from '@/core/composables/useToast'
 import { useAuthStore } from '@/modules/auth/stores/AuthStore'
@@ -202,9 +204,35 @@ const setAllSections = (checked: boolean) => {
 }
 
 /** Preview header values */
-const selectedProjectLabel = computed(() => {
-  const project = projectOptions.value.find((option) => option.value === selectedProject.value)
-  return project ? project.label : ''
+const selectedProjectOption = computed(() =>
+  projectOptions.value.find((option) => option.value === selectedProject.value),
+)
+
+const selectedProjectLabel = computed(() => selectedProjectOption.value?.label || '')
+
+/** Methods, resolution and dataset of the selected project, shown like the PDF header */
+const previewMethods = computed(() => (selectedProjectOption.value?.methods || []).filter(isMethod))
+
+const previewResolutionLabel = computed(() => {
+  const resolution = selectedProjectOption.value?.resolution || ''
+  return resolution.charAt(0).toUpperCase() + resolution.slice(1)
+})
+
+const previewDatasetName = computed(
+  () => selectedProjectOption.value?.dataset?.name || 'No dataset selected',
+)
+
+/** "DAS Plumbon | Biweekly | FJ Mock, NRECA | Sample Dataset" */
+const previewMetaLine = computed(() => {
+  const parts = [previewBasinName.value]
+  if (selectedProjectOption.value) {
+    parts.push(
+      previewResolutionLabel.value,
+      formatMethods(previewMethods.value),
+      previewDatasetName.value,
+    )
+  }
+  return parts.filter(Boolean).join(' | ')
 })
 
 /** Report name used when the user leaves the name empty */
@@ -348,10 +376,6 @@ const previewFormatLabel = computed(() => {
 })
 
 const generatedDate = formatDate(new Date().toISOString())
-
-/** Placeholder rows for the preview tables */
-const previewMetrics = ['NSE', 'R²', 'RMSE', 'PBIAS']
-const previewPeriods = ['January', 'February', 'March', '...', 'December']
 
 /** Reports already generated for the selected project */
 const reportHistory = ref<ReportOverview[]>([])
@@ -583,16 +607,19 @@ const downloadHistoryReport = async (report: ReportOverview) => {
           </div>
 
           <div class="p-5 bg-gray-100 border-1 border-gray-300 rounded-xl">
-            <div class="bg-white px-10 pt-8 pb-6 w-full rounded-lg shadow-sm">
+            <div class="bg-white px-6 sm:px-10 pt-5 pb-6 w-full rounded-lg shadow-sm">
+              <!-- Running header, repeated on every page of the PDF -->
+              <div class="flex justify-between gap-4 mb-5 text-[10px] text-gray-500">
+                <span class="truncate">{{ previewProjectName }}</span>
+                <span class="truncate">{{ previewReportName }}</span>
+              </div>
+
               <!-- Header -->
-              <div
-                class="flex flex-col gap-1 justify-center items-center border-b-1 border-gray-200 pb-3 mb-3 text-center"
-              >
-                <h1 class="text-xl font-bold">{{ previewReportName }}</h1>
-                <h3 class="font-medium">{{ previewProjectName }}</h3>
-                <span class="text-xs font-light">
-                  {{ previewBasinName }} • Generated on {{ generatedDate }}
-                </span>
+              <div class="flex flex-col gap-0.5 border-b-1 border-gray-200 pb-4 mb-5">
+                <h1 class="text-2xl font-bold text-gray-900">{{ previewReportName }}</h1>
+                <h2 class="text-base font-semibold text-gray-900">{{ previewProjectName }}</h2>
+                <span class="text-xs text-gray-500">{{ previewMetaLine }}</span>
+                <span class="text-xs text-gray-500">Generated {{ generatedDate }}</span>
               </div>
 
               <!-- Empty state -->
@@ -609,145 +636,28 @@ const downloadHistoryReport = async (report: ReportOverview) => {
                 v-for="section in selectedSections"
                 :key="section.key"
                 :ref="(element) => setSectionElement(section.key, element)"
-                class="group pb-3 mb-3 border-b-1 border-gray-200 last:border-b-0 last:mb-0"
+                class="group relative pb-6 mb-6 border-b-1 border-gray-200 last:border-b-0 last:mb-0 last:pb-0"
               >
-                <div class="flex items-center justify-between mb-2">
-                  <h2 class="font-medium text-md">{{ section.label }}</h2>
-                  <button
-                    type="button"
-                    class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-xs text-gray-500 hover:text-red-600 transition-opacity"
-                    :title="`Remove ${section.label}`"
-                    @click="setSection(section.key, false)"
-                  >
-                    Remove
-                  </button>
-                </div>
-
-                <!-- Summary -->
-                <p v-if="section.key === 'summary'" class="text-sm font-light">
-                  Executive summary of the simulation results and key metrics for
-                  {{ previewProjectName }}.
-                </p>
-
-                <!-- Parameter -->
-                <ol v-else-if="section.key === 'parameter'" class="text-sm font-light">
-                  <li>Method : -</li>
-                  <li>Area : -</li>
-                  <li>Runoff Coefficient : -</li>
-                  <li>Resolution : -</li>
-                  <li>Period : -</li>
-                </ol>
-
-                <!-- Project Structure -->
-                <ul
-                  v-else-if="section.key === 'projectStructure'"
-                  class="text-sm font-light flex flex-col gap-1"
+                <button
+                  type="button"
+                  class="absolute top-0 right-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-xs text-gray-500 hover:text-red-600 transition-opacity"
+                  :title="`Remove ${section.label}`"
+                  @click="setSection(section.key, false)"
                 >
-                  <li>Basin : {{ previewBasinName }}</li>
-                  <li class="pl-4">Project : {{ previewProjectName }}</li>
-                  <li class="pl-8">Dataset : -</li>
-                  <li class="pl-8">Methods : -</li>
-                </ul>
+                  Remove
+                </button>
 
-                <!-- Tables -->
-                <table
-                  v-else-if="section.key === 'regressionMetric'"
-                  class="w-full text-sm font-light border-1 border-gray-200"
-                >
-                  <thead class="bg-gray-50">
-                    <tr>
-                      <th class="text-left px-2 py-1 font-medium">Metric</th>
-                      <th class="text-left px-2 py-1 font-medium">Calibration</th>
-                      <th class="text-left px-2 py-1 font-medium">Validation</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr
-                      v-for="metric in previewMetrics"
-                      :key="metric"
-                      class="border-t-1 border-gray-200"
-                    >
-                      <td class="px-2 py-1">{{ metric }}</td>
-                      <td class="px-2 py-1">-</td>
-                      <td class="px-2 py-1">-</td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                <table
-                  v-else-if="section.key === 'periodicFlowBreakdownTable'"
-                  class="w-full text-sm font-light border-1 border-gray-200"
-                >
-                  <thead class="bg-gray-50">
-                    <tr>
-                      <th class="text-left px-2 py-1 font-medium">Period</th>
-                      <th class="text-left px-2 py-1 font-medium">Mean (m³/s)</th>
-                      <th class="text-left px-2 py-1 font-medium">Min (m³/s)</th>
-                      <th class="text-left px-2 py-1 font-medium">Max (m³/s)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr
-                      v-for="period in previewPeriods"
-                      :key="period"
-                      class="border-t-1 border-gray-200"
-                    >
-                      <td class="px-2 py-1">{{ period }}</td>
-                      <td class="px-2 py-1">-</td>
-                      <td class="px-2 py-1">-</td>
-                      <td class="px-2 py-1">-</td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                <table
-                  v-else-if="section.key === 'rawTimeseriesData'"
-                  class="w-full text-sm font-light border-1 border-gray-200"
-                >
-                  <thead class="bg-gray-50">
-                    <tr>
-                      <th class="text-left px-2 py-1 font-medium">Date</th>
-                      <th class="text-left px-2 py-1 font-medium">Rainfall (mm)</th>
-                      <th class="text-left px-2 py-1 font-medium">Observed (m³/s)</th>
-                      <th class="text-left px-2 py-1 font-medium">Simulated (m³/s)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="row in 3" :key="row" class="border-t-1 border-gray-200">
-                      <td class="px-2 py-1">-</td>
-                      <td class="px-2 py-1">-</td>
-                      <td class="px-2 py-1">-</td>
-                      <td class="px-2 py-1">-</td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                <!-- GIS Map: the same image that is sent with the report -->
-                <template v-else-if="section.key === 'gisMap'">
-                  <img
-                    v-if="mapImageUrl && !isRenderingMap"
-                    :src="mapImageUrl"
-                    :alt="`Map of ${previewBasinName}`"
-                    class="w-full rounded border-1 border-gray-200"
-                  />
-                  <div
-                    v-else
-                    class="h-48 w-full bg-gray-100 rounded flex items-center justify-center text-sm"
-                    :class="mapImageError ? 'text-destructive' : 'text-gray-500'"
-                  >
-                    <template v-if="isRenderingMap">Preparing the map image...</template>
-                    <template v-else-if="mapImageError">{{ mapImageError }}</template>
-                    <template v-else>Select a basin to see its map.</template>
-                  </div>
-                </template>
-
-                <!-- Charts -->
-                <div
-                  v-else
-                  class="h-48 w-full bg-gray-100 rounded flex items-center justify-center text-sm text-gray-500"
-                >
-                  {{ section.label }} Placeholder
-                </div>
+                <ReportPreviewSection
+                  :section-key="section.key"
+                  :basin-name="previewBasinName"
+                  :project-name="previewProjectName"
+                  :dataset-name="previewDatasetName"
+                  :resolution-label="previewResolutionLabel"
+                  :methods="previewMethods"
+                  :map-image-url="mapImageUrl"
+                  :is-rendering-map="isRenderingMap"
+                  :map-image-error="mapImageError"
+                />
               </div>
             </div>
           </div>
