@@ -58,8 +58,8 @@ export const fetchGenerateReport = async (
   formData.append('projectId', request.projectId)
   formData.append('format', request.format)
 
-  request.sections.forEach((section, index) => {
-    formData.append(`sections[${index}]`, section)
+  request.sections.forEach((section) => {
+    formData.append('sections', section)
   })
 
   if (request.reportName) {
