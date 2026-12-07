@@ -2,6 +2,7 @@ import axios, { isAxiosError } from 'axios'
 import type { AxiosError, AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 import { AUTH_ENDPOINTS } from '@/api/endpoints'
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from '@/api/tokenStorage'
+import type { TokenResponse } from '@/modules/auth/types/auth'
 
 /** `code` of a 401 response (backend TokenError) */
 const TOKEN_EXPIRED = 4013
@@ -29,8 +30,22 @@ export const setSessionExpiredHandler = (handler: () => void) => {
   sessionExpiredHandler = handler
 }
 
-/** Shared by requests that fail at the same moment, so the refresh token is used only once */
-let refreshPromise: Promise<boolean> | null = null
+/**
+ * Handler where user is non-superadmin
+ * and got response 4019 (organization access revoked)
+ *
+ * this for case where user is moved to another organization
+ */
+let organizationRevokedHandler: ((tokens: TokenResponse) => void) | null = null
+
+export const setOrganizationRevokedHandler = (handler: (tokens: TokenResponse) => void) => {
+  organizationRevokedHandler = handler
+}
+
+/**
+ * Resolves : the new tokens, or null when the user must log in again
+ */
+let refreshPromise: Promise<TokenResponse | null> | null = null
 
 const wait = (milliseconds: number) => {
   return new Promise((resolve) => setTimeout(resolve, milliseconds))
@@ -42,10 +57,10 @@ const wait = (milliseconds: number) => {
  * 4xx (example : 401 refresh token expired or already used) stops at once: the same token
  * can never succeed, and reusing it after the backend's 10s grace ends the whole session.
  */
-const refreshTokens = async (): Promise<boolean> => {
+const refreshTokens = async (): Promise<TokenResponse | null> => {
   const refreshToken = getRefreshToken()
   if (!refreshToken) {
-    return false
+    return null
   }
 
   for (let attempt = 1; attempt <= MAX_REFRESH_ATTEMPTS; attempt++) {
@@ -57,16 +72,16 @@ const refreshTokens = async (): Promise<boolean> => {
         { baseURL: api.defaults.baseURL },
       )
 
-      const tokens = response.data.data
+      const tokens: TokenResponse = response.data.data
       saveTokens(tokens.accessToken, tokens.refreshToken)
 
-      return true
+      return tokens
     } catch (error) {
       const status = isAxiosError(error) ? error.response?.status : undefined
       const isClientError = status !== undefined && status >= 400 && status < 500
 
       if (isClientError) {
-        return false
+        return null
       }
 
       console.error(`Refresh token attempt ${attempt} of ${MAX_REFRESH_ATTEMPTS} failed:`, error)
@@ -76,7 +91,7 @@ const refreshTokens = async (): Promise<boolean> => {
     }
   }
 
-  return false
+  return null
 }
 
 /** Request interceptor :
@@ -99,7 +114,12 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   isRetry?: boolean
 }
 
-/** Response interceptor : refresh an expired token and retry once */
+/**
+ * Response interceptor : on 401 with code 4013 (token expired) or 4019 (organization access revoked)
+ * refresh the tokens and send the request again once.
+ * Exception : 4019 for a non-superadmin is not sent again, the backend moved the session
+ * to another organization, so the user picks an organization first.
+ */
 api.interceptors.response.use(
   (response: AxiosResponse) => {
     return response
@@ -122,8 +142,18 @@ api.interceptors.response.use(
         })
       }
 
-      const isRefreshed = await refreshPromise
-      if (isRefreshed) {
+      const tokens = await refreshPromise
+      if (tokens) {
+        const mustSelectOrganization =
+          code === ORGANIZATION_ACCESS_REVOKED && !tokens.user.isSuperadmin
+
+        if (mustSelectOrganization) {
+          if (organizationRevokedHandler) {
+            organizationRevokedHandler(tokens)
+          }
+          return Promise.reject(error)
+        }
+
         request.isRetry = true
         return api(request)
       }

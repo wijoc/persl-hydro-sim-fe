@@ -98,11 +98,19 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /**
+   * The user lost access to the active organization (4019).
+   * Keeps the refreshed session, but for user to select organization.
+   */
+  const handleOrganizationRevoked = (response: TokenResponse) => {
+    saveTokenResponse(response)
+    setOrganizationSelected(false)
+  }
+
   const login = async (form: LoginFormData) => {
     const response = await fetchLogin(form)
     saveTokenResponse(response)
 
-    // With only one organization there is nothing to choose, so it counts as selected
     const isOnlyChoice = !canChooseOrganization.value && response.organization !== null
     setOrganizationSelected(isOnlyChoice)
   }
@@ -116,6 +124,9 @@ export const useAuthStore = defineStore('auth', () => {
       session.value = await fetchSession()
     } catch (error) {
       console.error('Failed to load session:', error)
+
+      if (session.value) return
+
       clearSession()
     }
   }
@@ -172,6 +183,7 @@ export const useAuthStore = defineStore('auth', () => {
     updateProfile,
     updatePicture,
     removePicture,
+    handleOrganizationRevoked,
     clearSession,
     logout,
   }
