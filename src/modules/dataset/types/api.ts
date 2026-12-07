@@ -59,9 +59,15 @@ export interface DatasetCreateRequest {
   file?: File
 }
 
-export interface DatasetCreateResponse {
+export interface DatasetBaseResponse {
   uid: string
   name: string
+}
+
+/** Create only : fileUploaded is true when the time-series file was stored with the dataset.
+ * The dataset is still a draft until validate runs */
+export interface DatasetCreateResponse extends DatasetBaseResponse {
+  fileUploaded: boolean
 }
 
 /** Climate value of a manually added row : either an average, or min and max */
@@ -198,6 +204,11 @@ export interface ActionDatasetResponse {
   name: string
 }
 
+/** Validate returns the status it ended in : valid, or on-queue-normalization in automatic mode */
+export interface DatasetValidateResponse extends ActionDatasetResponse {
+  status: DatasetStatus
+}
+
 /** PATCH : only the fields the dataset's status allows are sent */
 export interface DatasetEditRequest {
   name?: string
@@ -306,8 +317,8 @@ export const getDatasetApiErrorMessage = (error: unknown, fallback: string): str
 export const fetchInputDatasetRow = async (
   id: string,
   request: DatasetTimeseriesInputRequest,
-): Promise<DatasetCreateResponse> => {
-  const response = await apiConfig.put<SuccessResponse<DatasetCreateResponse>>(
+): Promise<DatasetBaseResponse> => {
+  const response = await apiConfig.put<SuccessResponse<DatasetBaseResponse>>(
     DATASET_ENDPOINTS.INPUT_TIMESERIES(id),
     request,
   )
@@ -318,11 +329,11 @@ export const fetchInputDatasetRow = async (
 export const fetchUploadDatasetTimeseries = async (
   id: string,
   file: File,
-): Promise<DatasetCreateResponse> => {
+): Promise<DatasetBaseResponse> => {
   const formData = new FormData()
   formData.append('file', file)
 
-  const response = await apiConfig.patch<SuccessResponse<DatasetCreateResponse>>(
+  const response = await apiConfig.patch<SuccessResponse<DatasetBaseResponse>>(
     DATASET_ENDPOINTS.UPLOAD_TIMESERIES(id),
     formData,
     {
@@ -376,8 +387,8 @@ export const fetchDuplicateDataset = async (
   return response.data.data
 }
 
-export const fetchValidateDataset = async (id: string): Promise<ActionDatasetResponse> => {
-  const response = await apiConfig.post<SuccessResponse<ActionDatasetResponse>>(
+export const fetchValidateDataset = async (id: string): Promise<DatasetValidateResponse> => {
+  const response = await apiConfig.post<SuccessResponse<DatasetValidateResponse>>(
     DATASET_ENDPOINTS.VALIDATE(id),
   )
 

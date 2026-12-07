@@ -11,7 +11,12 @@ import { useBasinStore } from '@/modules/basin/stores/BasinStore'
 import StepperIcon from '@/core/components/molecules/navigation/StepperIcon.vue'
 
 import type { DatasetStep, DatasetForm } from '@/modules/dataset/types/dataset'
-import { fetchCreateDataset, getDatasetApiErrorMessage } from '@/modules/dataset/types/api'
+import {
+  fetchCreateDataset,
+  fetchValidateDataset,
+  getDatasetApiErrorMessage,
+  type DatasetCreateResponse,
+} from '@/modules/dataset/types/api'
 import DatasetNavigation from '@/modules/dataset/components/organisms/DatasetNavigation.vue'
 import DatasetCsvUpload from '@/modules/dataset/components/organisms/DatasetCsvUpload.vue'
 import DatasetFormGeneral from '@/modules/dataset/components/organisms/DatasetFormGeneral.vue'
@@ -141,6 +146,35 @@ const submitLabel = computed(() => {
   return isDraft.value ? 'Save as Draft' : 'Save Dataset'
 })
 
+/**
+ * Automatic mode : validate right after create, so a complete file is queued for normalization
+ * without the user pressing Validate. The dataset already exists at this point, so a failed
+ * validate (e.g. 422 missing rows) is not a failed create : it opens the dataset with a warning
+ * and the user fixes the rows, then validates again from the detail page
+ */
+const validateCreatedDataset = async (dataset: DatasetCreateResponse) => {
+  try {
+    const result = await fetchValidateDataset(dataset.uid)
+    if (result.status === 'on-queue-normalization') {
+      addToast(
+        `Dataset "${dataset.name}" created and queued for normalization. It runs in the background.`,
+        'success',
+        5000,
+      )
+    } else {
+      addToast(`Dataset "${dataset.name}" created and validated.`, 'success', 5000)
+    }
+  } catch (error) {
+    console.error('Failed to validate the new dataset:', error)
+    const reason = getDatasetApiErrorMessage(error, 'Validation could not run.')
+    addToast(
+      `Dataset "${dataset.name}" created, but not queued for normalization. ${reason} Fix the data, then validate again.`,
+      'warning',
+      8000,
+    )
+  }
+}
+
 const submitForm = async () => {
   if (!validateStep(currentStep.value)) {
     showErrorToast()
@@ -161,7 +195,9 @@ const submitForm = async () => {
       file: formData.value.file,
     })
     /** The toast container lives in App.vue, so the toast stays visible after navigating */
-    if (isDraft.value) {
+    if (createdDataset.fileUploaded && formData.value.normalizationMode === 'automatic') {
+      await validateCreatedDataset(createdDataset)
+    } else if (isDraft.value) {
       addToast(
         `Dataset "${createdDataset.name}" saved as draft. Add its time-series data next.`,
         'success',
