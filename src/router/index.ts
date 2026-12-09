@@ -44,7 +44,9 @@ const router = createRouter({
      * guestOnly : only when logged out, public : always reachable,
      * every other route needs a login and an organization,
      * permission : the route also needs that permission,
-     * superadminOnly : only a superadmin may open the route
+     * superadminOnly : only a superadmin may open the route,
+     * requiresActiveOrganization : the page creates organization data, so a superadmin picks
+     *   the organization every time (see ActiveOrganizationGate), and goes back when leaving
      */
     {
       path: '/login',
@@ -86,7 +88,11 @@ const router = createRouter({
       path: '/basins/create',
       name: 'basin-create',
       component: BasinCreateView,
-      meta: { layout: DashboardLayout, permission: PERMISSIONS.basinCreate },
+      meta: {
+        layout: DashboardLayout,
+        permission: PERMISSIONS.basinCreate,
+        requiresActiveOrganization: true,
+      },
     },
     {
       path: '/basins/:id',
@@ -110,7 +116,11 @@ const router = createRouter({
       path: '/projects/create',
       name: 'project-create',
       component: ProjectCreateView,
-      meta: { layout: DashboardLayout, permission: PERMISSIONS.projectCreate },
+      meta: {
+        layout: DashboardLayout,
+        permission: PERMISSIONS.projectCreate,
+        requiresActiveOrganization: true,
+      },
     },
     {
       path: '/projects/:id',
@@ -134,7 +144,11 @@ const router = createRouter({
       path: '/projects/:id/scenarios/create',
       name: 'project-scenario-create',
       component: ProjectCreateView,
-      meta: { layout: DashboardLayout, permission: PERMISSIONS.projectCreate },
+      meta: {
+        layout: DashboardLayout,
+        permission: PERMISSIONS.projectCreate,
+        requiresActiveOrganization: true,
+      },
     },
     {
       path: '/datasets',
@@ -146,7 +160,11 @@ const router = createRouter({
       path: '/datasets/create',
       name: 'dataset-create',
       component: DatasetCreateView,
-      meta: { layout: DashboardLayout, permission: PERMISSIONS.datasetCreate },
+      meta: {
+        layout: DashboardLayout,
+        permission: PERMISSIONS.datasetCreate,
+        requiresActiveOrganization: true,
+      },
     },
     {
       path: '/datasets/:id',
@@ -243,7 +261,7 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
   const authStore = useAuthStore()
 
   // After a page reload : restore the session from the stored token
@@ -264,6 +282,21 @@ router.beforeEach(async (to) => {
 
   if (!authStore.isLoggedIn) {
     return { name: 'login', query: { redirect: to.fullPath } }
+  }
+
+  /**
+   * Leaving a create page : a superadmin goes back to the organization they were in.
+   * Not on a reload of that page (no previous route), the organization was already picked for it
+   */
+  const isFirstNavigation = from.matched.length === 0
+  const isStayingOnCreatePage =
+    to.meta.requiresActiveOrganization === true && (to.path === from.path || isFirstNavigation)
+  if (!isStayingOnCreatePage) {
+    try {
+      await authStore.restoreOrganizationAfterCreate()
+    } catch (error) {
+      console.error('Failed to restore the organization after create:', error)
+    }
   }
 
   if (to.name !== 'select-organization' && !authStore.hasOrganization) {

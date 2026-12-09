@@ -4,8 +4,10 @@ import { defineStore } from 'pinia'
 import {
   clearTokens,
   getAccessToken,
+  getOrganizationBeforeCreate,
   getRefreshToken,
   isOrganizationSelected,
+  saveOrganizationBeforeCreate,
   saveOrganizationSelected,
   saveTokens,
 } from '@/api/tokenStorage'
@@ -137,6 +139,36 @@ export const useAuthStore = defineStore('auth', () => {
     setOrganizationSelected(true)
   }
 
+  /**
+   * A superadmin picks the organization on every create page (new data needs an active organization),
+   * and goes back to the organization they were in when leaving the page (see the router).
+   * null : no create page switched, '' : they were in All Organizations
+   */
+  const organizationBeforeCreate = ref<string | null>(getOrganizationBeforeCreate())
+
+  const setOrganizationBeforeCreate = (organizationUid: string | null) => {
+    organizationBeforeCreate.value = organizationUid
+    saveOrganizationBeforeCreate(organizationUid)
+  }
+
+  const selectOrganizationForCreate = async (organizationUid: string) => {
+    let previousOrganizationUid = organizationBeforeCreate.value
+    if (previousOrganizationUid === null) {
+      previousOrganizationUid = session.value?.organization?.uid || ''
+    }
+
+    await switchOrganization(organizationUid)
+    setOrganizationBeforeCreate(previousOrganizationUid)
+  }
+
+  const restoreOrganizationAfterCreate = async () => {
+    const previousOrganizationUid = organizationBeforeCreate.value
+    if (previousOrganizationUid === null) return
+
+    await switchOrganization(previousOrganizationUid || null)
+    setOrganizationBeforeCreate(null)
+  }
+
   const updateProfile = async (request: UpdateProfileRequest) => {
     session.value = await fetchUpdateProfile(request)
   }
@@ -154,11 +186,14 @@ export const useAuthStore = defineStore('auth', () => {
     clearTokens()
     session.value = null
     hasSelectedOrganization.value = false
+    organizationBeforeCreate.value = null
   }
 
   const logout = async () => {
     const refreshToken = getRefreshToken()
     try {
+      await restoreOrganizationAfterCreate()
+
       if (refreshToken) {
         await fetchLogout(refreshToken)
       }
@@ -180,6 +215,9 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     loadSession,
     switchOrganization,
+    organizationBeforeCreate,
+    selectOrganizationForCreate,
+    restoreOrganizationAfterCreate,
     updateProfile,
     updatePicture,
     removePicture,
