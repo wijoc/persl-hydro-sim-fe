@@ -46,3 +46,12 @@ pnpm build
 ```sh
 pnpm lint
 ```
+
+## License
+
+This project is dual-licensed. See [LICENSE.md](LICENSE.md) for the full terms.
+
+- **Source code**: [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0)
+- **Documentation** (ERDs, flowcharts, diagrams, and other project documents, including `docs/`): [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+
+Commercial use of either requires separate permission from the copyright holder.
