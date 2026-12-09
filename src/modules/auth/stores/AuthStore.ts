@@ -4,8 +4,10 @@ import { defineStore } from 'pinia'
 import {
   clearTokens,
   getAccessToken,
+  getOrganizationBeforeCreate,
   getRefreshToken,
   isOrganizationSelected,
+  saveOrganizationBeforeCreate,
   saveOrganizationSelected,
   saveTokens,
 } from '@/api/tokenStorage'
@@ -98,11 +100,19 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /**
+   * The user lost access to the active organization (4019).
+   * Keeps the refreshed session, but for user to select organization.
+   */
+  const handleOrganizationRevoked = (response: TokenResponse) => {
+    saveTokenResponse(response)
+    setOrganizationSelected(false)
+  }
+
   const login = async (form: LoginFormData) => {
     const response = await fetchLogin(form)
     saveTokenResponse(response)
 
-    // With only one organization there is nothing to choose, so it counts as selected
     const isOnlyChoice = !canChooseOrganization.value && response.organization !== null
     setOrganizationSelected(isOnlyChoice)
   }
@@ -116,6 +126,9 @@ export const useAuthStore = defineStore('auth', () => {
       session.value = await fetchSession()
     } catch (error) {
       console.error('Failed to load session:', error)
+
+      if (session.value) return
+
       clearSession()
     }
   }
@@ -124,6 +137,36 @@ export const useAuthStore = defineStore('auth', () => {
     const response = await fetchSwitchOrganization(organizationUid)
     saveTokenResponse(response)
     setOrganizationSelected(true)
+  }
+
+  /**
+   * A superadmin picks the organization on every create page (new data needs an active organization),
+   * and goes back to the organization they were in when leaving the page (see the router).
+   * null : no create page switched, '' : they were in All Organizations
+   */
+  const organizationBeforeCreate = ref<string | null>(getOrganizationBeforeCreate())
+
+  const setOrganizationBeforeCreate = (organizationUid: string | null) => {
+    organizationBeforeCreate.value = organizationUid
+    saveOrganizationBeforeCreate(organizationUid)
+  }
+
+  const selectOrganizationForCreate = async (organizationUid: string) => {
+    let previousOrganizationUid = organizationBeforeCreate.value
+    if (previousOrganizationUid === null) {
+      previousOrganizationUid = session.value?.organization?.uid || ''
+    }
+
+    await switchOrganization(organizationUid)
+    setOrganizationBeforeCreate(previousOrganizationUid)
+  }
+
+  const restoreOrganizationAfterCreate = async () => {
+    const previousOrganizationUid = organizationBeforeCreate.value
+    if (previousOrganizationUid === null) return
+
+    await switchOrganization(previousOrganizationUid || null)
+    setOrganizationBeforeCreate(null)
   }
 
   const updateProfile = async (request: UpdateProfileRequest) => {
@@ -143,11 +186,14 @@ export const useAuthStore = defineStore('auth', () => {
     clearTokens()
     session.value = null
     hasSelectedOrganization.value = false
+    organizationBeforeCreate.value = null
   }
 
   const logout = async () => {
     const refreshToken = getRefreshToken()
     try {
+      await restoreOrganizationAfterCreate()
+
       if (refreshToken) {
         await fetchLogout(refreshToken)
       }
@@ -169,9 +215,13 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     loadSession,
     switchOrganization,
+    organizationBeforeCreate,
+    selectOrganizationForCreate,
+    restoreOrganizationAfterCreate,
     updateProfile,
     updatePicture,
     removePicture,
+    handleOrganizationRevoked,
     clearSession,
     logout,
   }

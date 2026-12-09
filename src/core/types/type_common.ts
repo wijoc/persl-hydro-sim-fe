@@ -47,6 +47,8 @@ export interface ButtonGroupItem {
   asLink: boolean
   to: string
   className?: string
+  disabled?: boolean
+  title?: string
 }
 
 export interface TableHeader {

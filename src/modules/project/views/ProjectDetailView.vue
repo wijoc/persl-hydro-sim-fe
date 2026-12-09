@@ -56,6 +56,8 @@ import {
   REGRESSION_METRIC_DECIMALS,
   isProjectEditable,
   canRunProjectSimulation,
+  canCreateCalibration,
+  CALIBRATION_NOT_ALLOWED_MESSAGE,
 } from '@/modules/project/types/constants'
 
 import ProjectNavigation from '@/modules/project/components/organism/ProjectNavigation.vue'
@@ -656,17 +658,23 @@ const buttonGroup = computed<ButtonGroupItem[]>(() => {
     })
   }
 
+  /** Disabled (not hidden) until the project is completed, so the user can see why */
   if (canRunSimulation.value) {
+    const isCalibrationAllowed = canCreateCalibration(project.value?.status)
+
     buttons.push({
       label: 'Create Calibration',
       color: 'outline-secondary',
       size: 'sm',
       icon: 'scan',
       iconPosition: 'start',
-      className: 'gap-2',
+      className: isCalibrationAllowed ? 'gap-2' : 'gap-2 opacity-50 cursor-not-allowed',
       type: 'button',
-      asLink: true,
+      /** A disabled link can still be clicked, so render a plain button instead */
+      asLink: isCalibrationAllowed,
       to: `/projects/${project.value?.uid}/calibrate`,
+      disabled: !isCalibrationAllowed,
+      title: isCalibrationAllowed ? undefined : CALIBRATION_NOT_ALLOWED_MESSAGE,
     })
   }
 

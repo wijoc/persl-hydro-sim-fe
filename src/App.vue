@@ -1,7 +1,9 @@
 <template>
   <main id="app">
     <component :is="$route.meta.layout || 'div'">
-      <router-view />
+      <ActiveOrganizationGate :required="$route.meta.requiresActiveOrganization === true">
+        <router-view />
+      </ActiveOrganizationGate>
     </component>
     <ToastContainer />
   </main>
@@ -9,6 +11,7 @@
 
 <script setup lang="ts">
 import ToastContainer from '@/core/components/molecules/display/ToastContainer.vue'
+import ActiveOrganizationGate from '@/modules/organization/components/ActiveOrganizationGate.vue'
 </script>
 
 <script lang="ts">

@@ -58,6 +58,14 @@ export const canRunProjectSimulation = (
   return project.status === 'ready'
 }
 
+/** Calibration can only created once the project's baseline simulation is completed */
+export const canCreateCalibration = (status: string | null | undefined): boolean => {
+  return status === 'completed'
+}
+
+export const CALIBRATION_NOT_ALLOWED_MESSAGE =
+  'Calibration is available once the project simulation is completed'
+
 export const PROJECT_TABLE_HEADERS: TableHeader[] = [
   { text: 'Project Name', key: 'name' },
   { text: 'Parent Project', key: 'parent' },
