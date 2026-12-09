@@ -39,6 +39,8 @@ import {
   PROJECT_PARAMETER_GROUPS,
   type CalibrationParameters,
   type ProjectParameterField,
+  canCreateCalibration,
+  CALIBRATION_NOT_ALLOWED_MESSAGE,
 } from '@/modules/project/types/constants'
 
 interface props {
@@ -155,14 +157,23 @@ const fieldErrors = computed((): ProjectFormErrors => {
 
 const invalidFields = computed(() => getInvalidFieldKeys(fieldErrors.value))
 
-const canRunCalibration = computed(() => totalChanged.value > 0 && invalidFields.value.length === 0)
+/** This page can also be opened by URL, so check the project status here too */
+const isProjectCompleted = computed(() => canCreateCalibration(projectDetail.value?.status))
+
+const canRunCalibration = computed(
+  () => isProjectCompleted.value && totalChanged.value > 0 && invalidFields.value.length === 0,
+)
 
 /** Stays clickable while there are errors, so a click can point to the invalid field */
 const isRunDisabled = computed(
-  () => isSubmitting.value || (totalChanged.value === 0 && invalidFields.value.length === 0),
+  () =>
+    isSubmitting.value ||
+    !isProjectCompleted.value ||
+    (totalChanged.value === 0 && invalidFields.value.length === 0),
 )
 
 const runCalibrationTitle = computed(() => {
+  if (!isProjectCompleted.value) return CALIBRATION_NOT_ALLOWED_MESSAGE
   if (invalidFields.value.length > 0) return getInvalidFieldsMessage(fieldErrors.value)
   if (totalChanged.value === 0) return 'Change at least one parameter to create a calibration'
   return 'Create a calibration with the changed parameters'
@@ -173,7 +184,7 @@ const { addToast } = useToast()
 const isSubmitting = ref(false)
 
 const runCalibration = async () => {
-  if (!parameters.value || isSubmitting.value) return
+  if (!parameters.value || isSubmitting.value || !isProjectCompleted.value) return
 
   if (invalidFields.value.length > 0) {
     addToast(getInvalidFieldsMessage(fieldErrors.value), 'danger')
